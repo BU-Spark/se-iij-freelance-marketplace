@@ -9,18 +9,21 @@ export const dynamic = 'force-dynamic';
 export default async function AdminInboxPage() {
   let appeals: Appeal[] = [];
   let flags: FlagReport[] = [];
+  let loadFailed = false;
 
   try {
     appeals = await listOpenAppeals();
   } catch (error) {
     console.error('Failed to load the appeals.', error);
+    loadFailed = true;
   }
 
   try {
     flags = await listFlags();
   } catch (error) {
     console.error('Failed to load the flags.', error);
+    loadFailed = true;
   }
 
-  return <AdminInbox appeals={appeals} reports={flags} />;
+  return <AdminInbox appeals={appeals} reports={flags} loadFailed={loadFailed} />;
 }

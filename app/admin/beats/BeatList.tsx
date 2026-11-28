@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { Beat } from '../../types/admin.types';
+import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
 
 /** Ask the admin API to add a beat; the server owns ordering and the duplicate check */
@@ -50,7 +51,14 @@ const reorderBeats = async (beat: Beat, direction: 'up' | 'down') => {
 };
 
 /** Add beats to the onboarding picker, or take one away so it is no longer offered */
-export default function BeatList({ beats }: { beats: Beat[] }) {
+export default function BeatList({
+  beats,
+  loadFailed = false,
+}: {
+  beats: Beat[];
+  /** the server could not load the list; say so instead of showing it as empty */
+  loadFailed?: boolean;
+}) {
   const [items, setItems] = useState(beats);
   const [name, setName] = useState('');
   const [adding, setAdding] = useState(false);
@@ -123,6 +131,8 @@ export default function BeatList({ beats }: { beats: Beat[] }) {
 
   return (
     <section>
+      {loadFailed && <AdminLoadError what="the beat list" />}
+
       <form className={styles.beatForm} onSubmit={add}>
         <label htmlFor="new-beat">
           Add a beat
@@ -140,10 +150,13 @@ export default function BeatList({ beats }: { beats: Beat[] }) {
       </form>
 
       {items.length === 0 ? (
-        <p className={styles.emptyCard}>
-          <strong>No beats yet</strong>
-          Add one above and it appears in onboarding straight away.
-        </p>
+        // a failed load is not "no beats", so say nothing about the list when it is unknown
+        !loadFailed && (
+          <p className={styles.emptyCard}>
+            <strong>No beats yet</strong>
+            Add one above and it appears in onboarding straight away.
+          </p>
+        )
       ) : (
         <>
           <p className={styles.hint}>
