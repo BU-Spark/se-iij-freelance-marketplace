@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { SearchBox } from '../../components/search/SearchBox';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { AccountStatus, AdminAccount } from '../../types/admin.types';
+import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
 
@@ -111,10 +112,10 @@ export default function AccountList({
       {shown.length === 0 ? (
         // a failed load is not "no accounts", so say nothing about the list when it is unknown
         !loadFailed && (
-          <p className={styles.emptyCard}>
-            <strong>No accounts found</strong>
-            {q ? 'Try a different name or email.' : `No ${filter} accounts right now.`}
-          </p>
+          <AdminEmptyState
+            title="No accounts found"
+            hint={q ? 'Try a different name or email.' : `No ${filter} accounts right now.`}
+          />
         )
       ) : (
         <ul className={styles.list}>

@@ -203,6 +203,38 @@ describe('AdminInbox', () => {
     expect(screen.getByText('Amara Okafor')).toBeInTheDocument();
   });
 
+  it('declines an appeal without letting the person back in', async () => {
+    renderInbox();
+
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Appeal from Amara Okafor' })).getByRole('button', {
+        name: /decline appeal/i,
+      })
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/appeals/appeal-1', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'dismissed' }),
+    });
+    expect(await screen.findByText(/appeal was declined/i)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Appeal from Amara Okafor' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the appeal when declining fails', async () => {
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Appeal not found.' }) });
+    renderInbox();
+
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Appeal from Amara Okafor' })).getByRole('button', {
+        name: /decline appeal/i,
+      })
+    );
+
+    expect(await screen.findByText('Appeal not found.')).toBeInTheDocument();
+    expect(screen.getByText('Amara Okafor')).toBeInTheDocument();
+  });
+
   it('says the queue could not be loaded instead of claiming it is empty', () => {
     render(
       <ToastProvider>

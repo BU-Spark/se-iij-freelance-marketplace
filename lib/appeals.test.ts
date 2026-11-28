@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { db } from './db';
-import { countOpenAppeals, listOpenAppeals, resolveAppeals, submitAppeal } from './appeals';
+import { countOpenAppeals, listOpenAppeals, resolveAppeals, setAppealStatus, submitAppeal } from './appeals';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
 
@@ -130,5 +130,35 @@ describe('countOpenAppeals', () => {
 
     const [sql] = queryMock.mock.calls[0] as [string];
     expect(sql).toContain("status IN ('open', 'reviewing')");
+  });
+});
+
+describe('setAppealStatus', () => {
+  const APPEAL_ID = '11111111-1111-4111-8111-111111111111';
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('settles an appeal that is still waiting', async () => {
+    queryMock.mockResolvedValue({ rowCount: 1, rows: [] });
+
+    expect(await setAppealStatus(APPEAL_ID, 'dismissed')).toBe(true);
+
+    const [sql, params] = queryMock.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('UPDATE account_appeals');
+    expect(sql).toContain("status IN ('open', 'reviewing')");
+    // declining is not the same as reactivating: the account row is never touched
+    expect(sql).not.toContain('UPDATE users');
+    expect(params).toEqual([APPEAL_ID, 'dismissed']);
+  });
+
+  it('answers false when the appeal is already settled', async () => {
+    queryMock.mockResolvedValue({ rowCount: 0, rows: [] });
+
+    expect(await setAppealStatus(APPEAL_ID, 'resolved')).toBe(false);
+  });
+
+  it('does not touch the database for an id that cannot be an appeal', async () => {
+    expect(await setAppealStatus('nope', 'dismissed')).toBe(false);
+    expect(queryMock).not.toHaveBeenCalled();
   });
 });

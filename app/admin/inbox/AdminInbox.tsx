@@ -6,6 +6,7 @@ import { useToast } from '../../components/Toast/ToastProvider';
 import { timeAgo } from '../../utils/dashboard.utils';
 import type { Appeal } from '../../../lib/appeals';
 import type { FlagReport, FlagStatus, FlagTarget } from '../../types/admin.types';
+import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
 
@@ -134,6 +135,33 @@ export default function AdminInbox({
     }
   };
 
+  /** Turning a request down keeps the suspension: the team decided not to change their mind */
+  const decline = async (appeal: Appeal) => {
+    setBusy(appeal.id);
+
+    try {
+      const response = await fetch(`/api/admin/appeals/${appeal.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'dismissed' }),
+      });
+
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        showToast(body?.error ?? 'Unable to decline this appeal right now.', 'error');
+        return;
+      }
+
+      setAppealItems((list) => list.filter((item) => item.id !== appeal.id));
+      showToast(`${appeal.name}'s appeal was declined. They stay suspended under Accounts.`, 'info');
+    } catch (error) {
+      console.error('Could not decline the appeal.', error);
+      showToast('Unable to decline this appeal right now.', 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const button = (flag: FlagReport, status: FlagStatus, label: string, primary = false) => (
     <button
       type="button"
@@ -176,8 +204,18 @@ export default function AdminInbox({
       </div>
 
       <div className={styles.cardFooter}>
-        <p className={styles.hint}>Reactivating lets them sign in again and closes this appeal.</p>
+        <p className={styles.hint}>
+          Reactivating lets them sign in again and closes the appeal. Declining keeps them suspended.
+        </p>
         <div className={styles.actions} role="group" aria-label={`Appeal from ${appeal.name}`}>
+          <button
+            type="button"
+            className={styles.action}
+            disabled={busy === appeal.id}
+            onClick={() => void decline(appeal)}
+          >
+            Decline appeal
+          </button>
           <button
             type="button"
             className={clsx(styles.action, styles.primaryAction)}
@@ -278,12 +316,14 @@ export default function AdminInbox({
       {shown.length === 0 ? (
         // a failed load is not "all caught up", so say nothing about the queue when it is unknown
         !loadFailed && (
-          <p className={styles.emptyCard}>
-            <strong>{view === 'todo' ? 'All caught up' : 'Nothing done yet'}</strong>
-            {view === 'todo'
-              ? 'Nothing is waiting on the team right now.'
-              : 'Flags you resolve or dismiss will show here.'}
-          </p>
+          <AdminEmptyState
+            title={view === 'todo' ? 'All caught up' : 'Nothing done yet'}
+            hint={
+              view === 'todo'
+                ? 'Nothing is waiting on the team right now.'
+                : 'Flags you resolve or dismiss will show here.'
+            }
+          />
         )
       ) : (
         <ul className={styles.cards}>
