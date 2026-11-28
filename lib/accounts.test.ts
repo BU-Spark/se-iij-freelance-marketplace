@@ -3,7 +3,13 @@
  */
 import { clerkClient } from '@clerk/nextjs/server';
 import { db } from './db';
-import { listAdminAccounts, reactivateAccount, suspendAccount, toAdminAccount } from './accounts';
+import {
+  countAccountsByStatus,
+  listAdminAccounts,
+  reactivateAccount,
+  suspendAccount,
+  toAdminAccount,
+} from './accounts';
 import type { AccountRow } from './accounts';
 
 jest.mock('@clerk/nextjs/server', () => ({ clerkClient: jest.fn() }));
@@ -139,5 +145,20 @@ describe('reactivateAccount', () => {
 
     await expect(reactivateAccount('missing')).resolves.toBeNull();
     expect(unbanUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('countAccountsByStatus', () => {
+  it('splits people by whether they are suspended, and reads no rows as zeroes', async () => {
+    queryMock.mockResolvedValueOnce({
+      rows: [
+        { suspended: true, total: '2' },
+        { suspended: false, total: '9' },
+      ],
+    });
+    expect(await countAccountsByStatus()).toEqual({ active: 9, suspended: 2 });
+
+    queryMock.mockResolvedValueOnce({ rows: [] });
+    expect(await countAccountsByStatus()).toEqual({ active: 0, suspended: 0 });
   });
 });

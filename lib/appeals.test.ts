@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { db } from './db';
-import { listOpenAppeals, resolveAppeals, submitAppeal } from './appeals';
+import { countOpenAppeals, listOpenAppeals, resolveAppeals, submitAppeal } from './appeals';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
 
@@ -117,5 +117,18 @@ describe('resolveAppeals', () => {
     const [sql, params] = queryMock.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("SET status = 'resolved'");
     expect(params).toEqual(['user-1']);
+  });
+});
+
+describe('countOpenAppeals', () => {
+  it('counts the appeals that still need a decision, and reads an empty result as zero', async () => {
+    queryMock.mockResolvedValueOnce({ rows: [{ total: '4' }] });
+    expect(await countOpenAppeals()).toBe(4);
+
+    queryMock.mockResolvedValueOnce({ rows: [] });
+    expect(await countOpenAppeals()).toBe(0);
+
+    const [sql] = queryMock.mock.calls[0] as [string];
+    expect(sql).toContain("status IN ('open', 'reviewing')");
   });
 });

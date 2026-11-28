@@ -1,6 +1,6 @@
 import { clerkClient } from '@clerk/nextjs/server';
 import { db } from './db';
-import type { AdminAccount } from '../app/types/admin.types';
+import type { AccountStatus, AdminAccount } from '../app/types/admin.types';
 
 /**
  * One `users` row as the Accounts tab needs it. `clerk_id` is the handle Clerk knows the person by,
@@ -58,6 +58,19 @@ export async function listAdminAccounts(): Promise<AdminAccount[]> {
   );
 
   return result.rows.map(toAdminAccount);
+}
+
+/** How many accounts can sign in and how many cannot; the overview needs the numbers, not the people */
+export async function countAccountsByStatus(): Promise<Record<AccountStatus, number>> {
+  const { rows } = await db.query<{ suspended: boolean; total: string }>(
+    `SELECT (suspended_at IS NOT NULL) AS suspended, COUNT(*)::text AS total
+       FROM users
+      GROUP BY 1`
+  );
+
+  const counts: Record<AccountStatus, number> = { active: 0, suspended: 0 };
+  for (const row of rows) counts[row.suspended ? 'suspended' : 'active'] = Number(row.total);
+  return counts;
 }
 
 export async function getAccount(userId: string): Promise<AccountRow | null> {

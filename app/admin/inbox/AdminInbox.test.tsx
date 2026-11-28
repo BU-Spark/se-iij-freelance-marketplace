@@ -1,8 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ToastProvider } from '../components/Toast/ToastProvider';
-import type { Appeal } from '../../lib/appeals';
-import type { FlagReport } from '../types/admin.types';
+import { ToastProvider } from '../../components/Toast/ToastProvider';
+import type { Appeal } from '../../../lib/appeals';
+import type { FlagReport } from '../../types/admin.types';
 import AdminInbox from './AdminInbox';
 
 const report: FlagReport = {

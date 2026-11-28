@@ -9,18 +9,27 @@ import styles from './admin.module.css';
 
 /** The admin sections, shared by the sidebar, the phone menu and the page heading */
 export const ADMIN_TABS = [
-  { label: 'Inbox', href: '/admin', description: 'Appeals and flags waiting on the team, newest first.' },
+  { label: 'Overview', href: '/admin', description: 'What needs attention across the marketplace right now.' },
+  { label: 'Inbox', href: '/admin/inbox', description: 'Appeals and flags waiting on the team, newest first.' },
   { label: 'Verification', href: '/admin/verification', description: 'Check who people say they are.' },
   { label: 'Beats', href: '/admin/beats', description: 'Choose the beats freelancers can pick during onboarding.' },
   { label: 'Accounts', href: '/admin/accounts', description: 'Find people and suspend or reactivate them.' },
 ];
 
+/**
+ * The section a nested route belongs to. Longest match first, so /admin/inbox/appeal-1 stays under
+ * Inbox instead of being swallowed by Overview, which prefixes every admin path.
+ */
 const useCurrentTab = () => {
   const pathname = usePathname();
-  return ADMIN_TABS.find((tab) => tab.href === pathname) ?? ADMIN_TABS[0];
+  const match = [...ADMIN_TABS]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`));
+
+  return match ?? ADMIN_TABS[0];
 };
 
-/** Logo and name, linking to the inbox */
+/** Logo and name, linking to the overview */
 export function AdminBrand() {
   return (
     <Link href="/admin" className={styles.brandLink}>
