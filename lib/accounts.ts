@@ -49,15 +49,66 @@ export function toAdminAccount(row: AccountRow): AdminAccount {
   };
 }
 
-/** Everyone the team may look after, newest first */
-export async function listAdminAccounts(): Promise<AdminAccount[]> {
+/** How many people one visit to the Accounts tab loads; the rest is reached by narrowing the search */
+export const ACCOUNTS_PAGE_SIZE = 50;
+
+/** What the Accounts tab can narrow by; every field is optional so the tab can open on everyone */
+export type AdminAccountQuery = {
+  /** matched against the full name and the email, case-insensitively */
+  query?: string;
+  status?: AccountStatus;
+  role?: AdminAccount['role'];
+  limit?: number;
+  offset?: number;
+};
+
+/**
+ * One page of people, newest first, plus how many match in total. The count is its own query so a
+ * short last page is never mistaken for the whole list — the tab says "50 of 812".
+ */
+export async function listAdminAccounts(
+  options: AdminAccountQuery = {}
+): Promise<{ rows: AdminAccount[]; total: number }> {
+  const { query, status, role, limit = ACCOUNTS_PAGE_SIZE, offset = 0 } = options;
+
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (query) {
+    params.push(`%${query}%`);
+    conditions.push(
+      `(TRIM(u.first_name || ' ' || u.last_name) ILIKE $${params.length} OR u.email ILIKE $${params.length})`
+    );
+  }
+
+  if (status) {
+    conditions.push(status === 'suspended' ? 'u.suspended_at IS NOT NULL' : 'u.suspended_at IS NULL');
+  }
+
+  if (role) {
+    params.push(role);
+    conditions.push(`$${params.length} = ANY(u.roles)`);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join('\n        AND ')}` : '';
+
+  const counted = await db.query<{ total: string }>(
+    `SELECT COUNT(*)::text AS total
+       FROM users u
+       ${where}`,
+    params
+  );
+
   const result = await db.query<AccountRow>(
     `SELECT ${ACCOUNT_COLUMNS}
        FROM users u
-      ORDER BY u.created_at DESC`
+       ${where}
+      ORDER BY u.created_at DESC
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, limit, offset]
   );
 
-  return result.rows.map(toAdminAccount);
+  return { rows: result.rows.map(toAdminAccount), total: Number(counted.rows[0]?.total ?? 0) };
 }
 
 /** How many accounts can sign in and how many cannot; the overview needs the numbers, not the people */
