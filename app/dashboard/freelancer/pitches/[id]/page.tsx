@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { auth } from '@clerk/nextjs/server';
 import PitchDetail from '../../../../components/PitchDetail/PitchDetail';
 import PitchFeedbackCard from '../components/PitchFeedbackCard';
+import PitchChat from '../../../../components/PitchChat/PitchChat';
 import { canViewPitch, getPitch, loadPitchViewer, toPitch } from '../../../../../lib/pitches';
 import { requireWorkspace } from '../../../../../lib/workspace';
 import { PITCH_STATUS_LABEL } from '../../../pitches/constants';
@@ -44,6 +45,16 @@ export default async function FreelancerPitchDetailPage({ params }: PitchDetailP
             </h2>
             <PitchFeedbackCard feedback={pitch.feedback} feedbackAt={pitch.feedback_at} />
           </section>
+
+          {/* chat opens once the editor accepts */}
+          {pitch.status === 'accepted' && (
+            <section className={styles.feedback} aria-labelledby="pitch-chat-heading">
+              <h2 id="pitch-chat-heading" className={styles.feedbackTitle}>
+                Chat with the editor
+              </h2>
+              <PitchChat pitchId={pitch.id} viewerId={pitch.freelancer_user_id} partnerLabel="Editor" />
+            </section>
+          )}
         </section>
       </main>
     </div>
