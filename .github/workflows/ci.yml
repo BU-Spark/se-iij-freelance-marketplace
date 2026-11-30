@@ -108,38 +108,3 @@ jobs:
             END IF;
           END $$;
           SQL
-
-  # Applies db/schema.sql to the deployed database once a commit is on main and
-  # every other check has passed. Requires a DATABASE_URL secret holding the
-  # Railway Postgres *public* URL, since hosted runners cannot resolve
-  # *.railway.internal.
-  db-migrate:
-    name: Database migration (production)
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [ci, db-schema]
-    runs-on: ubuntu-latest
-    environment: production
-    # Never let two migrations run at once, and never cut a running one short.
-    concurrency:
-      group: db-migrate-production
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check the database secret is configured
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          if [ -z "${DATABASE_URL:-}" ]; then
-            echo "::error::No DATABASE_URL secret. Add the Railway Postgres public URL as a repository or production environment secret."
-            exit 1
-          fi
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.x
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Apply schema
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: npm run db:migrate
