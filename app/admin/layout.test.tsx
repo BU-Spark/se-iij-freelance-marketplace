@@ -22,7 +22,7 @@ const renderLayout = async () => render(await AdminLayout({ children: 'page body
 
 beforeEach(() => {
   jest.clearAllMocks();
-  usePathnameMock.mockReturnValue('/admin/verification');
+  usePathnameMock.mockReturnValue('/admin/beats');
   authMock.mockResolvedValue({ userId: 'user_admin' });
   currentUserMock.mockResolvedValue({
     firstName: 'Joe',
@@ -36,12 +36,12 @@ describe('AdminLayout', () => {
   it('shows the current section with a sidebar of all sections', async () => {
     await renderLayout();
 
-    expect(screen.getByRole('heading', { name: 'Verification' })).toBeInTheDocument();
-    expect(screen.getByText('Check who people say they are.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Beats' })).toBeInTheDocument();
+    expect(screen.getByText('Choose the beats freelancers can pick during onboarding.')).toBeInTheDocument();
     expect(screen.getByText('page body')).toBeInTheDocument();
 
     const sidebar = screen.getByRole('navigation', { name: 'Admin sections' });
-    expect(within(sidebar).getByRole('link', { name: 'Verification' })).toHaveAttribute('aria-current', 'page');
+    expect(within(sidebar).getByRole('link', { name: 'Beats' })).toHaveAttribute('aria-current', 'page');
     expect(within(sidebar).getByRole('link', { name: 'Inbox' })).toHaveAttribute('href', '/admin/inbox');
     expect(screen.queryByRole('link', { name: /back to the app/i })).not.toBeInTheDocument();
   });
@@ -73,7 +73,7 @@ describe('AdminLayout', () => {
 
     const [, panel] = screen.getAllByRole('navigation', { name: 'Admin sections' });
     expect(within(panel).getByRole('link', { name: 'Accounts' })).toHaveAttribute('href', '/admin/accounts');
-    expect(within(panel).getByRole('link', { name: 'Verification' })).toHaveAttribute('aria-current', 'page');
+    expect(within(panel).getByRole('link', { name: 'Beats' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('signs the admin out from the sidebar and from the phone menu', async () => {

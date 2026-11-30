@@ -216,18 +216,6 @@
   --tone: var(--tone-neutral);
 }
 
-.pending {
-  --tone: var(--tone-warn);
-}
-
-.verified {
-  --tone: var(--tone-success);
-}
-
-.rejected {
-  --tone: var(--tone-danger);
-}
-
 .active {
   --tone: var(--tone-success);
 }
@@ -554,72 +542,6 @@
   }
 
   .cardFooter .action {
-    flex: 1;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Verification: one compact row per person in a single panel         */
-/* ------------------------------------------------------------------ */
-
-.people {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid #eceef2;
-  border-radius: 14px;
-  background: var(--white);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.person {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-}
-
-.person + .person {
-  border-top: 1px solid #eceef2;
-}
-
-.personBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.personName {
-  margin: 0;
-  color: var(--navy-deep);
-  font-size: 16px;
-  font-weight: 700;
-}
-
-/* the proof they sent, in plain text under their details */
-.proof {
-  margin: 6px 0 0;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.person .actions {
-  justify-content: flex-end;
-}
-
-@media (max-width: 700px) {
-  .person {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .person .actions {
-    grid-column: 1 / -1;
-  }
-
-  .person .action {
     flex: 1;
   }
 }
