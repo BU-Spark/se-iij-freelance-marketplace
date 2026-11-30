@@ -121,4 +121,15 @@ describe('AccountList', () => {
     expect(within(filter('Active')).getByText('2')).toBeInTheDocument();
     expect(within(filter('Suspended')).getByText('1')).toBeInTheDocument();
   });
+
+  it('says the accounts could not be loaded instead of showing none', () => {
+    render(
+      <ToastProvider>
+        <AccountList accounts={[]} loadFailed />
+      </ToastProvider>
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load the accounts.');
+    expect(screen.queryByText('No accounts found')).not.toBeInTheDocument();
+  });
 });

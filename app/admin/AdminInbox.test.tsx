@@ -202,4 +202,15 @@ describe('AdminInbox', () => {
     expect(await screen.findByText('Account not found.')).toBeInTheDocument();
     expect(screen.getByText('Amara Okafor')).toBeInTheDocument();
   });
+
+  it('says the queue could not be loaded instead of claiming it is empty', () => {
+    render(
+      <ToastProvider>
+        <AdminInbox appeals={[]} reports={[]} loadFailed />
+      </ToastProvider>
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load the inbox.');
+    expect(screen.queryByText('All caught up')).not.toBeInTheDocument();
+  });
 });

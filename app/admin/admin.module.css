@@ -201,39 +201,39 @@
 
 /* each status sets its tone; the row edge and the status pill both use it */
 .open {
-  --tone: var(--c-amber);
+  --tone: var(--tone-warn);
 }
 
 .reviewing {
-  --tone: var(--c-blue);
+  --tone: var(--tone-info);
 }
 
 .resolved {
-  --tone: var(--c-green-d);
+  --tone: var(--tone-success);
 }
 
 .dismissed {
-  --tone: var(--muted);
+  --tone: var(--tone-neutral);
 }
 
 .pending {
-  --tone: var(--c-amber);
+  --tone: var(--tone-warn);
 }
 
 .verified {
-  --tone: var(--c-green-d);
+  --tone: var(--tone-success);
 }
 
 .rejected {
-  --tone: var(--c-red);
+  --tone: var(--tone-danger);
 }
 
 .active {
-  --tone: var(--c-green-d);
+  --tone: var(--tone-success);
 }
 
 .suspended {
-  --tone: var(--c-red);
+  --tone: var(--tone-danger);
 }
 
 .row {
@@ -368,8 +368,8 @@
 }
 
 .dangerAction {
-  border-color: var(--c-red);
-  background: var(--c-red);
+  border-color: var(--tone-danger);
+  background: var(--tone-danger);
   color: var(--white);
 }
 
@@ -655,4 +655,30 @@
   background: var(--white);
   color: var(--ink);
   font: inherit;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Failed loads: say so instead of showing a cheerful empty list      */
+/* ------------------------------------------------------------------ */
+
+.loadError {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--tone-danger) 32%, white);
+  border-left: 4px solid var(--tone-danger);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tone-danger) 6%, white);
+}
+
+.loadErrorTitle {
+  color: var(--navy-deep);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.loadErrorHint {
+  color: var(--muted);
+  font-size: 14px;
 }

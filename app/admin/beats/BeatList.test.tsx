@@ -157,4 +157,15 @@ describe('BeatList', () => {
 
     expect(screen.getByText('No beats yet')).toBeInTheDocument();
   });
+
+  it('says the beat list could not be loaded instead of showing it as empty', () => {
+    render(
+      <ToastProvider>
+        <BeatList beats={[]} loadFailed />
+      </ToastProvider>
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load the beat list.');
+    expect(screen.queryByText('No beats yet')).not.toBeInTheDocument();
+  });
 });

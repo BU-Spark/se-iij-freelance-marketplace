@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { SearchBox } from '../../components/search/SearchBox';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { AccountStatus, AdminAccount } from '../../types/admin.types';
+import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
 
 const STATUS_LABELS: Record<AccountStatus, string> = { active: 'Active', suspended: 'Suspended' };
@@ -30,7 +31,14 @@ const saveStatus = async (account: AdminAccount, status: AccountStatus, reason: 
 };
 
 /** Find people, suspend them with a reason, and reactivate them at any time */
-export default function AccountList({ accounts }: { accounts: AdminAccount[] }) {
+export default function AccountList({
+  accounts,
+  loadFailed = false,
+}: {
+  accounts: AdminAccount[];
+  /** the server could not load the accounts; say so instead of showing none */
+  loadFailed?: boolean;
+}) {
   const [filter, setFilter] = useState<AccountStatus>('active');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState(accounts);
@@ -72,6 +80,8 @@ export default function AccountList({ accounts }: { accounts: AdminAccount[] }) 
 
   return (
     <section>
+      {loadFailed && <AdminLoadError what="the accounts" />}
+
       <div className={styles.toolbar}>
         <div role="group" aria-label="Account status" className={styles.filters}>
           {(['active', 'suspended'] as const).map((s) => (
@@ -99,10 +109,13 @@ export default function AccountList({ accounts }: { accounts: AdminAccount[] }) 
       </div>
 
       {shown.length === 0 ? (
-        <p className={styles.emptyCard}>
-          <strong>No accounts found</strong>
-          {q ? 'Try a different name or email.' : `No ${filter} accounts right now.`}
-        </p>
+        // a failed load is not "no accounts", so say nothing about the list when it is unknown
+        !loadFailed && (
+          <p className={styles.emptyCard}>
+            <strong>No accounts found</strong>
+            {q ? 'Try a different name or email.' : `No ${filter} accounts right now.`}
+          </p>
+        )
       ) : (
         <ul className={styles.list}>
           {shown.map((account) => (

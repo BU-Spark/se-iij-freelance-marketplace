@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast/ToastProvider';
 import { timeAgo } from '../utils/dashboard.utils';
 import type { Appeal } from '../../lib/appeals';
 import type { FlagReport, FlagStatus, FlagTarget } from '../types/admin.types';
+import AdminLoadError from './components/AdminLoadError';
 import styles from './admin.module.css';
 
 type Kind = 'appeal' | FlagTarget;
@@ -49,7 +50,16 @@ const idOf = (e: Entry) => (e.kind === 'appeal' ? e.appeal.id : e.flag.id);
  * buttons, so nothing has to be opened first. Flag decisions are never final: they move to "Done",
  * where they can be changed or reopened.
  */
-export default function AdminInbox({ appeals = [], reports }: { appeals?: Appeal[]; reports: FlagReport[] }) {
+export default function AdminInbox({
+  appeals = [],
+  reports,
+  loadFailed = false,
+}: {
+  appeals?: Appeal[];
+  reports: FlagReport[];
+  /** the server could not load the queue; say so instead of showing it as empty */
+  loadFailed?: boolean;
+}) {
   const [view, setView] = useState<View>('todo');
   const [filter, setFilter] = useState<Filter>('all');
   const [appealItems, setAppealItems] = useState(appeals);
@@ -228,6 +238,8 @@ export default function AdminInbox({ appeals = [], reports }: { appeals?: Appeal
 
   return (
     <section className={styles.inbox} aria-label="Inbox">
+      {loadFailed && <AdminLoadError what="the inbox" />}
+
       <div className={styles.views} role="group" aria-label="Show">
         {(
           [
@@ -264,12 +276,15 @@ export default function AdminInbox({ appeals = [], reports }: { appeals?: Appeal
       </div>
 
       {shown.length === 0 ? (
-        <p className={styles.emptyCard}>
-          <strong>{view === 'todo' ? 'All caught up' : 'Nothing done yet'}</strong>
-          {view === 'todo'
-            ? 'Nothing is waiting on the team right now.'
-            : 'Flags you resolve or dismiss will show here.'}
-        </p>
+        // a failed load is not "all caught up", so say nothing about the queue when it is unknown
+        !loadFailed && (
+          <p className={styles.emptyCard}>
+            <strong>{view === 'todo' ? 'All caught up' : 'Nothing done yet'}</strong>
+            {view === 'todo'
+              ? 'Nothing is waiting on the team right now.'
+              : 'Flags you resolve or dismiss will show here.'}
+          </p>
+        )
       ) : (
         <ul className={styles.cards}>
           {shown.map((entry) => (
