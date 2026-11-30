@@ -127,33 +127,35 @@ export default function AccountList({
       {loadFailed && <AdminLoadError what="the accounts" />}
 
       <div className={styles.toolbar}>
-        <div role="group" aria-label="Account status" className={styles.filters}>
-          {(['active', 'suspended'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={s === filters.status}
-              className={styles.filter}
-              onClick={() => go({ status: s })}
-            >
-              {STATUS_LABELS[s]}
-              <span className={styles.count}>{counts[s]}</span>
-            </button>
-          ))}
-        </div>
+        <div className={styles.filterBar}>
+          <div role="group" aria-label="Account status" className={styles.filters}>
+            {(['active', 'suspended'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={s === filters.status}
+                className={styles.filter}
+                onClick={() => go({ status: s })}
+              >
+                {STATUS_LABELS[s]}
+                <span className={styles.count}>{counts[s]}</span>
+              </button>
+            ))}
+          </div>
 
-        <div role="group" aria-label="Account role" className={styles.filters}>
-          {ROLE_FILTERS.map((r) => (
-            <button
-              key={r.label}
-              type="button"
-              aria-pressed={filters.role === r.value}
-              className={styles.filter}
-              onClick={() => go({ role: r.value })}
-            >
-              {r.label}
-            </button>
-          ))}
+          <div role="group" aria-label="Account role" className={styles.filters}>
+            {ROLE_FILTERS.map((r) => (
+              <button
+                key={r.label}
+                type="button"
+                aria-pressed={filters.role === r.value}
+                className={styles.filter}
+                onClick={() => go({ role: r.value })}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <SearchBox
