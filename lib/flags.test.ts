@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { db } from './db';
-import { listFlags, loadFlagTarget, setFlagStatus, submitFlag } from './flags';
+import { countFlagsByStatus, listFlags, loadFlagTarget, setFlagStatus, submitFlag } from './flags';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
 
@@ -190,5 +190,20 @@ describe('setFlagStatus', () => {
   it('answers null for an id that is not a flag UUID', async () => {
     expect(await setFlagStatus('nope', 'resolved')).toBeNull();
     expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('countFlagsByStatus', () => {
+  it('counts each status, filling in the ones with no rows and reading no rows as zero', async () => {
+    queryMock.mockResolvedValueOnce({
+      rows: [
+        { status: 'open', total: '3' },
+        { status: 'resolved', total: '2' },
+      ],
+    });
+    expect(await countFlagsByStatus()).toEqual({ open: 3, reviewing: 0, resolved: 2, dismissed: 0 });
+
+    queryMock.mockResolvedValueOnce({ rows: [] });
+    expect(await countFlagsByStatus()).toEqual({ open: 0, reviewing: 0, resolved: 0, dismissed: 0 });
   });
 });

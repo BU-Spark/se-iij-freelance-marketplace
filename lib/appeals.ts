@@ -100,6 +100,17 @@ export async function listOpenAppeals(): Promise<Appeal[]> {
   return result.rows.map(toAppeal);
 }
 
+/** How many appeals still need a second look; the overview needs the number, not the appeals */
+export async function countOpenAppeals(): Promise<number> {
+  const { rows } = await db.query<{ total: string }>(
+    `SELECT COUNT(*)::text AS total
+       FROM account_appeals
+      WHERE status IN ('open', 'reviewing')`
+  );
+
+  return Number(rows[0]?.total ?? 0);
+}
+
 /** Reactivating an account settles its appeals: there is nothing left to decide */
 export async function resolveAppeals(userId: string): Promise<void> {
   await db.query(

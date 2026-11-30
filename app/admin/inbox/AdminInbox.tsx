@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import clsx from 'clsx';
-import { useToast } from '../components/Toast/ToastProvider';
-import { timeAgo } from '../utils/dashboard.utils';
-import type { Appeal } from '../../lib/appeals';
-import type { FlagReport, FlagStatus, FlagTarget } from '../types/admin.types';
-import AdminLoadError from './components/AdminLoadError';
-import styles from './admin.module.css';
+import { useToast } from '../../components/Toast/ToastProvider';
+import { timeAgo } from '../../utils/dashboard.utils';
+import type { Appeal } from '../../../lib/appeals';
+import type { FlagReport, FlagStatus, FlagTarget } from '../../types/admin.types';
+import AdminLoadError from '../components/AdminLoadError';
+import styles from '../admin.module.css';
 
 type Kind = 'appeal' | FlagTarget;
 type Filter = 'all' | Kind;

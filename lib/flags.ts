@@ -137,6 +137,19 @@ export async function listFlags(): Promise<FlagReport[]> {
   return result.rows.map(toFlagReport);
 }
 
+/** How many flags sit in each state; the overview needs the numbers, not the reports */
+export async function countFlagsByStatus(): Promise<Record<FlagStatus, number>> {
+  const { rows } = await db.query<{ status: FlagStatus; total: string }>(
+    `SELECT status, COUNT(*)::text AS total
+       FROM content_flags
+      GROUP BY status`
+  );
+
+  const counts: Record<FlagStatus, number> = { open: 0, reviewing: 0, resolved: 0, dismissed: 0 };
+  for (const row of rows) counts[row.status] = Number(row.total);
+  return counts;
+}
+
 /** Moves a flag along the team's queue; null when the id is not a flag */
 export async function setFlagStatus(id: string, status: FlagStatus): Promise<FlagReport | null> {
   if (!UUID_PATTERN.test(id)) return null;
