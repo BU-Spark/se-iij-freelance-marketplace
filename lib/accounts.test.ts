@@ -69,13 +69,38 @@ describe('toAdminAccount', () => {
 describe('listAdminAccounts', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('maps every user row onto an account', async () => {
-    queryMock.mockResolvedValue({ rows: [row, suspendedRow] });
+  it('returns one page of people plus how many match in total', async () => {
+    queryMock.mockResolvedValueOnce({ rows: [{ total: '812' }] }).mockResolvedValueOnce({ rows: [row, suspendedRow] });
 
-    const accounts = await listAdminAccounts();
+    const { rows, total } = await listAdminAccounts();
 
-    expect(accounts).toHaveLength(2);
-    expect(accounts[1]).toMatchObject({ id: 'user-1', status: 'suspended' });
+    expect(total).toBe(812);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({ id: 'user-1', status: 'suspended' });
+  });
+
+  it('narrows by search, status and role in the database', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+
+    await listAdminAccounts({ query: 'amara', status: 'suspended', role: 'editor' });
+
+    const [sql, params] = queryMock.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('COUNT(*)');
+    expect(sql).toContain('ILIKE $1');
+    expect(sql).toContain('u.suspended_at IS NOT NULL');
+    expect(sql).toContain('$2 = ANY(u.roles)');
+    expect(params).toEqual(['%amara%', 'editor']);
+  });
+
+  it('asks for one page at a time, newest first', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+
+    await listAdminAccounts({ status: 'active', limit: 10, offset: 20 });
+
+    const [sql, params] = queryMock.mock.calls[1] as [string, unknown[]];
+    expect(sql).toContain('ORDER BY u.created_at DESC');
+    expect(sql).toContain('LIMIT $1 OFFSET $2');
+    expect(params).toEqual([10, 20]);
   });
 });
 

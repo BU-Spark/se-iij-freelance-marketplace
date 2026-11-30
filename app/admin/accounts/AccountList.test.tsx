@@ -1,8 +1,16 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRouter } from 'next/navigation';
 import { ToastProvider } from '../../components/Toast/ToastProvider';
 import type { AccountStatus, AdminAccount } from '../../types/admin.types';
+import type { AccountFilters } from '../../utils/admin.utils';
 import AccountList from './AccountList';
+
+jest.mock('next/navigation', () => ({ useRouter: jest.fn() }));
+
+const useRouterMock = useRouter as unknown as jest.Mock;
+const replaceMock = jest.fn();
+const refreshMock = jest.fn();
 
 const account: AdminAccount = {
   id: 'a1',
@@ -21,10 +29,17 @@ const accounts: AdminAccount[] = [
 
 const filter = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
-const renderList = () =>
+const filters: AccountFilters = { query: '', status: 'active' };
+
+const renderList = (overrides: Partial<AccountFilters> = {}, list: AdminAccount[] = accounts) =>
   render(
     <ToastProvider>
-      <AccountList accounts={accounts} />
+      <AccountList
+        accounts={list}
+        total={list.length}
+        counts={{ active: 2, suspended: 1 }}
+        filters={{ ...filters, ...overrides }}
+      />
     </ToastProvider>
   );
 
@@ -46,6 +61,8 @@ const answerWithStatus = () =>
   });
 
 beforeEach(() => {
+  jest.clearAllMocks();
+  useRouterMock.mockReturnValue({ replace: replaceMock, refresh: refreshMock });
   fetchMock.mockReset();
   global.fetch = fetchMock as unknown as typeof fetch;
 });
@@ -64,18 +81,26 @@ describe('AccountList', () => {
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Freelancer · amara@example.com');
   });
 
-  it('finds people by name or email', async () => {
+  it('finds people by asking the server, not by filtering what it was handed', async () => {
     renderList();
 
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search accounts' }), 'TOMAS@');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('Tomás Reyes')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search accounts' }), 'Tomas');
 
-    await userEvent.type(screen.getByRole('searchbox'), 'nobody');
-    expect(screen.getByText('Try a different name or email.')).toBeInTheDocument();
+    // the box waits for the typing to settle, then puts the search in the URL
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/admin/accounts?q=Tomas', { scroll: false }));
   });
 
-  it('needs a reason to suspend, then can reactivate', async () => {
+  it('narrows by status and role through the URL', async () => {
+    renderList();
+
+    await userEvent.click(filter('Suspended'));
+    expect(replaceMock).toHaveBeenCalledWith('/admin/accounts?status=suspended', { scroll: false });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Editors' }));
+    expect(replaceMock).toHaveBeenCalledWith('/admin/accounts?role=editor', { scroll: false });
+  });
+
+  it('needs a reason to suspend, then drops the row out of the active tab', async () => {
     answerWithStatus();
     renderList();
     const actions = screen.getByRole('group', { name: 'Actions for Amara Okafor' });
@@ -86,23 +111,29 @@ describe('AccountList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suspend account' }));
 
     expect(await screen.findByText(/Amara Okafor is suspended/)).toBeInTheDocument();
-    expect(within(filter('Suspended')).getByText('2')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/admin/accounts/a1', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'suspended', reason: 'Spam pitches' }),
     });
 
-    await userEvent.click(filter('Suspended'));
-    expect(screen.getByText('Spam pitches')).toBeInTheDocument();
+    // she no longer belongs to the tab she was suspended from, and the counts are asked for again
+    await waitFor(() => expect(screen.queryByText('Amara Okafor')).not.toBeInTheDocument());
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('reactivates someone from the suspended tab', async () => {
+    answerWithStatus();
+    renderList({ status: 'suspended' }, [accounts[2]]);
 
     await userEvent.click(
-      within(screen.getByRole('group', { name: 'Actions for Amara Okafor' })).getByRole('button', {
+      within(screen.getByRole('group', { name: 'Actions for Jordan Lee' })).getByRole('button', {
         name: 'Reactivate',
       })
     );
-    expect(await screen.findByText('Amara Okafor is active again.')).toBeInTheDocument();
-    expect(within(filter('Active')).getByText('2')).toBeInTheDocument();
+
+    expect(await screen.findByText('Jordan Lee is active again.')).toBeInTheDocument();
+    expect(refreshMock).toHaveBeenCalled();
   });
 
   it('keeps the account active and shows why when the server refuses', async () => {
@@ -118,14 +149,25 @@ describe('AccountList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Suspend account' }));
 
     expect(await screen.findByText('You cannot suspend your own account.')).toBeInTheDocument();
-    expect(within(filter('Active')).getByText('2')).toBeInTheDocument();
-    expect(within(filter('Suspended')).getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('Amara Okafor')).toBeInTheDocument();
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('says how many of the matching accounts are on screen', () => {
+    render(
+      <ToastProvider>
+        <AccountList accounts={[account]} total={812} counts={{ active: 812, suspended: 9 }} filters={filters} />
+      </ToastProvider>
+    );
+
+    expect(screen.getByText(/Showing 1 of 812/)).toBeInTheDocument();
+    expect(screen.getByText(/narrow the search to see more/i)).toBeInTheDocument();
   });
 
   it('says the accounts could not be loaded instead of showing none', () => {
     render(
       <ToastProvider>
-        <AccountList accounts={[]} loadFailed />
+        <AccountList accounts={[]} total={0} counts={{ active: 0, suspended: 0 }} filters={filters} loadFailed />
       </ToastProvider>
     );
 
