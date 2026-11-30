@@ -122,3 +122,27 @@ export async function resolveAppeals(userId: string): Promise<void> {
     [userId]
   );
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The two ways the team can settle an appeal without letting the person back in */
+export type AppealDecision = 'resolved' | 'dismissed';
+
+/**
+ * Settles one appeal directly and leaves the suspension alone, so the team can turn a request down.
+ * Only an appeal still waiting can be settled; false means there was nothing to settle.
+ */
+export async function setAppealStatus(id: string, status: AppealDecision): Promise<boolean> {
+  if (!UUID_PATTERN.test(id)) return false;
+
+  const result = await db.query(
+    `UPDATE account_appeals
+        SET status = $2,
+            updated_at = NOW()
+      WHERE id = $1
+        AND status IN ('open', 'reviewing')`,
+    [id, status]
+  );
+
+  return (result.rowCount ?? 0) > 0;
+}

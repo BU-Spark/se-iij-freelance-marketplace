@@ -6,6 +6,7 @@ import Avatar from '../../components/Avatar/Avatar';
 import { useToast } from '../../components/Toast/ToastProvider';
 import { timeAgo } from '../../utils/dashboard.utils';
 import type { VerificationRequest } from '../../types/admin.types';
+import AdminEmptyState from '../components/AdminEmptyState';
 import styles from '../admin.module.css';
 
 type Status = VerificationRequest['status'];
@@ -87,10 +88,7 @@ export default function VerificationList({ requests }: { requests: VerificationR
       </div>
 
       {shown.length === 0 ? (
-        <p className={styles.emptyCard}>
-          <strong>All clear</strong>
-          {current.empty}
-        </p>
+        <AdminEmptyState title="All clear" hint={current.empty} />
       ) : (
         <>
           {/* said once for the whole tab, instead of on every person */}

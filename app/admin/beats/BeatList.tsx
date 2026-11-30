@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { Beat } from '../../types/admin.types';
+import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
 
@@ -152,10 +153,7 @@ export default function BeatList({
       {items.length === 0 ? (
         // a failed load is not "no beats", so say nothing about the list when it is unknown
         !loadFailed && (
-          <p className={styles.emptyCard}>
-            <strong>No beats yet</strong>
-            Add one above and it appears in onboarding straight away.
-          </p>
+          <AdminEmptyState title="No beats yet" hint="Add one above and it appears in onboarding straight away." />
         )
       ) : (
         <>
