@@ -135,6 +135,14 @@
   margin-bottom: 20px;
 }
 
+/* the filter pills stay together on the left so the search can sit on the right */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -185,7 +193,8 @@
 .list {
   display: grid;
   gap: 12px;
-  margin: 0;
+  /* clear of the line above it: the hint on beats, the "Showing …" count on accounts */
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -239,6 +248,8 @@
   margin: 0;
   color: var(--navy-deep);
   font-size: 18px;
+  /* a title that is its own column (beats) sits level with the buttons beside it */
+  align-self: center;
 }
 
 .status {
@@ -576,7 +587,17 @@
   border-radius: 10px;
   background: var(--white);
   color: var(--ink);
-  font: inherit;
+  /* the label is a small uppercase field name; the beat typed into it must not inherit that */
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* level with the input beside it */
+.beatForm .action {
+  height: 40px;
 }
 
 /* results stay readable but dimmed while the next page is on its way */
