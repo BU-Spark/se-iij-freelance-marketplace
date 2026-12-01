@@ -1,5 +1,11 @@
 import { db } from './db';
-import type { TalentClip, TalentFilterOptions, TalentFilters, TalentMember } from '../app/types/talent.types';
+import type {
+  TalentClip,
+  TalentCondition,
+  TalentFilterOptions,
+  TalentFilters,
+  TalentMember,
+} from '../app/types/talent.types';
 import { toRosterMember, type RosterRow } from '../app/utils/roster.utils';
 import { TALENT_PAGE_SIZE } from '../app/utils/talent.utils';
 import { isFreeNow } from '../app/utils/availability.utils';
@@ -101,6 +107,24 @@ function wordScoreSql(wordsParam: string): string {
               FROM unnest(${wordsParam}::text[]) AS w(word)`;
 }
 
+/** The SQL for one builder condition, with its value already bound to a placeholder */
+function conditionTest(condition: TalentCondition, value: string): string {
+  if (condition.field === 'beat') {
+    // "is not X" keeps people with no beats at all, which a bare NOT (NULL) would drop
+    return condition.operator === 'isNot'
+      ? `NOT (COALESCE(${value} = ANY(f.beats), false) OR COALESCE(${value} = ANY(f.beat_tags), false))`
+      : `(${value} = ANY(f.beats) OR ${value} = ANY(f.beat_tags))`;
+  }
+
+  if (condition.field === 'medium') {
+    return condition.operator === 'isNot'
+      ? `NOT COALESCE(${value} = ANY(f.work_mediums), false)`
+      : `${value} = ANY(f.work_mediums)`;
+  }
+
+  return condition.operator === 'isNot' ? `f.location IS DISTINCT FROM ${value}` : `f.location = ${value}`;
+}
+
 export function buildTalentQuery(filters: TalentFilters): { sql: string; params: unknown[] } {
   const where = ["'freelancer' = ANY(u.roles)"];
   const params: unknown[] = [];
@@ -121,14 +145,22 @@ export function buildTalentQuery(filters: TalentFilters): { sql: string; params:
     )`);
   }
 
-  let beatParam: string | null = null;
-  if (filters.beat) {
-    beatParam = param(filters.beat);
-    where.push(`(${beatParam} = ANY(f.beats) OR ${beatParam} = ANY(f.beat_tags))`);
+  // Conditions from the builder, plus the single-value filters the URL carried before it
+  const conditions = [
+    ...(filters.beat ? [{ field: 'beat' as const, operator: 'is' as const, value: filters.beat }] : []),
+    ...(filters.medium ? [{ field: 'medium' as const, operator: 'is' as const, value: filters.medium }] : []),
+    ...(filters.location ? [{ field: 'location' as const, operator: 'is' as const, value: filters.location }] : []),
+    ...(filters.conditions ?? []),
+  ];
+  const bound = conditions.map((condition) => {
+    const placeholder = param(condition.value);
+    return { condition, placeholder, sql: conditionTest(condition, placeholder) };
+  });
+
+  if (bound.length) {
+    where.push(`(${bound.map(({ sql }) => sql).join(filters.match === 'any' ? ' OR ' : ' AND ')})`);
   }
 
-  if (filters.medium) where.push(`${param(filters.medium)} = ANY(f.work_mediums)`);
-  if (filters.location) where.push(`f.location = ${param(filters.location)}`);
   // a timer that has run out no longer counts, even though its flag is still set
   if (filters.availableNow) {
     where.push('u.available_now = true AND (u.available_until IS NULL OR u.available_until > NOW())');
@@ -136,14 +168,17 @@ export function buildTalentQuery(filters: TalentFilters): { sql: string; params:
 
   // Scored in SQL rather than after the fact, so the row cap keeps the best matches, not the first
   const wordsParam = q ? param(q.toLowerCase().split(/\s+/).filter(Boolean)) : null;
+  // a headline beat is a stronger match than a beat the person only tagged
+  const beatScores = bound
+    .filter(({ condition }) => condition.field === 'beat' && condition.operator === 'is')
+    .map(
+      ({ placeholder }) => `CASE WHEN ${placeholder} = ANY(f.beats) THEN ${RELEVANCE_WEIGHTS.filterBeat}
+              WHEN ${placeholder} = ANY(f.beat_tags) THEN ${RELEVANCE_WEIGHTS.filterBeatTag}
+              ELSE 0 END`
+    );
   const score = [
     wordsParam ? 'COALESCE(relevance.text_score, 0)' : '',
-    // a headline beat is a stronger match than a beat the person only tagged
-    beatParam
-      ? `CASE WHEN ${beatParam} = ANY(f.beats) THEN ${RELEVANCE_WEIGHTS.filterBeat}
-              WHEN ${beatParam} = ANY(f.beat_tags) THEN ${RELEVANCE_WEIGHTS.filterBeatTag}
-              ELSE 0 END`
-      : '',
+    beatScores.length === 1 ? beatScores[0] : beatScores.length ? `GREATEST(${beatScores.join(', ')})` : '',
   ]
     .filter(Boolean)
     .join(' + ');
