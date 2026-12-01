@@ -41,7 +41,8 @@ const TODAY = (() => {
   };
 })();
 
-const dayButton = (label: string) => screen.getByRole('button', { name: (name) => name.startsWith(label) });
+// match up to the colon in "Tue, Dec 1: free, …", so "Dec 1" does not also match "Dec 15"
+const dayButton = (label: string) => screen.getByRole('button', { name: (name) => name.startsWith(`${label}:`) });
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save availability/i }));
 
