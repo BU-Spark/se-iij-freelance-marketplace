@@ -6,6 +6,8 @@
  */
 
 export { default as ChipGroup } from './ChipGroup/ChipGroup';
+export { default as FilterBuilder } from './FilterBuilder/FilterBuilder';
+export type { FilterBuilderProps } from './FilterBuilder/FilterBuilder';
 export { default as Field } from './Field/Field';
 export { default as IIJLogo } from './IIJLogo/IIJLogo';
 export { default as OrgPicker } from './OrgPicker/OrgPicker';
