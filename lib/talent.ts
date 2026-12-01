@@ -145,13 +145,8 @@ export function buildTalentQuery(filters: TalentFilters): { sql: string; params:
     )`);
   }
 
-  // Conditions from the builder, plus the single-value filters the URL carried before it
-  const conditions = [
-    ...(filters.beat ? [{ field: 'beat' as const, operator: 'is' as const, value: filters.beat }] : []),
-    ...(filters.medium ? [{ field: 'medium' as const, operator: 'is' as const, value: filters.medium }] : []),
-    ...(filters.location ? [{ field: 'location' as const, operator: 'is' as const, value: filters.location }] : []),
-    ...(filters.conditions ?? []),
-  ];
+  // Each condition is one bound test; the builder joins them with AND ("all") or OR ("any")
+  const conditions = filters.conditions ?? [];
   const bound = conditions.map((condition) => {
     const placeholder = param(condition.value);
     return { condition, placeholder, sql: conditionTest(condition, placeholder) };

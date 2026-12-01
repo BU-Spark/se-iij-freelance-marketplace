@@ -88,19 +88,94 @@ describe('TalentSearch', () => {
     expect(replace).toHaveBeenCalledWith('/dashboard/talent?q=housing', { scroll: false });
   });
 
-  it('applies dropdowns and the free-now chip straight away, keeping the other filters', () => {
+  it('adds a condition to the builder and puts it in the URL', () => {
     renderPage(<TalentSearch filters={{ q: 'housing' }} options={options} results={[member()]} />);
 
-    fireEvent.change(screen.getByLabelText('Medium'), { target: { value: 'Audio' } });
-    expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?q=housing&medium=Audio', { scroll: false });
+    fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
+
+    expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?q=housing&f=beat%3Ais%3AHousing', { scroll: false });
+  });
+
+  it('changes a condition operator', () => {
+    const filters = { conditions: [{ field: 'beat' as const, operator: 'is' as const, value: 'Housing' }] };
+    renderPage(<TalentSearch filters={filters} options={options} results={[member()]} />);
+
+    fireEvent.change(screen.getByLabelText('Filter 1 condition'), { target: { value: 'isNot' } });
+
+    expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?f=beat%3Ais-not%3AHousing', { scroll: false });
+  });
+
+  it('starts a new field on its own first value', () => {
+    const filters = { conditions: [{ field: 'beat' as const, operator: 'is' as const, value: 'Housing' }] };
+    renderPage(<TalentSearch filters={filters} options={options} results={[member()]} />);
+
+    fireEvent.change(screen.getByLabelText('Filter 1 field'), { target: { value: 'medium' } });
+
+    expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?f=medium%3Ais%3AAudio', { scroll: false });
+  });
+
+  it('removes a condition', () => {
+    const filters = {
+      conditions: [
+        { field: 'beat' as const, operator: 'is' as const, value: 'Housing' },
+        { field: 'medium' as const, operator: 'is' as const, value: 'Audio' },
+      ],
+    };
+    renderPage(<TalentSearch filters={filters} options={options} results={[member()]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter 1' }));
+
+    expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?f=medium%3Ais%3AAudio', { scroll: false });
+  });
+
+  it('can match any condition when the builder holds more than one', () => {
+    const filters = {
+      conditions: [
+        { field: 'beat' as const, operator: 'is' as const, value: 'Housing' },
+        { field: 'medium' as const, operator: 'is' as const, value: 'Audio' },
+      ],
+    };
+    renderPage(<TalentSearch filters={filters} options={options} results={[member()]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Match any' }));
+
+    expect(replace).toHaveBeenLastCalledWith(
+      '/dashboard/talent?f=beat%3Ais%3AHousing&f=medium%3Ais%3AAudio&match=any',
+      { scroll: false }
+    );
+  });
+
+  it('shows the match control on a shared link that asks for any, even with one condition', () => {
+    const filters = {
+      match: 'any' as const,
+      conditions: [{ field: 'beat' as const, operator: 'is' as const, value: 'Housing' }],
+    };
+    renderPage(<TalentSearch filters={filters} options={options} results={[member()]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Match all' }));
+
+    expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?f=beat%3Ais%3AHousing', { scroll: false });
+  });
+
+  it('keeps the free-now chip alongside the builder', () => {
+    renderPage(<TalentSearch filters={{ q: 'housing' }} options={options} results={[member()]} />);
 
     fireEvent.click(screen.getByRole('button', { name: /free right now/i }));
+
     expect(replace).toHaveBeenLastCalledWith('/dashboard/talent?q=housing&available=1', { scroll: false });
   });
 
   it('clears every filter at once', () => {
     renderPage(
-      <TalentSearch filters={{ q: 'housing', beat: 'Politics', availableNow: true }} options={options} results={[]} />
+      <TalentSearch
+        filters={{
+          q: 'housing',
+          conditions: [{ field: 'beat', operator: 'is', value: 'Politics' }],
+          availableNow: true,
+        }}
+        options={options}
+        results={[]}
+      />
     );
 
     expect(screen.getByText(/no freelancers match that search/i)).toBeInTheDocument();
