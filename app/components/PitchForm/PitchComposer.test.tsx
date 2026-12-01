@@ -28,9 +28,23 @@ const respond = (status: number, body: unknown) => {
   return fetchMock;
 };
 
+const OPEN_ASSIGNMENTS = [
+  { id: 'a-1', title: 'School board recap' },
+  { id: 'a-2', title: 'Transit fare hearing' },
+];
+
+/** Renders the composer and waits for its assignment picker to finish loading */
+const renderComposer = async () => {
+  const view = render(<PitchComposer />);
+  await screen.findByRole('option', { name: 'School board recap' });
+  return view;
+};
+
 beforeEach(() => {
   localStorage.clear();
   account('user-a');
+  // the composer loads the open assignments for its picker on mount
+  respond(200, { items: OPEN_ASSIGNMENTS });
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -52,7 +66,7 @@ it('generates stable slugs and validates structured compensation and invites', (
 });
 
 it('validates the pitch, sends it, and forgets the saved draft', async () => {
-  render(<PitchComposer />);
+  await renderComposer();
   fireEvent.click(screen.getByRole('button', { name: 'Send pitch' }));
   expect(screen.getByRole('alert')).toHaveTextContent('correct the highlighted fields');
   // Error text is associated separately, keeping the input names stable.
@@ -71,7 +85,7 @@ it('validates the pitch, sends it, and forgets the saved draft', async () => {
 });
 
 it('shows the field errors the API reports', async () => {
-  render(<PitchComposer />);
+  await renderComposer();
   fillValidDraft();
   respond(400, {
     error: 'We could not find an editor with that email.',
@@ -87,7 +101,7 @@ it('shows the field errors the API reports', async () => {
 });
 
 it('says when the same pitch was already sent to that editor', async () => {
-  render(<PitchComposer />);
+  await renderComposer();
   fillValidDraft();
   respond(409, { error: 'You have already sent this pitch to that editor.' });
 
@@ -96,20 +110,21 @@ it('says when the same pitch was already sent to that editor', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(/already sent/i);
 });
 
-it('restores partial drafts and isolates signed-in accounts', () => {
-  const view = render(<PitchComposer />);
+it('restores partial drafts and isolates signed-in accounts', async () => {
+  const view = await renderComposer();
   change('Pitch title', 'My unfinished idea');
   view.unmount();
-  const restored = render(<PitchComposer />);
+  const restored = await renderComposer();
   expect(screen.getByLabelText('Pitch title')).toHaveValue('My unfinished idea');
   account('user-b');
   restored.rerender(<PitchComposer />);
   expect(screen.getByLabelText('Pitch title')).toHaveValue('');
+  await screen.findByRole('option', { name: 'School board recap' });
 });
 
-it('handles damaged drafts and blocked storage', () => {
+it('handles damaged drafts and blocked storage', async () => {
   localStorage.setItem('iij:pitch-draft:user-a', '{bad');
-  render(<PitchComposer />);
+  await renderComposer();
   expect(screen.getByRole('alert')).toHaveTextContent('could not be loaded');
   change('Pitch title', 'Retained in form');
   jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -118,4 +133,37 @@ it('handles damaged drafts and blocked storage', () => {
   change('Pitch title', 'Retained in form!');
   expect(screen.getByRole('alert')).toHaveTextContent('Unable to save');
   expect(screen.getByLabelText('Pitch title')).toHaveValue('Retained in form!');
+});
+
+it('links the pitch to an open assignment and sends its id', async () => {
+  await renderComposer();
+  const picker = screen.getByLabelText('Related assignment (optional)');
+
+  fireEvent.change(picker, { target: { value: 'a-2' } });
+  fillValidDraft();
+  const fetchMock = respond(201, { pitch: { id: 'pitch-1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send pitch' }));
+
+  await screen.findByText(/Pitch sent/);
+  const [, init] = fetchMock.mock.calls.find(([url]) => url === '/api/pitches')!;
+  expect(JSON.parse(init.body)).toMatchObject({ assignmentId: 'a-2' });
+});
+
+it('still lets a pitch go out on its own when assignments fail to load', async () => {
+  respond(500, { error: 'boom' });
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  render(<PitchComposer />);
+
+  expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Related assignment (optional)')).toHaveValue('');
+});
+
+it('restores drafts saved before the picker existed', async () => {
+  const oldDraft: Record<string, unknown> = { ...EMPTY_PITCH, title: 'Old idea' };
+  delete oldDraft.assignmentId;
+  localStorage.setItem('iij:pitch-draft:user-a', JSON.stringify(oldDraft));
+  await renderComposer();
+
+  expect(screen.getByLabelText('Pitch title')).toHaveValue('Old idea');
+  expect(screen.getByLabelText('Related assignment (optional)')).toHaveValue('');
 });

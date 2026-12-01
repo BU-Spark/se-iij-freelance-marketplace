@@ -16,5 +16,7 @@ export type PitchDraft = {
   deadline: string;
   compensation: PitchCompensation;
   inviteEmails: string;
+  /** the open assignment this pitch answers; empty or absent when it is a standalone idea */
+  assignmentId?: string;
 };
 export type PitchFormErrors = Partial<Record<keyof PitchDraft, string>>;

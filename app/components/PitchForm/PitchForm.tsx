@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import type { PitchDraft, PitchFormErrors } from '../../types/pitchForm.types';
 import { TOPICS } from '../../onboarding/constants';
+import type { AssignmentOption } from '../../hooks/useOpenAssignments';
 import ChipGroup from '../ChipGroup/ChipGroup';
+import { AssignmentField } from './AssignmentField';
 import { CompensationFields } from './CompensationFields';
 import styles from './PitchForm.module.css';
 
@@ -14,10 +16,24 @@ export type PitchFormProps = {
   sending?: boolean;
   /** shown in the footer beside the send button, e.g. the send result */
   notice?: ReactNode;
+  /** open assignments the pitch can be linked to */
+  assignments?: AssignmentOption[];
+  assignmentsLoading?: boolean;
+  assignmentsFailed?: boolean;
 };
-export function PitchForm({ draft, errors, onChange, onSend, sending = false, notice }: PitchFormProps) {
+export function PitchForm({
+  draft,
+  errors,
+  onChange,
+  onSend,
+  sending = false,
+  notice,
+  assignments = [],
+  assignmentsLoading = false,
+  assignmentsFailed = false,
+}: PitchFormProps) {
   const field = (
-    key: Exclude<keyof PitchDraft, 'compensation' | 'category'>,
+    key: Exclude<keyof PitchDraft, 'compensation' | 'category' | 'assignmentId'>,
     label: string,
     multiline = false,
     type = 'text',
@@ -77,6 +93,13 @@ export function PitchForm({ draft, errors, onChange, onSend, sending = false, no
         )}
       </fieldset>
       {field('title', 'Pitch title', false, 'text', 'e.g. Inside the city budget shortfall')}
+      <AssignmentField
+        value={draft.assignmentId ?? ''}
+        options={assignments}
+        onChange={(assignmentId) => onChange({ assignmentId })}
+        loading={assignmentsLoading}
+        failed={assignmentsFailed}
+      />
       {field('editorEmail', 'Recipient editor email', false, 'email', 'editor@outlet.com')}
       {field('summary', 'Summary', true, 'text', 'The story in two or three sentences…')}
       {field('description', 'Story angle and reporting plan', true, 'text', 'Angle, sources, access, timeline…')}

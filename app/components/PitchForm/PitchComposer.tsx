@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
+import { useOpenAssignments } from '../../hooks/useOpenAssignments';
 import type { PitchDraft, PitchFormErrors } from '../../types/pitchForm.types';
 import { PitchForm } from './PitchForm';
 import styles from './PitchForm.module.css';
@@ -14,6 +15,7 @@ function AccountPitchComposer({ userId }: { userId: string }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const openAssignments = useOpenAssignments();
 
   useEffect(() => {
     try {
@@ -21,7 +23,7 @@ function AccountPitchComposer({ userId }: { userId: string }) {
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (!isPitchDraft(parsed)) throw new Error('Invalid draft');
-        setDraft(parsed);
+        setDraft({ ...EMPTY_PITCH, ...parsed });
       }
     } catch {
       setError('Your saved draft could not be loaded. You can start a new draft.');
@@ -105,6 +107,9 @@ function AccountPitchComposer({ userId }: { userId: string }) {
         onChange={update}
         onSend={() => void send()}
         sending={sending}
+        assignments={openAssignments.assignments}
+        assignmentsLoading={openAssignments.loading}
+        assignmentsFailed={openAssignments.error}
         notice={
           <>
             {error && (
