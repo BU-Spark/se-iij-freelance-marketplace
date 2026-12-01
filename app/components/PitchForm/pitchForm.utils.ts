@@ -12,6 +12,7 @@ export const EMPTY_PITCH: PitchDraft = {
   deadline: '',
   compensation: { amount: '', currency: 'USD', unit: 'flat' },
   inviteEmails: '',
+  assignmentId: '',
 };
 
 export function pitchSlug(title: string): string {
@@ -77,6 +78,8 @@ export function isPitchDraft(value: unknown): value is PitchDraft {
     'deadline',
     'inviteEmails',
   ];
+  // drafts saved before the assignment picker have no assignmentId
+  if (draft.assignmentId !== undefined && typeof draft.assignmentId !== 'string') return false;
   if (
     !fields.every((key) => typeof draft[key] === 'string') ||
     !draft.compensation ||
