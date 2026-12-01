@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { RosterCard, ReportButton, useToast } from '../../components';
+import { FilterBuilder, RosterCard, ReportButton, useToast } from '../../components';
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
 import Modal from '../../components/Modal/Modal';
 import PreInvite from '../../components/PreInvite/PreInvite';
@@ -10,6 +10,12 @@ import { useRoster } from '../../hooks/useRoster';
 import InvitePicker from './InvitePicker';
 import type { AvailabilityStatus, RosterInviteStatus, RosterMember } from '../../types/dashboard.types';
 import { memberRelevanceFields } from '../../utils/dashboard.utils';
+import {
+  conditionsMatch,
+  type FilterCondition,
+  type FilterFieldOption,
+  type FilterMatch,
+} from '../../utils/filter.utils';
 import { rankBy } from '../../utils/relevance.utils';
 import { US_STATE_NAMES, matchesLocation, usStateOf } from '../../utils/location.utils';
 import styles from './roster.module.css';
@@ -26,6 +32,13 @@ type RosterBrowserProps = {
 };
 
 type SortKey = 'name' | 'recent' | 'availability' | 'relevance';
+
+type RosterFilterField = 'beat' | 'location';
+
+const ROSTER_FILTER_FIELDS: FilterFieldOption<RosterFilterField>[] = [
+  { value: 'beat', label: 'Beat' },
+  { value: 'location', label: 'Location' },
+];
 
 const STATUS_FILTERS: { value: '' | AvailabilityStatus; label: string }[] = [
   { value: '', label: 'All' },
@@ -67,8 +80,8 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
   const { showToast } = useToast();
 
   const [query, setQuery] = useState('');
-  const [beat, setBeat] = useState('');
-  const [city, setCity] = useState('');
+  const [conditions, setConditions] = useState<FilterCondition<RosterFilterField>[]>([]);
+  const [match, setMatch] = useState<FilterMatch>('all');
   const [status, setStatus] = useState<'' | AvailabilityStatus>('');
   const [sort, setSort] = useState<SortKey>('name');
 
@@ -87,13 +100,18 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
   // places outside the US still get their own option, after the states
   const otherPlaces = options(roster.map((member) => member.city).filter((place) => !usStateOf(place)));
 
+  const valuesFor = (field: RosterFilterField) => (field === 'beat' ? beats : [...US_STATE_NAMES, ...otherPlaces]);
+
+  // a beat matches any of the member's beats; a place matches the state it sits in or its exact name
+  const matchesConditions = (member: RosterMember) =>
+    conditionsMatch(conditions, match, (condition) =>
+      condition.field === 'beat'
+        ? beatsOf(member).includes(condition.value)
+        : matchesLocation(member.city, condition.value)
+    );
+
   const normalizedQuery = query.trim().toLowerCase();
-  const withoutStatus = roster.filter(
-    (member) =>
-      matchesQuery(member, normalizedQuery) &&
-      (!beat || beatsOf(member).includes(beat)) &&
-      matchesLocation(member.city, city)
-  );
+  const withoutStatus = roster.filter((member) => matchesQuery(member, normalizedQuery) && matchesConditions(member));
   // the status chips count what the other filters leave, so the numbers always add up
   const statusCount = (value: '' | AvailabilityStatus) =>
     value ? withoutStatus.filter((member) => member.status === value).length : withoutStatus.length;
@@ -105,12 +123,12 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
     compare(sort)
   );
 
-  const activeFilters = [query.trim(), beat, city, status].filter(Boolean).length;
+  const activeFilters = (query.trim() ? 1 : 0) + conditions.length + (status ? 1 : 0);
 
   const clearFilters = () => {
     setQuery('');
-    setBeat('');
-    setCity('');
+    setConditions([]);
+    setMatch('all');
     setStatus('');
   };
 
@@ -248,33 +266,6 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
-              <FilterSelect label="Beat" value={beat} onChange={setBeat} all="All beats" values={beats} />
-              <label className={styles.filterField}>
-                Location
-                <select
-                  value={city}
-                  data-default={!city || undefined}
-                  onChange={(event) => setCity(event.target.value)}
-                >
-                  <option value="">All locations</option>
-                  <optgroup label="US states">
-                    {US_STATE_NAMES.map((state) => (
-                      <option key={state} value={state}>
-                        {state}
-                      </option>
-                    ))}
-                  </optgroup>
-                  {otherPlaces.length > 0 && (
-                    <optgroup label="Other places">
-                      {otherPlaces.map((place) => (
-                        <option key={place} value={place}>
-                          {place}
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-              </label>
               <label className={styles.filterField}>
                 Sort by
                 <select
@@ -289,6 +280,18 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                 </select>
               </label>
             </div>
+
+            <FilterBuilder
+              label="Roster filters"
+              fields={ROSTER_FILTER_FIELDS}
+              valuesFor={valuesFor}
+              conditions={conditions}
+              match={match}
+              onChange={(next, nextMatch) => {
+                setConditions(next);
+                setMatch(nextMatch);
+              }}
+            />
 
             <div className={styles.toolbar}>
               <div className={styles.chips} role="group" aria-label="Availability">
@@ -413,35 +416,5 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
         </Modal>
       )}
     </main>
-  );
-}
-
-type FilterSelectProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  /** the "no filter" option's text */
-  all: string;
-  values: string[];
-};
-
-function FilterSelect({ label, value, onChange, all, values }: FilterSelectProps) {
-  return (
-    <label className={styles.filterField}>
-      {label}
-      <select
-        value={value}
-        data-default={!value || undefined}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={values.length === 0}
-      >
-        <option value="">{all}</option>
-        {values.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

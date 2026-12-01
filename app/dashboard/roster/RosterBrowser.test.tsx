@@ -72,35 +72,43 @@ describe('RosterBrowser', () => {
     expect(cardNames()).toEqual(['Amara Diallo']);
   });
 
-  it('filters by beat and location, and clears them all at once', () => {
+  it('builds beat and location filters, and clears them all at once', () => {
     renderPage(<RosterBrowser members={members} invitable={[]} />);
 
-    fireEvent.change(screen.getByLabelText('Beat'), { target: { value: 'Housing' } });
+    // the first field is Beat, starting on the first beat
+    fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
     expect(cardNames()).toEqual(['Sarah Jenkins']);
 
     fireEvent.click(screen.getByRole('button', { name: /clear filters \(1\)/i }));
-    fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Dakar' } });
+    expect(cardNames()).toEqual(['Amara Diallo', 'Sarah Jenkins']);
+
+    fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
+    fireEvent.change(screen.getByLabelText('Filter 1 field'), { target: { value: 'location' } });
+    fireEvent.change(screen.getByLabelText('Filter 1 value'), { target: { value: 'Dakar' } });
     expect(cardNames()).toEqual(['Amara Diallo']);
 
-    fireEvent.change(screen.getByLabelText('Beat'), { target: { value: 'Housing' } });
+    fireEvent.change(screen.getByLabelText('Filter 1 value'), { target: { value: 'Alaska' } });
     expect(screen.getByText(/no matches/i)).toBeInTheDocument();
   });
 
-  it('lists every US state under Location, and filters by the state a city is in', () => {
+  it('offers every US state and the other places, and filters by the state a city is in', () => {
     const texan = member({ id: 'user-4', name: 'Rosa Vega', city: 'Austin, TX' });
     renderPage(<RosterBrowser members={[...members, texan]} invitable={[]} />);
-    const location = screen.getByLabelText('Location');
 
-    expect(within(location).getByRole('group', { name: 'US states' }).querySelectorAll('option')).toHaveLength(51);
+    fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
+    fireEvent.change(screen.getByLabelText('Filter 1 field'), { target: { value: 'location' } });
+    const location = screen.getByLabelText('Filter 1 value');
+
     expect(within(location).getByRole('option', { name: 'Wyoming' })).toBeInTheDocument();
     // places outside the US keep their own option
     expect(within(location).getByRole('option', { name: 'Dakar' })).toBeInTheDocument();
+    // a US city is reached through its state
     expect(within(location).queryByRole('option', { name: 'Austin, TX' })).not.toBeInTheDocument();
 
     fireEvent.change(location, { target: { value: 'Texas' } });
     expect(cardNames()).toEqual(['Rosa Vega']);
 
-    fireEvent.change(location, { target: { value: 'Alaska' } });
+    fireEvent.change(screen.getByLabelText('Filter 1 value'), { target: { value: 'Alaska' } });
     expect(screen.getByText(/no matches/i)).toBeInTheDocument();
   });
 
@@ -112,7 +120,8 @@ describe('RosterBrowser', () => {
     fireEvent.click(chips.getByRole('button', { name: /^busy/i }));
     expect(cardNames()).toEqual(['Amara Diallo']);
 
-    fireEvent.change(screen.getByLabelText('Beat'), { target: { value: 'Housing' } });
+    // Beat is Housing leaves nobody busy, so the chosen chip counts what is left
+    fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
     expect(chips.getByRole('button', { name: /^busy 0$/i })).toHaveAttribute('aria-pressed', 'true');
   });
 

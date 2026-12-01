@@ -4,10 +4,12 @@ import type { ReactNode } from 'react';
 import type { DeskAssignment } from '../../types/dashboard.types';
 import { taskStatus, FILTERS, type FeedFilter } from './freelancer.utils';
 import { TaskCard, TaskSummary, ActiveAssignments, TaskFilters, TaskResponse } from './components';
+import type { TaskFilterField } from './components';
 import { useAssignmentResponses } from '../../hooks/useAssignmentResponses';
 import PageSearch from '../components/PageSearch';
 import SegmentedControl from '../components/SegmentedControl';
 import { assignmentRelevanceFields, formatDeskDate } from '../../utils/dashboard.utils';
+import { conditionsMatch, type FilterCondition, type FilterMatch } from '../../utils/filter.utils';
 import { rankBy } from '../../utils/relevance.utils';
 import styles from './freelancer.module.css';
 import dashboardStyles from '../dashboard.module.css';
@@ -30,8 +32,8 @@ export default function FreelancerDashboard({
 }: FreelancerDashboardProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FeedFilter>('all');
-  const [category, setCategory] = useState('');
-  const [location, setLocation] = useState('');
+  const [conditions, setConditions] = useState<FilterCondition<TaskFilterField>[]>([]);
+  const [match, setMatch] = useState<FilterMatch>('all');
   const { responses, loading, error, respond, withdraw } = useAssignmentResponses();
   // An invitation or assignment for another freelancer must not become a personal task.
   const relevant = assignments.filter(
@@ -51,8 +53,9 @@ export default function FreelancerDashboard({
     relevant.filter(
       (task) =>
         (filter === 'all' || taskStatus(task, freelancerId) === filter) &&
-        (!category || task.category === category) &&
-        (!location || task.location === location) &&
+        conditionsMatch(conditions, match, (condition) =>
+          condition.field === 'category' ? task.category === condition.value : task.location === condition.value
+        ) &&
         [task.title, task.category, task.type, task.location, task.contact.name, task.contact.desk].some((value) =>
           value?.toLowerCase().includes(normalizedQuery)
         )
@@ -65,8 +68,8 @@ export default function FreelancerDashboard({
   const showStatus = (status: FeedFilter) => {
     setFilter(status);
     setQuery('');
-    setCategory('');
-    setLocation('');
+    setConditions([]);
+    setMatch('all');
   };
 
   return (
@@ -108,8 +111,8 @@ export default function FreelancerDashboard({
           <TaskFilters
             query={query}
             filter={filter}
-            category={category}
-            location={location}
+            conditions={conditions}
+            match={match}
             categories={categories}
             resultsLabel={
               matching.length
@@ -122,11 +125,9 @@ export default function FreelancerDashboard({
             onQueryChange={(value) => {
               setQuery(value);
             }}
-            onCategoryChange={(value) => {
-              setCategory(value);
-            }}
-            onLocationChange={(value) => {
-              setLocation(value);
+            onConditionsChange={(next, nextMatch) => {
+              setConditions(next);
+              setMatch(nextMatch);
             }}
             onClear={() => showStatus('all')}
           />
