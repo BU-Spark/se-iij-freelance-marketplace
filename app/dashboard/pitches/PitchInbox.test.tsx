@@ -3,6 +3,12 @@ import PitchInbox from './PitchInbox';
 import { PITCHES } from '../../../test/fixtures/pitches';
 import { pitchHeading } from '../../utils/pitch.utils';
 
+// the chat has its own tests; here we only check where it shows up
+jest.mock('../../components/PitchChat/PitchChat', () => ({
+  __esModule: true,
+  default: ({ pitchId }: { pitchId: string }) => <div>chat for {pitchId}</div>,
+}));
+
 const newCount = PITCHES.filter((p) => p.status === 'new').length;
 // scope to the pitch list: the detail pane also has a "Report <title>" button
 const cardFor = (slug: string) =>
@@ -44,7 +50,7 @@ describe('PitchInbox', () => {
     fetchMock.mockReset();
     fetchMock.mockImplementation((_url: string, init?: RequestInit) => Promise.resolve(respond(init)));
     global.fetch = fetchMock as unknown as typeof fetch;
-    render(<PitchInbox pitches={PITCHES} />);
+    render(<PitchInbox pitches={PITCHES} editorId="ed1" />);
     // the pitch opened on mount is marked reviewed; let that request settle before each test
     await waitFor(() => expect(within(cardFor(PITCHES[0].slug)!).getByText('Reviewed')).toBeInTheDocument());
   });
@@ -114,6 +120,15 @@ describe('PitchInbox', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be saved/i);
     expect(within(cardFor(PITCHES[0].slug)!).getByText('Reviewed')).toBeInTheDocument();
+  });
+
+  it('opens a chat with the freelancer only on accepted pitches', async () => {
+    expect(screen.queryByRole('heading', { name: /^Chat with/ })).not.toBeInTheDocument();
+
+    fireEvent.click(cardFor('transit-fare-hike-riders')!);
+
+    expect(await screen.findByRole('heading', { name: 'Chat with Elena Rodriguez' })).toBeInTheDocument();
+    expect(screen.getByText('chat for transit-fare')).toBeInTheDocument();
   });
 
   it('shows only the pitches for the chosen tab', () => {

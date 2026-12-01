@@ -87,3 +87,21 @@
     position: static;
   }
 }
+
+/* chat with the freelancer, under the decision once a pitch is accepted */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #eceef2;
+}
+.chatTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}

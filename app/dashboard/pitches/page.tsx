@@ -14,9 +14,11 @@ export default async function PitchesPage() {
 
   // The pitches this editor received; a failed load shows an empty inbox rather than crashing
   let pitches: Pitch[] = [];
+  let editorId: string | undefined;
   try {
     const { userId } = await auth();
     const viewer = userId ? await loadPitchViewer(userId) : null;
+    editorId = viewer?.userId;
     pitches = viewer ? await listPitchesForEditor(viewer.userId) : [];
   } catch (error) {
     console.error('Failed to load the pitch inbox.', error);
@@ -24,7 +26,7 @@ export default async function PitchesPage() {
 
   return (
     <div className={styles.shell}>
-      <PitchInbox pitches={pitches} />
+      <PitchInbox pitches={pitches} editorId={editorId} />
     </div>
   );
 }

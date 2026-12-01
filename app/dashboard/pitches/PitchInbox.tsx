@@ -5,6 +5,7 @@ import SegmentedControl, { type SegmentOption } from '../components/SegmentedCon
 import PitchListItem from '../../components/PitchListItem/PitchListItem';
 import PitchDetail from '../../components/PitchDetail/PitchDetail';
 import PitchActions from '../../components/PitchActions/PitchActions';
+import PitchChat from '../../components/PitchChat/PitchChat';
 import type { Pitch, PitchFeedback, PitchFilter, PitchStatus } from '../../types/dashboard.types';
 import styles from './pitches.module.css';
 
@@ -22,12 +23,14 @@ const matches = (p: Pitch, filter: PitchFilter) => filter === 'all' || p.status 
 
 type PitchInboxProps = {
   pitches: Pitch[];
+  /** The signed-in editor, so the chat can tell their messages apart */
+  editorId?: string;
 };
 
 /** What a review sends: feedback carries the decision, a plain status just moves the pitch */
 type PitchUpdate = { status: PitchStatus } | { feedback: PitchFeedback };
 
-export default function PitchInbox({ pitches }: PitchInboxProps) {
+export default function PitchInbox({ pitches, editorId }: PitchInboxProps) {
   // our own copy of the pitches, so a saved review can move them without a reload
   const [items, setItems] = useState(pitches);
   const [feedbackByPitch, setFeedbackByPitch] = useState<Record<string, PitchFeedback>>({});
@@ -123,6 +126,14 @@ export default function PitchInbox({ pitches }: PitchInboxProps) {
                 savedFeedback={feedbackByPitch[selected.id]}
                 onSubmitFeedback={(feedback) => void save(selected.id, { feedback })}
               />
+              {selected.status === 'accepted' && editorId && (
+                <section className={styles.chat} aria-labelledby="pitch-chat-heading">
+                  <h2 id="pitch-chat-heading" className={styles.chatTitle}>
+                    Chat with {selected.freelancer.name}
+                  </h2>
+                  <PitchChat key={selected.id} pitchId={selected.id} viewerId={editorId} partnerLabel="Freelancer" />
+                </section>
+              )}
             </>
           ) : (
             <p className={styles.empty}>Select a pitch to read it.</p>
