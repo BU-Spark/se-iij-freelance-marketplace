@@ -120,24 +120,7 @@ export function matchesQuery(query: string, ...parts: (string | undefined)[]): b
   return words.every((word) => haystack.includes(word));
 }
 
-/** Roster cards match on the person, their beats and where they are */
-export function memberMatches(member: RosterMember, query: string): boolean {
-  return matchesQuery(query, member.name, member.specialty, member.city, ...(member.beats ?? []));
-}
-
-/** Assignment cards match on the post, its category, its contact and the organization */
-export function assignmentMatches(assignment: DeskAssignment, query: string): boolean {
-  return matchesQuery(
-    query,
-    assignment.title,
-    assignment.category,
-    assignment.contact.name,
-    assignment.contact.desk,
-    organizationName(assignment.organizationId) ?? undefined
-  );
-}
-
-/** Where the desk search can find a roster member, strongest match first */
+/** Where a search can find a roster member, strongest match first */
 export function memberRelevanceFields(member: RosterMember): RelevanceField[] {
   // the headline beat is scored as the specialty, so it is dropped from the list to avoid counting twice
   const otherBeats = (member.beats ?? []).filter((beat) => beat !== member.specialty);
@@ -150,7 +133,7 @@ export function memberRelevanceFields(member: RosterMember): RelevanceField[] {
   ];
 }
 
-/** Where the desk search can find an assignment the desk already loaded */
+/** Where a search can find an assignment that is already loaded */
 export function assignmentRelevanceFields(assignment: DeskAssignment): RelevanceField[] {
   return [
     { text: assignment.title, weight: RELEVANCE_WEIGHTS.title },

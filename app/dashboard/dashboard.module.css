@@ -30,11 +30,6 @@
   margin: 0;
 }
 
-/* the desk search filters both columns, so it stretches across the status bar */
-.deskSearch {
-  width: 100%;
-  max-width: 460px;
-}
 .statusBar strong {
   font-family: var(--font-serif);
   font-size: 20px;
