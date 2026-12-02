@@ -201,16 +201,36 @@ cannot leave the order in an odd state.
 [`app/onboarding/constants.ts`](./app/onboarding/constants.ts). The seed is skipped when the table
 already has rows, so a beat the team removes is not brought back by the next migration.
 
+## Filter builder
+
+**Find talent**, the **roster** and the freelancer **task feed** let people compose their own filters
+instead of picking from fixed dropdowns. Each row picks a **field** (e.g. Beat, Medium or Location),
+an **operator** (`is` or `is not`) and a value, and **Add filter** starts a new row. With more than
+one row, **Match all** (AND, the default) or **Match any** (OR) decides whether an item has to
+satisfy every condition or just one. The builder lives in
+[`FilterBuilder`](./app/components/FilterBuilder/FilterBuilder.tsx); each page owns its fields and
+decides what a value means — the roster maps a Location to the US state a city sits in, for instance.
+
+On **Find talent** the conditions live in the URL as repeated `f` params, so a narrowed search can
+be shared. Each is `field:operator:value`, e.g.
+`?f=beat:is:Politics&f=location:is-not:Leeds,+UK&match=any`; only the first two colons split it, so a
+value may contain more. `match=any` is written only when OR is chosen, and `all` is the default.
+Links made before the builder (`?beat=Politics&medium=Audio&location=Leeds`) still open, read as a
+single `is` condition per field. The roster and the task feed keep their conditions in page state, so
+they reset on a reload. The `available=1` chip, the search box and the conditions are all applied
+together.
+
 ## Search ranking
 
 Searches return the closest match first, then fall back to the order the list already had. A result
 is scored against the words typed and any filters applied, so a name or headline beat outranks a
 mention buried in a bio, and a word that starts a value outranks one found in the middle of it.
 
-- **Find talent** scores each freelancer against the search words and the Beat filter in
+- **Find talent** scores each freelancer against the search words and the `is` beat conditions in
   [`buildTalentQuery`](./lib/talent.ts). The score is part of the query, so the 60-row cap keeps the
-  best matches rather than the first 60, and a Beat-filter hit on a headline beat (+6) outranks one
-  where the beat is only tagged (+3). Free right now, then name, still settle ties.
+  best matches rather than the first 60, and a beat-condition hit on a headline beat (+6) outranks
+  one where the beat is only tagged (+3). With several beat conditions the best hit counts. Free
+  right now, then name, still settle ties.
 - **Assignments** (the freelancer directory, the task feed and the editor desk's assignment column)
   rank the list they already filtered with [`rankBy`](./app/utils/relevance.utils.ts), with recency
   or deadline as the tie-break. The desk's roster column ranks people the same way.

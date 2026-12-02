@@ -81,18 +81,20 @@ it('handles an empty feed', () => {
 
 it('combines category, location, search, and status without hiding ongoing work', () => {
   render(<FreelancerDashboard assignments={tasks} freelancerId="me" />);
-  fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Reporting/Writing' } });
-  fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Central City Hall' } });
+
+  fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
+  fireEvent.change(screen.getByLabelText('Filter 1 value'), { target: { value: 'Reporting/Writing' } });
+  fireEvent.click(screen.getByRole('button', { name: /add filter/i }));
+  fireEvent.change(screen.getByLabelText('Filter 2 value'), { target: { value: 'Central City Hall' } });
   fireEvent.click(statusButton('Open'));
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'Opportunity 0' } });
   expect(feed().getAllByRole('article')).toHaveLength(1);
   expect(feed().getByText('Opportunity 0')).toBeInTheDocument();
   expect(within(screen.getByRole('region', { name: 'In progress' })).getByText('My ongoing work')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Location'), { target: { value: 'Remote' } });
+  fireEvent.change(screen.getByLabelText('Filter 2 value'), { target: { value: 'Remote' } });
   expect(screen.getByRole('status')).toHaveTextContent('No matching tasks');
   fireEvent.click(screen.getByRole('button', { name: /^Clear filters/ }));
-  expect(screen.getByLabelText('Category')).toHaveValue('');
-  expect(screen.getByLabelText('Location')).toHaveValue('');
+  expect(screen.queryByLabelText('Filter 1 field')).not.toBeInTheDocument();
   expect(statusButton('All')).toHaveAttribute('aria-pressed', 'true');
   // with nothing filtered the Clear link goes away, as on Find talent
   expect(screen.queryByRole('button', { name: /^Clear filters/ })).not.toBeInTheDocument();

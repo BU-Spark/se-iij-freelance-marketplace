@@ -1,34 +1,44 @@
+import { FilterBuilder } from '../../../components';
+import type { FilterCondition, FilterFieldOption, FilterMatch } from '../../../utils/filter.utils';
 import type { FeedFilter } from '../freelancer.utils';
 // the editor's Find talent filter panel, so both sides of the app filter the same way
 import styles from '../../roster/roster.module.css';
+
+export type TaskFilterField = 'category' | 'location';
+
+const FIELDS: FilterFieldOption<TaskFilterField>[] = [
+  { value: 'category', label: 'Category' },
+  { value: 'location', label: 'Location' },
+];
+
 export type TaskFiltersProps = {
   query: string;
   filter: FeedFilter;
-  category: string;
-  location: string;
+  conditions: FilterCondition<TaskFilterField>[];
+  match: FilterMatch;
   categories: string[];
   locations: string[];
   /** "Showing 3 of 8 assignments", or why nothing shows */
   resultsLabel: string;
   onQueryChange: (value: string) => void;
-  onCategoryChange: (value: string) => void;
-  onLocationChange: (value: string) => void;
+  onConditionsChange: (conditions: FilterCondition<TaskFilterField>[], match: FilterMatch) => void;
   onClear: () => void;
 };
+
 export function TaskFilters({
   query,
   filter,
-  category,
-  location,
+  conditions,
+  match,
   categories,
   locations,
   resultsLabel,
   onQueryChange,
-  onCategoryChange,
-  onLocationChange,
+  onConditionsChange,
   onClear,
 }: TaskFiltersProps) {
-  const activeFilters = [query.trim(), filter !== 'all', category, location].filter(Boolean).length;
+  const activeFilters = (query.trim() ? 1 : 0) + (filter !== 'all' ? 1 : 0) + conditions.length;
+
   return (
     <section className={styles.panel} aria-label="Filter assignments by keyword, category and location">
       <form className={styles.filters} role="search" onSubmit={(event) => event.preventDefault()}>
@@ -45,21 +55,17 @@ export function TaskFilters({
             onChange={(event) => onQueryChange(event.target.value)}
           />
         </label>
-        <FilterSelect
-          label="Category"
-          value={category}
-          onChange={onCategoryChange}
-          all="All categories"
-          values={categories}
-        />
-        <FilterSelect
-          label="Location"
-          value={location}
-          onChange={onLocationChange}
-          all="All locations"
-          values={locations}
-        />
       </form>
+
+      <FilterBuilder
+        label="Assignment filters"
+        fields={FIELDS}
+        valuesFor={(field) => (field === 'category' ? categories : locations)}
+        conditions={conditions}
+        match={match}
+        onChange={onConditionsChange}
+      />
+
       {/* no chips on this side, so the count leads the row and Clear sits at the far end */}
       <div className={styles.toolbar}>
         <p className={styles.results} role="status">
@@ -72,35 +78,5 @@ export function TaskFilters({
         )}
       </div>
     </section>
-  );
-}
-
-type FilterSelectProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  all: string;
-  values: string[];
-};
-
-function FilterSelect({ label, value, onChange, all, values }: FilterSelectProps) {
-  return (
-    <label className={styles.filterField}>
-      {label}
-      <select
-        value={value}
-        // nothing picked yet reads like a placeholder, as on Find talent
-        data-default={!value || undefined}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={values.length === 0}
-      >
-        <option value="">{all}</option>
-        {values.map((item) => (
-          <option key={item} value={item}>
-            {item}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
