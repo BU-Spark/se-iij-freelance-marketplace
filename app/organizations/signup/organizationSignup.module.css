@@ -91,3 +91,10 @@ section.panel {
   gap: 24px;
   margin-top: 14px;
 }
+
+.popupBody {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 28px 28px;
+}
