@@ -1,0 +1,174 @@
+/* the filter builder: one row per condition, under the list's search box */
+.builder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--control-font-size, 14px);
+}
+
+.conditionList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conditionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.select {
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 36px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6475' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--control-font-size, 14px);
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+
+.select:hover {
+  border-color: #c9d0dc;
+  background-color: var(--white);
+}
+
+.select:focus-visible {
+  border-color: var(--c-blue);
+  background-color: var(--white);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* the value is the one that changes most, so it gets the spare width */
+.value {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove:hover {
+  border-color: var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.remove:focus-visible,
+.add:focus-visible,
+.match:focus-visible {
+  outline: 2px solid var(--c-blue);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.add {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px dashed #c9d0dc;
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--c-blue);
+  font: inherit;
+  font-size: var(--control-font-size, 14px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add:hover:not(:disabled) {
+  border-color: var(--c-blue);
+  background: var(--bg);
+}
+
+.add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.matchToggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.match {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--control-font-size, 14px);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.match:hover {
+  border-color: #c9d0dc;
+  background: var(--white);
+}
+
+.matchOn,
+.matchOn:hover {
+  border-color: var(--navy-deep);
+  background: var(--navy-deep);
+  color: var(--white);
+}
+
+@media (max-width: 560px) {
+  .conditionRow {
+    gap: 8px;
+  }
+
+  .select {
+    flex: 1 1 auto;
+  }
+
+  .value {
+    flex-basis: 100%;
+  }
+}
