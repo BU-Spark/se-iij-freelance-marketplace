@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PitchComposer } from '../../../components/PitchForm';
 import FreelancerPage from '../page';
+import { loadAssignmentView } from '../../assignments/loadAssignmentView';
 import styles from './makeAPitch.module.css';
 
 // The freelancer desk shows behind the drawer, and it reads fresh data on every visit
@@ -8,7 +9,20 @@ export const dynamic = 'force-dynamic';
 
 const CLOSE_HREF = '/dashboard/freelancer';
 
-export default function MakePitchPage() {
+type MakePitchPageProps = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function MakePitchPage({ searchParams }: MakePitchPageProps) {
+  // "Pitch on this" on an assignment lands here with ?assignment=<id>, which the composer preselects
+  const assignmentId = (await searchParams)?.assignment;
+  let initialAssignment: { id: string; title: string } | null = null;
+  try {
+    const view = await loadAssignmentView(typeof assignmentId === 'string' ? assignmentId : undefined);
+    if (view?.assignment.status === 'open')
+      initialAssignment = { id: view.assignment.id, title: view.assignment.title };
+  } catch (error) {
+    console.error('Failed to load the assignment for the pitch.', error);
+  }
+
   return (
     <>
       {/* keep the desk visible behind the drawer instead of an empty page */}
@@ -40,7 +54,7 @@ export default function MakePitchPage() {
           <p className={styles.note}>
             Drafts are saved in this browser until you send them. Collaborator invitations are not connected yet.
           </p>
-          <PitchComposer />
+          <PitchComposer initialAssignment={initialAssignment} />
         </div>
       </section>
     </>

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import type { Assignment } from '../../types/assignments.types';
 import { formatCompensation } from '../../utils/assignment.utils';
@@ -89,14 +90,23 @@ export default function ApplyPanel({ assignment }: { assignment: Assignment }) {
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              className={styles.primary}
-              aria-label={`${draft ? 'Continue application' : 'Apply'}: ${title}`}
-              onClick={() => setOpen(true)}
-            >
-              {draft ? 'Continue application' : 'Apply'}
-            </button>
+            <>
+              {/* a story idea that answers this assignment, sent as a pitch instead of an application */}
+              <Link
+                href={`/dashboard/freelancer/make-a-pitch?assignment=${encodeURIComponent(id)}`}
+                className={styles.secondary}
+              >
+                Pitch on this
+              </Link>
+              <button
+                type="button"
+                className={styles.primary}
+                aria-label={`${draft ? 'Continue application' : 'Apply'}: ${title}`}
+                onClick={() => setOpen(true)}
+              >
+                {draft ? 'Continue application' : 'Apply'}
+              </button>
+            </>
           )}
         </div>
       </div>

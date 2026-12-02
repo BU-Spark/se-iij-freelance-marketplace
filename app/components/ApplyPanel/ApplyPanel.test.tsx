@@ -28,6 +28,14 @@ const fillIn = async () => {
 };
 
 describe('ApplyPanel', () => {
+  it('offers to pitch an idea on the assignment', () => {
+    render(<ApplyPanel assignment={assignment('a 1')} />);
+    expect(screen.getByRole('link', { name: 'Pitch on this' })).toHaveAttribute(
+      'href',
+      '/dashboard/freelancer/make-a-pitch?assignment=a%201'
+    );
+  });
+
   it('keeps a draft after the form is closed', async () => {
     render(<ApplyPanel assignment={assignment('draft')} />);
 
