@@ -42,41 +42,48 @@ export function DeclineDialog({ assignmentTitle, onSend, onClose }: DeclineDialo
       subtitle={assignmentTitle}
       onClose={onClose}
       footer={
-        <>
+        <div className={styles.actions}>
           <button type="button" className={styles.secondary} onClick={onClose}>
             Cancel
           </button>
           <button type="button" className={styles.primary} onClick={send}>
             Send decline
           </button>
-        </>
+        </div>
       }
     >
-      <fieldset className={styles.reasons}>
-        <legend className={styles.label}>Reasons</legend>
-        {DECLINE_REASONS.map((reason) => (
-          <label key={reason} className={styles.reason}>
-            <input type="checkbox" checked={reasons.includes(reason)} onChange={() => toggle(reason)} />
-            {reason}
-          </label>
-        ))}
-      </fieldset>
-      {showError && reasons.length === 0 && (
-        <p role="alert" className={styles.error}>
-          Select at least one reason for declining this assignment.
-        </p>
-      )}
-      <label htmlFor={noteId} className={styles.label}>
-        Specific feedback (optional)
-      </label>
-      <textarea
-        id={noteId}
-        className={styles.textarea}
-        rows={3}
-        value={note}
-        placeholder="Anything that would help the editor next time…"
-        onChange={(e) => setNote(e.target.value)}
-      />
+      <div className={styles.body}>
+        <fieldset className={styles.reasons}>
+          <legend className={styles.label}>Reasons</legend>
+          {DECLINE_REASONS.map((reason) => (
+            <label key={reason} className={styles.reason}>
+              <input
+                type="checkbox"
+                className={styles.checkbox}
+                checked={reasons.includes(reason)}
+                onChange={() => toggle(reason)}
+              />
+              {reason}
+            </label>
+          ))}
+        </fieldset>
+        {showError && reasons.length === 0 && (
+          <p role="alert" className={styles.error}>
+            Select at least one reason for declining this assignment.
+          </p>
+        )}
+        <label htmlFor={noteId} className={styles.label}>
+          Specific feedback (optional)
+        </label>
+        <textarea
+          id={noteId}
+          className={styles.textarea}
+          rows={3}
+          value={note}
+          placeholder="Anything that would help the editor next time…"
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
     </Modal>
   );
 }
@@ -107,32 +114,34 @@ export function NegotiateDialog({ assignmentTitle, onSend, onClose }: NegotiateD
       subtitle={assignmentTitle}
       onClose={onClose}
       footer={
-        <>
+        <div className={styles.actions}>
           <button type="button" className={styles.secondary} onClick={onClose}>
             Cancel
           </button>
           <button type="button" className={styles.primary} onClick={send}>
             Send proposal
           </button>
-        </>
+        </div>
       }
     >
-      <label htmlFor={proposalId} className={styles.label}>
-        Proposed changes
-      </label>
-      <textarea
-        id={proposalId}
-        className={styles.textarea}
-        rows={4}
-        value={proposal}
-        placeholder="e.g. $1.30/word instead of $1.10, deadline pushed one week, add a photo budget."
-        onChange={(e) => setProposal(e.target.value)}
-      />
-      {showError && !proposal.trim() && (
-        <p role="alert" className={styles.error}>
-          Describe the specific changes you&apos;d like on this assignment.
-        </p>
-      )}
+      <div className={styles.body}>
+        <label htmlFor={proposalId} className={styles.label}>
+          Proposed changes
+        </label>
+        <textarea
+          id={proposalId}
+          className={styles.textarea}
+          rows={4}
+          value={proposal}
+          placeholder="e.g. $1.30/word instead of $1.10, deadline pushed one week, add a photo budget."
+          onChange={(e) => setProposal(e.target.value)}
+        />
+        {showError && !proposal.trim() && (
+          <p role="alert" className={styles.error}>
+            Describe the specific changes you&apos;d like on this assignment.
+          </p>
+        )}
+      </div>
     </Modal>
   );
 }
