@@ -35,9 +35,11 @@ describe('buildTalentQuery', () => {
   it('adds one bound condition per filter, numbered in order', () => {
     const { sql, params } = buildTalentQuery({
       q: 'housing',
-      beat: 'Politics',
-      medium: 'Audio',
-      location: 'Leeds, UK',
+      conditions: [
+        { field: 'beat', operator: 'is', value: 'Politics' },
+        { field: 'medium', operator: 'is', value: 'Audio' },
+        { field: 'location', operator: 'is', value: 'Leeds, UK' },
+      ],
       availableNow: true,
     });
 
@@ -63,7 +65,9 @@ describe('buildTalentQuery', () => {
   });
 
   it('puts a headline beat ahead of a beat that is only tagged', () => {
-    const { sql, params } = buildTalentQuery({ beat: 'Politics' });
+    const { sql, params } = buildTalentQuery({
+      conditions: [{ field: 'beat', operator: 'is', value: 'Politics' }],
+    });
 
     expect(params).toEqual(['Politics', TALENT_PAGE_SIZE]);
     expect(sql).toContain('ORDER BY (CASE WHEN $1 = ANY(f.beats) THEN 6');
@@ -85,10 +89,61 @@ describe('buildTalentQuery', () => {
   });
 
   it('combines the search score with the beat-filter score', () => {
-    const { sql, params } = buildTalentQuery({ q: 'harbor', beat: 'Politics' });
+    const { sql, params } = buildTalentQuery({
+      q: 'harbor',
+      conditions: [{ field: 'beat', operator: 'is', value: 'Politics' }],
+    });
 
     expect(sql).toMatch(/ORDER BY \(COALESCE\(relevance\.text_score, 0\) \+ CASE WHEN \$2 = ANY\(f\.beats\) THEN 6/);
     expect(params).toEqual(['%harbor%', 'Politics', ['harbor'], TALENT_PAGE_SIZE]);
+  });
+
+  it('joins conditions with AND unless the builder asks for any', () => {
+    const conditions = [
+      { field: 'beat' as const, operator: 'is' as const, value: 'Politics' },
+      { field: 'medium' as const, operator: 'is' as const, value: 'Audio' },
+    ];
+
+    expect(buildTalentQuery({ conditions }).sql).toContain(
+      '(($1 = ANY(f.beats) OR $1 = ANY(f.beat_tags)) AND $2 = ANY(f.work_mediums))'
+    );
+    expect(buildTalentQuery({ conditions, match: 'any' }).sql).toContain(
+      '(($1 = ANY(f.beats) OR $1 = ANY(f.beat_tags)) OR $2 = ANY(f.work_mediums))'
+    );
+  });
+
+  it('excludes a value for "is not", keeping people whose field is empty', () => {
+    const { sql, params } = buildTalentQuery({
+      conditions: [
+        { field: 'beat', operator: 'isNot', value: 'Politics' },
+        { field: 'medium', operator: 'isNot', value: 'Audio' },
+        { field: 'location', operator: 'isNot', value: 'Leeds, UK' },
+      ],
+    });
+
+    expect(sql).toContain('NOT (COALESCE($1 = ANY(f.beats), false) OR COALESCE($1 = ANY(f.beat_tags), false))');
+    expect(sql).toContain('NOT COALESCE($2 = ANY(f.work_mediums), false)');
+    expect(sql).toContain('f.location IS DISTINCT FROM $3');
+    expect(params).toEqual(['Politics', 'Audio', 'Leeds, UK', TALENT_PAGE_SIZE]);
+  });
+
+  it('takes the best beat bonus when several beats are listed', () => {
+    const { sql } = buildTalentQuery({
+      conditions: [
+        { field: 'beat', operator: 'is', value: 'Politics' },
+        { field: 'beat', operator: 'is', value: 'Housing' },
+      ],
+      match: 'any',
+    });
+
+    expect(sql).toContain('GREATEST(CASE WHEN $1 = ANY(f.beats) THEN 6');
+    expect(sql).toContain('WHEN $2 = ANY(f.beats) THEN 6');
+  });
+
+  it('does not rank on a beat that is excluded', () => {
+    const { sql } = buildTalentQuery({ conditions: [{ field: 'beat', operator: 'isNot', value: 'Politics' }] });
+
+    expect(sql).not.toContain('THEN 6');
   });
 });
 
