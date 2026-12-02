@@ -19,7 +19,7 @@ describe('workspaceForPath', () => {
   });
 
   it('puts the freelancer pages on the freelancer side', () => {
-    for (const path of ['/dashboard/freelancer', '/dashboard/freelancer/make-a-pitch', '/dashboard/assignments']) {
+    for (const path of ['/dashboard/freelancer', '/dashboard/freelancer/make-a-pitch']) {
       expect(workspaceForPath(path, ['editor', 'freelancer'])).toBe('freelancer');
     }
   });

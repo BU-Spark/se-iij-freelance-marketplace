@@ -8,7 +8,7 @@ export const workspaceHome = (roles: ProfileRole[]): '/dashboard' | '/dashboard/
   roles.includes('editor') ? '/dashboard' : '/dashboard/freelancer';
 
 /** Pages that belong to the freelancer side; everything else under /dashboard is the editor desk */
-const FREELANCER_PATHS = ['/dashboard/freelancer', '/dashboard/assignments'];
+const FREELANCER_PATHS = ['/dashboard/freelancer'];
 
 /** Pages both sides share: one assignment's page and settings */
 const SHARED_PATHS = ['/dashboard/assignments/', '/dashboard/settings'];
