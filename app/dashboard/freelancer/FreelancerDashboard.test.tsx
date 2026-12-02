@@ -72,6 +72,29 @@ it('keeps the feed in deadline order until someone searches', () => {
   expect(within(first).getByText('Sooner brief')).toBeInTheDocument();
 });
 
+it('keeps the due-soonest task first while searching when Deadline is chosen', () => {
+  const ranked: DeskAssignment[] = [
+    { ...SAMPLE_ASSIGNMENTS[0], id: 'later', title: 'Later brief', deadline: new Date(2030, 0, 5), invitedIds: [] },
+    {
+      ...SAMPLE_ASSIGNMENTS[0],
+      id: 'sooner',
+      title: 'Daily roundup',
+      category: 'Briefs',
+      deadline: new Date(2030, 0, 2),
+      invitedIds: [],
+    },
+  ];
+  render(<FreelancerDashboard assignments={ranked} freelancerId="me" />);
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'brief' } });
+  // relevance leads with the title match; deadline puts the due-soonest task first instead
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'relevance' } });
+  expect(within(feed().getAllByRole('article')[0]).getByText('Later brief')).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'deadline' } });
+  expect(within(feed().getAllByRole('article')[0]).getByText('Daily roundup')).toBeInTheDocument();
+});
+
 it('handles an empty feed', () => {
   render(<FreelancerDashboard assignments={[]} freelancerId="me" />);
   expect(screen.getByText('No assignments in progress.')).toBeInTheDocument();

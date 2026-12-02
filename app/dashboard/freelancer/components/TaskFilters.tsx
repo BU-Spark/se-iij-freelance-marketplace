@@ -1,6 +1,6 @@
 import { FilterBuilder } from '../../../components';
 import type { FilterCondition, FilterFieldOption, FilterMatch } from '../../../utils/filter.utils';
-import type { FeedFilter } from '../freelancer.utils';
+import { SORTS, type FeedFilter, type FeedSort } from '../freelancer.utils';
 // the editor's Find talent filter panel, so both sides of the app filter the same way
 import styles from '../../roster/roster.module.css';
 
@@ -16,12 +16,14 @@ export type TaskFiltersProps = {
   filter: FeedFilter;
   conditions: FilterCondition<TaskFilterField>[];
   match: FilterMatch;
+  sort: FeedSort;
   categories: string[];
   locations: string[];
   /** "Showing 3 of 8 assignments", or why nothing shows */
   resultsLabel: string;
   onQueryChange: (value: string) => void;
   onConditionsChange: (conditions: FilterCondition<TaskFilterField>[], match: FilterMatch) => void;
+  onSortChange: (value: FeedSort) => void;
   onClear: () => void;
 };
 
@@ -30,11 +32,13 @@ export function TaskFilters({
   filter,
   conditions,
   match,
+  sort,
   categories,
   locations,
   resultsLabel,
   onQueryChange,
   onConditionsChange,
+  onSortChange,
   onClear,
 }: TaskFiltersProps) {
   const activeFilters = (query.trim() ? 1 : 0) + (filter !== 'all' ? 1 : 0) + conditions.length;
@@ -54,6 +58,21 @@ export function TaskFilters({
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />
+        </label>
+        <label className={styles.filterField}>
+          Sort by
+          <select
+            value={sort}
+            // relevance is the default, so it reads like the unpicked placeholder
+            data-default={sort === 'relevance' || undefined}
+            onChange={(event) => onSortChange(event.target.value as FeedSort)}
+          >
+            {SORTS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </label>
       </form>
 

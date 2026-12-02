@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DeskAssignment } from '../../types/dashboard.types';
-import { taskStatus, FILTERS, type FeedFilter } from './freelancer.utils';
+import { taskStatus, FILTERS, type FeedFilter, type FeedSort } from './freelancer.utils';
 import { TaskCard, TaskSummary, ActiveAssignments, TaskFilters, TaskResponse } from './components';
 import type { TaskFilterField } from './components';
 import { useAssignmentResponses } from '../../hooks/useAssignmentResponses';
@@ -33,6 +33,8 @@ export default function FreelancerDashboard({
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [conditions, setConditions] = useState<FilterCondition<TaskFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
+  // relevance is the default, so a search still leads with the closest match as it always has
+  const [sort, setSort] = useState<FeedSort>('relevance');
   const { responses, loading, error, respond, withdraw } = useAssignmentResponses();
   // An invitation or assignment for another freelancer must not become a personal task.
   const relevant = assignments.filter(
@@ -47,7 +49,8 @@ export default function FreelancerDashboard({
     .filter((task) => task.status === 'assigned' && task.assignedToId === freelancerId)
     .sort(byDeadline);
   const normalizedQuery = query.trim().toLowerCase();
-  // the closest match leads; a search tie goes to the task that is due soonest
+  // relevance leads with the closest match (a search tie goes to the task due soonest); Deadline
+  // ignores the search for ordering, so the due-soonest task stays first while you narrow the list
   const matching = rankBy(
     relevant.filter(
       (task) =>
@@ -59,7 +62,7 @@ export default function FreelancerDashboard({
           value?.toLowerCase().includes(normalizedQuery)
         )
     ),
-    normalizedQuery,
+    sort === 'relevance' ? normalizedQuery : '',
     assignmentRelevanceFields,
     byDeadline
   );
@@ -111,6 +114,7 @@ export default function FreelancerDashboard({
             filter={filter}
             conditions={conditions}
             match={match}
+            sort={sort}
             categories={categories}
             resultsLabel={
               matching.length
@@ -127,6 +131,7 @@ export default function FreelancerDashboard({
               setConditions(next);
               setMatch(nextMatch);
             }}
+            onSortChange={setSort}
             onClear={() => showStatus('all')}
           />
           {error && (
