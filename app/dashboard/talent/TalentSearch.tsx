@@ -2,10 +2,17 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useToast } from '../../components';
+import { FilterBuilder, useToast } from '../../components';
 import { useFavorites } from '../../hooks/useFavorites';
 import TalentCard from './TalentCard';
-import type { TalentFilterOptions, TalentFilters, TalentMember } from '../../types/talent.types';
+import type {
+  TalentCondition,
+  TalentFilterField,
+  TalentFilterOptions,
+  TalentFilters,
+  TalentMember,
+} from '../../types/talent.types';
+import type { FilterFieldOption } from '../../utils/filter.utils';
 import { TALENT_PAGE_SIZE, talentQueryString } from '../../utils/talent.utils';
 import rosterStyles from '../roster/roster.module.css';
 import talentStyles from './talent.module.css';
@@ -24,6 +31,12 @@ type TalentSearchProps = {
 };
 
 const TYPING_DELAY_MS = 300;
+
+const FIELDS: FilterFieldOption<TalentFilterField>[] = [
+  { value: 'beat', label: 'Beat' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'location', label: 'Location' },
+];
 
 /*
  * Saving uses the same API the roster page uses, so the two pages agree about who is on the roster.
@@ -54,15 +67,26 @@ export default function TalentSearch({
 
   const setFilter = (change: Partial<TalentFilters>) => apply({ ...filters, q: query, ...change });
 
+  const conditions = filters.conditions ?? [];
+  const match = filters.match ?? 'all';
+
+  /** The values the builder can offer for one field */
+  const valuesFor = (field: TalentFilterField): string[] => {
+    if (field === 'beat') return options.beats;
+    if (field === 'medium') return options.mediums;
+    return options.locations;
+  };
+
+  const setConditions = (next: TalentCondition[], nextMatch: TalentFilters['match']) =>
+    setFilter({ conditions: next, match: nextMatch });
+
   const onType = (value: string) => {
     setQuery(value);
     clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => apply({ ...filters, q: value }), TYPING_DELAY_MS);
   };
 
-  const activeFilters = [filters.q, filters.beat, filters.medium, filters.location, filters.availableNow].filter(
-    Boolean
-  ).length;
+  const activeFilters = (filters.q?.trim() ? 1 : 0) + conditions.length + (filters.availableNow ? 1 : 0);
 
   const clearFilters = () => {
     clearTimeout(typingTimer.current);
@@ -127,28 +151,16 @@ export default function TalentSearch({
               onChange={(event) => onType(event.target.value)}
             />
           </label>
-          <FilterSelect
-            label="Beat"
-            value={filters.beat ?? ''}
-            onChange={(beat) => setFilter({ beat })}
-            all="All beats"
-            values={options.beats}
-          />
-          <FilterSelect
-            label="Medium"
-            value={filters.medium ?? ''}
-            onChange={(medium) => setFilter({ medium })}
-            all="All mediums"
-            values={options.mediums}
-          />
-          <FilterSelect
-            label="Location"
-            value={filters.location ?? ''}
-            onChange={(location) => setFilter({ location })}
-            all="All locations"
-            values={options.locations}
-          />
         </form>
+
+        <FilterBuilder
+          label="Filter builder"
+          fields={FIELDS}
+          valuesFor={valuesFor}
+          conditions={conditions}
+          match={match}
+          onChange={setConditions}
+        />
 
         <div className={styles.toolbar}>
           <div className={styles.chips}>
@@ -203,33 +215,4 @@ export default function TalentSearch({
 function resultsLabel(count: number) {
   if (count >= TALENT_PAGE_SIZE) return `Showing the first ${count} freelancers. Narrow your search to see others.`;
   return count === 1 ? '1 freelancer' : `${count} freelancers`;
-}
-
-type FilterSelectProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  all: string;
-  values: string[];
-};
-
-function FilterSelect({ label, value, onChange, all, values }: FilterSelectProps) {
-  return (
-    <label className={styles.filterField}>
-      {label}
-      <select
-        value={value}
-        data-default={!value || undefined}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={values.length === 0}
-      >
-        <option value="">{all}</option>
-        {values.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
 }

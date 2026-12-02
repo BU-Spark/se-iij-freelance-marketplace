@@ -15,10 +15,6 @@ export type TalentFilterMatch = FilterMatch;
 
 export type TalentFilters = {
   q?: string;
-  /** Kept while the URL still carries one value per field; the builder replaces them */
-  beat?: string;
-  medium?: string;
-  location?: string;
   /** Conditions built in the filter builder, combined with `match` */
   conditions?: TalentCondition[];
   match?: TalentFilterMatch;
