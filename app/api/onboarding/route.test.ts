@@ -104,6 +104,34 @@ describe('POST /api/onboarding', () => {
     expect(currentUserMock).not.toHaveBeenCalled();
   });
 
+  it('moves a matching email invitation onto the roster for a new freelancer', async () => {
+    const client = makeClient();
+    connectMock.mockResolvedValue(client);
+
+    expect((await POST(request(payload(['freelancer'])))).status).toBe(200);
+
+    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO roster_invites'), [
+      'user-1',
+      'sarah@newsroom.example',
+    ]);
+    expect(client.query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM roster_contacts'), [
+      'sarah@newsroom.example',
+    ]);
+  });
+
+  it('leaves email invitations alone when someone signs up only as an editor', async () => {
+    currentUserMock.mockResolvedValue(clerkUser({ emailAddress: 'sarah@newsroom.example', status: 'verified' }));
+    const client = makeClient();
+    connectMock.mockResolvedValue(client);
+
+    expect((await POST(request(payload(['editor'])))).status).toBe(200);
+
+    expect(client.query).not.toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO roster_invites'),
+      expect.anything()
+    );
+  });
+
   it('returns 500 when the Clerk lookup fails', async () => {
     currentUserMock.mockRejectedValue(new Error('clerk down'));
 
