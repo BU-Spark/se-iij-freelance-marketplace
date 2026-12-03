@@ -57,4 +57,35 @@ describe('RosterCard', () => {
     render(<RosterCard member={marcus} view="week" />);
     expect(screen.queryByText(marcus.note)).not.toBeInTheDocument();
   });
+
+  it('draws an email invitation as a card, without an availability strip', () => {
+    render(
+      <RosterCard
+        member={{
+          id: 'contact-1',
+          name: 'Invited freelancer',
+          specialty: '',
+          city: '',
+          email: 'jo@newsroom.example',
+          pendingEmail: true,
+          status: 'off',
+          openHours: [],
+          note: 'Waiting for them to join StoryMatch',
+          weekDays: [false, false, false, false, false, false, false],
+          monthDays: Array(30).fill(false),
+        }}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: 'Invited freelancer' })).toBeInTheDocument();
+    expect(screen.getByText('jo@newsroom.example')).toBeInTheDocument();
+    expect(screen.getByText('Invited')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for them to join StoryMatch')).toBeInTheDocument();
+    // the dashed stand-in keeps the card as tall as the strip beside it
+    expect(screen.queryByRole('list', { name: /free time today/i })).not.toBeInTheDocument();
+    // the initials follow the address instead of the shared placeholder name
+    expect(screen.getByText('J')).toBeInTheDocument();
+    // an invitation is pending, not an off-today account, so it is not faded
+    expect(screen.getByRole('heading', { name: 'Invited freelancer' }).closest('article')).not.toHaveClass('dimmed');
+  });
 });
