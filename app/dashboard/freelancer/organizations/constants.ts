@@ -23,19 +23,20 @@ export type OrgProfile = Pick<Organization, 'id' | 'name' | 'city' | 'bio'> & {
   beats: string[];
   openAssignments: number;
   rate: string;
-  founded: string;
-  staffSize: string;
-  cadence: string;
   website: string;
-  coverage: string[];
-  paymentTerms: string;
+  /* organization signup does not ask for these yet, so a new newsroom's page leaves them out */
+  founded?: string;
+  staffSize?: string;
+  cadence?: string;
+  coverage?: string[];
+  paymentTerms?: string;
 };
 
 /*
  * Temporary sample newsrooms; ids match the onboarding org picker (DEFAULT_ORGS).
  * TODO: load from the backend once an organizations table and API exist.
  */
-export const ORGANIZATIONS: OrgProfile[] = [
+export const ORGANIZATIONS: Required<OrgProfile>[] = [
   {
     id: 'meridian',
     name: 'The Meridian Post',

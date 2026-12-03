@@ -346,3 +346,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS pitches_freelancer_editor_slug_key
 -- The editor's inbox reads newest first; "My pitches" reads one freelancer's own list
 CREATE INDEX IF NOT EXISTS pitches_target_editor_idx ON pitches (target_editor_user_id, submitted_at DESC);
 CREATE INDEX IF NOT EXISTS pitches_freelancer_idx ON pitches (freelancer_user_id, submitted_at DESC);
+
+-- A newsroom's public page, posted from organization signup and read on the freelancer
+-- Organizations page. One page per account, so posting again rewrites it. It is not linked to
+-- editors.organization_id or assignments.organization_id yet.
+CREATE TABLE IF NOT EXISTS organizations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- The Clerk account that posted it; a new newsroom has no users row until it onboards
+  owner_clerk_id TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  website TEXT NOT NULL,
+  city TEXT NOT NULL,
+  reach TEXT NOT NULL CHECK (reach IN ('local', 'us', 'global')),
+  tagline TEXT NOT NULL,
+  bio TEXT NOT NULL,
+  beats TEXT[] NOT NULL DEFAULT '{}',
+  rate TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

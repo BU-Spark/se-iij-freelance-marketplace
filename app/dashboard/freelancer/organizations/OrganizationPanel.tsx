@@ -32,8 +32,8 @@ export default function OrganizationPanel({ org, onClose }: OrganizationPanelPro
         <DetailList
           items={[
             { label: 'Opportunities', value: REACH_DETAIL[org.reach], wide: true },
-            { label: 'Founded', value: org.founded },
-            { label: 'Staff', value: org.staffSize },
+            ...(org.founded ? [{ label: 'Founded', value: org.founded }] : []),
+            ...(org.staffSize ? [{ label: 'Staff', value: org.staffSize }] : []),
             { label: 'Rate', value: org.rate },
             { label: 'Open work', value: `${org.openAssignments} open assignments` },
           ]}
@@ -44,24 +44,30 @@ export default function OrganizationPanel({ org, onClose }: OrganizationPanelPro
           <p>{org.bio}</p>
         </section>
 
-        <section className={styles.panelSection}>
-          <h3>Publishing cadence</h3>
-          <p>{org.cadence}</p>
-        </section>
+        {org.cadence && (
+          <section className={styles.panelSection}>
+            <h3>Publishing cadence</h3>
+            <p>{org.cadence}</p>
+          </section>
+        )}
 
-        <section className={styles.panelSection}>
-          <h3>What they cover</h3>
-          <ul>
-            {org.coverage.map((topic) => (
-              <li key={topic}>{topic}</li>
-            ))}
-          </ul>
-        </section>
+        {org.coverage && (
+          <section className={styles.panelSection}>
+            <h3>What they cover</h3>
+            <ul>
+              {org.coverage.map((topic) => (
+                <li key={topic}>{topic}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-        <section className={styles.panelSection}>
-          <h3>Payment terms</h3>
-          <p>{org.paymentTerms}</p>
-        </section>
+        {org.paymentTerms && (
+          <section className={styles.panelSection}>
+            <h3>Payment terms</h3>
+            <p>{org.paymentTerms}</p>
+          </section>
+        )}
       </div>
     </SidePanel>
   );
