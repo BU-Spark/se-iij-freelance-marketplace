@@ -1,6 +1,7 @@
 /*
  * Temporary sample assignments for the sample newsrooms on the Organizations page, listed on the
  * freelancer desk alongside the ones editors posted. All fictional, and never stored in the database.
+ * Each newsroom's `openAssignments` matches the number of open samples here.
  */
 import { organizationName } from '../utils/organization.utils';
 import { assignmentDrawerHref, toDeskAssignment } from '../utils/dashboard.utils';
@@ -143,6 +144,125 @@ const SAMPLES: Sample[] = [
     length: '1500 words / 20 hours',
     compensation: '$0.85 / word',
     dueIn: 27,
+  },
+  {
+    slug: 'school-start-times',
+    organizationId: 'commonwealth',
+    title: 'Later school start times, one year on',
+    description:
+      'Follow up on the district’s new schedule: attendance data, the effect on bus routes and what students, parents and teachers say has changed.',
+    category: 'Reporting/Writing',
+    contact: 'Nora Whitcomb',
+    location: 'Boston, MA',
+    length: '1100 words / 10 hours',
+    compensation: '$600 flat',
+    dueIn: 13,
+  },
+  {
+    slug: 'bus-lane-photos',
+    organizationId: 'commonwealth',
+    title: 'Photograph the morning rush on the new bus lanes',
+    description:
+      'Eight to ten images from two corridors during the weekday peak, showing riders, drivers and street traffic. Captions with names where people agree to give them.',
+    category: 'Visuals',
+    contact: 'Nora Whitcomb',
+    location: 'Boston, MA',
+    length: '10 photos / 4 hours',
+    compensation: '$350 flat',
+    dueIn: 3,
+    urgent: true,
+  },
+  {
+    slug: 'well-permits',
+    organizationId: 'highplains',
+    title: 'Where new well permits are draining the aquifer fastest',
+    description:
+      'Use state permit records to find the counties with the sharpest rise in high-capacity wells, then report from one of them. Basic spreadsheet analysis is expected.',
+    category: 'Reporting/Writing',
+    contact: 'Teo Alvarado',
+    location: 'Eastern Colorado',
+    length: '2000 words / 25 hours',
+    compensation: '$0.90 / word',
+    dueIn: 30,
+  },
+  {
+    slug: 'water-grant',
+    organizationId: 'highplains',
+    title: 'Draft a grant proposal for a year of water reporting',
+    description:
+      'Turn our reporting plan and budget notes into a foundation proposal, including a narrative, timeline and impact measures. Previous journalism or nonprofit grant writing is a plus.',
+    category: 'Grant/Sponsorship Proposals',
+    contact: 'Teo Alvarado',
+    location: 'Remote (US)',
+    length: '2500 words / 18 hours',
+    compensation: '$1,100 flat',
+    dueIn: 16,
+  },
+  {
+    slug: 'public-defenders',
+    organizationId: 'opendocket',
+    title: 'Public defenders are leaving rural counties. Who is left?',
+    description:
+      'Report on vacancies in rural public defense and what they mean for people waiting in jail. We want caseload figures, at least one county in depth and the state’s response.',
+    category: 'Reporting/Writing',
+    contact: 'Janelle Brooks',
+    location: 'Remote (US)',
+    length: '2200 words / 28 hours',
+    compensation: '$1.25 / word',
+    dueIn: 33,
+  },
+  {
+    slug: 'kitchen-immigrants',
+    organizationId: 'secondhelping',
+    title: 'Profile: the bakery training newly arrived cooks',
+    description:
+      'A warm, closely observed profile of a neighborhood bakery that hires and trains recent arrivals. Spend at least one early shift in the kitchen.',
+    category: 'Reporting/Writing',
+    contact: 'Marcus Lindqvist',
+    location: 'Chicago, IL',
+    length: '1600 words / 14 hours',
+    compensation: '$0.85 / word',
+    dueIn: 24,
+  },
+  {
+    slug: 'print-recipes',
+    organizationId: 'secondhelping',
+    title: 'Copyedit the recipe section for the spring print issue',
+    description:
+      'Check twelve recipes for consistency in measures, timing and house style, and query anything a home cook could misread.',
+    category: 'Editing',
+    contact: 'Marcus Lindqvist',
+    location: 'Remote (US)',
+    length: '6000 words / 10 hours',
+    compensation: '$45 / hour',
+    dueIn: 2,
+    status: 'assigned',
+  },
+  {
+    slug: 'heat-markets',
+    organizationId: 'equator',
+    title: 'How extreme heat is reshaping open-air markets',
+    description:
+      'Report on how traders are changing hours, stock and storage as hot seasons lengthen. Include local health or climate researchers alongside the traders themselves.',
+    category: 'Reporting/Writing',
+    contact: 'Wanjiru Kamau',
+    location: 'Nairobi, Kenya',
+    length: '1500 words / 18 hours',
+    compensation: '$0.70 / word',
+    dueIn: 20,
+  },
+  {
+    slug: 'malaria-data',
+    organizationId: 'equator',
+    title: 'Chart five years of malaria cases for a special report',
+    description:
+      'Clean the public health data we provide and produce three web-ready charts with source notes and a short methods paragraph.',
+    category: 'Visuals',
+    contact: 'Wanjiru Kamau',
+    location: 'Remote (global)',
+    length: '15 hours',
+    compensation: '$600 flat',
+    dueIn: 14,
   },
 ];
 

@@ -80,3 +80,20 @@ it('reports a load failure instead of pretending there are no answers', async ()
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.error).toBe('Only freelancers answer assignments.');
 });
+
+it('keeps answers to sample assignments on the page without calling the server', async () => {
+  fetchMock.mockResolvedValueOnce(json({ responses: {} }));
+  const { result } = renderHook(() => useAssignmentResponses());
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  await act(async () => {
+    await result.current.respond('sample-night-trains', { kind: 'interested' });
+  });
+  expect(result.current.responses['sample-night-trains']?.kind).toBe('interested');
+
+  await act(async () => {
+    await result.current.withdraw('sample-night-trains');
+  });
+  expect(result.current.responses['sample-night-trains']).toBeUndefined();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

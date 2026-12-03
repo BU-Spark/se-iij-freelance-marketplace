@@ -55,4 +55,11 @@ describe('Freelancer dashboard page', () => {
 
     expect(screen.getByRole('dialog', { name: 'City hall budget' })).toHaveAttribute('data-can-edit', 'false');
   });
+
+  it('opens a sample assignment without looking it up in the database', async () => {
+    await visit({ assignment: 'sample-council-budget' });
+
+    expect(viewMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: /neighborhood libraries/i })).toHaveAttribute('data-can-edit', 'false');
+  });
 });
