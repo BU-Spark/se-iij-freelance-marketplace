@@ -1,6 +1,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
+import { linkRosterContacts } from '../../../lib/roster';
 import { isPhotoKeyFor } from '../../../lib/s3';
 import type { NewEditor, NewFreelancer, NewUser, OnboardingRole } from '../../types/onboarding.types';
 import type { PoolClient } from 'pg';
@@ -182,6 +183,9 @@ export async function POST(request: Request) {
           details.availability ? JSON.stringify(details.availability) : null,
         ]
       );
+
+      // an editor may have saved this address before the freelancer had an account
+      await linkRosterContacts(connection, databaseUserId, user.email);
     }
 
     await connection.query('COMMIT');
