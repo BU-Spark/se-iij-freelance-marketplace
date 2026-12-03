@@ -65,62 +65,10 @@
   transform: rotate(90deg);
 }
 
-.orgAdd input {
-  width: 100%;
-  padding: 14px 16px;
-  background: #fff;
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  font-size: 15px;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
+/* The full create-organization form inside the onboarding dialog */
+.dialog {
+  padding: 20px 28px 28px;
 }
-.orgAdd input:focus {
-  outline: none;
-  border-color: var(--c-blue);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
-}
-.orgAdd {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1.5px solid var(--c-green);
-  border-radius: 10px;
-  background: #fff;
-}
-.orgAdd input {
-  padding: 10px 12px;
-  font-size: 14px;
-}
-.orgAddActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.orgAddActions button {
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.miniPrimary {
-  background: var(--navy);
-  color: #fff !important;
-}
-
-.fadeIn {
-  animation: fadeUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.dialog form {
+  margin-top: 0;
 }

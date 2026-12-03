@@ -2,13 +2,17 @@
  * @jest-environment node
  */
 import { auth } from '@clerk/nextjs/server';
-import { saveOrganizationPage } from '../../../lib/organizationPages';
-import { POST } from './route';
+import { listOrganizationPages, saveOrganizationPage } from '../../../lib/organizationPages';
+import { GET, POST } from './route';
 
 jest.mock('@clerk/nextjs/server', () => ({ auth: jest.fn() }));
-jest.mock('../../../lib/organizationPages', () => ({ saveOrganizationPage: jest.fn() }));
+jest.mock('../../../lib/organizationPages', () => ({
+  listOrganizationPages: jest.fn(),
+  saveOrganizationPage: jest.fn(),
+}));
 
 const authMock = auth as unknown as jest.Mock;
+const listMock = listOrganizationPages as unknown as jest.Mock;
 const saveMock = saveOrganizationPage as unknown as jest.Mock;
 const consoleMock = jest.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -31,7 +35,47 @@ afterAll(() => consoleMock.mockRestore());
 beforeEach(() => {
   jest.clearAllMocks();
   authMock.mockResolvedValue({ userId: 'clerk-1' });
+  listMock.mockResolvedValue([]);
   saveMock.mockResolvedValue({ id: 'org-1' });
+});
+
+describe('GET /api/organizations', () => {
+  const page = {
+    id: 'org-1',
+    name: 'Harbor Desk',
+    city: 'Boston',
+    website: 'harbordesk.org',
+    reach: 'local',
+    tagline: 'Waterfront news',
+    bio: 'We cover the harbor.',
+    beats: ['Climate/Environment'],
+    rate: '—',
+    openAssignments: 0,
+  };
+
+  it('refuses anonymous callers', async () => {
+    authMock.mockResolvedValue({ userId: null });
+
+    expect((await GET()).status).toBe(401);
+    expect(listMock).not.toHaveBeenCalled();
+  });
+
+  it('lists the posted newsrooms with just what the picker needs', async () => {
+    listMock.mockResolvedValue([page]);
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      organizations: [{ id: 'org-1', name: 'Harbor Desk', city: 'Boston' }],
+    });
+  });
+
+  it('reports a database failure', async () => {
+    listMock.mockRejectedValue(new Error('down'));
+
+    expect((await GET()).status).toBe(500);
+  });
 });
 
 describe('POST /api/organizations', () => {

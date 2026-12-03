@@ -4,8 +4,9 @@ import type { OrgOption, ProfileData } from '../types/onboarding.types';
 import type { UserPreferences } from '../types/user.types';
 
 /* ------------------------------------------------------------------ */
-/*  Temporary static data for onboarding                               */
-/*  TODO: replace with data from the backend once the API exists       */
+/*  Built-in onboarding data                                           */
+/*  The org picker merges these samples with the newsrooms posted       */
+/*  through organization signup, and keeps them as its offline list.    */
 /* ------------------------------------------------------------------ */
 
 export const DEFAULT_ORGS: OrgOption[] = [

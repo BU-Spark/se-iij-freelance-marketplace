@@ -7,7 +7,10 @@ const submit = () => fireEvent.click(screen.getByRole('button', { name: /create 
 describe('Organization signup, step 2', () => {
   beforeEach(() => {
     window.scrollTo = jest.fn();
-    global.fetch = jest.fn().mockResolvedValue({ ok: true });
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ organization: { id: 'org-1', name: 'Signal Room', city: 'Remote' } }),
+    });
     render(<OrganizationDetailsPage />);
   });
 
