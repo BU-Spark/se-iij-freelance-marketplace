@@ -87,7 +87,7 @@ describe('EditorHeader workspaces', () => {
 
   it('sends an editor-only person away from the freelancer workspace', async () => {
     signedInAs('editor');
-    mockPathname = '/dashboard/assignments';
+    mockPathname = '/dashboard/freelancer';
     render(<EditorHeader />);
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/dashboard'));
