@@ -19,10 +19,12 @@ type EditorHeaderProps = {
   initialRoles?: ProfileRole[];
   /** roster updates the server read, shown in the inbox beside the pitch updates */
   inboxSources?: InboxSources;
+  /** An admin viewing as someone else may browse but not start anything */
+  readOnly?: boolean;
 };
 
 /** The one header for every dashboard page; the dashboard layout mounts it above each page */
-export function EditorHeader({ initialRoles = [], inboxSources }: EditorHeaderProps = {}) {
+export function EditorHeader({ initialRoles = [], inboxSources, readOnly = false }: EditorHeaderProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const { profile } = useProfile();
@@ -67,18 +69,19 @@ export function EditorHeader({ initialRoles = [], inboxSources }: EditorHeaderPr
       />
 
       <div className={styles.actions}>
-        {role === 'editor' ? (
-          // Opens the New Assignment drawer on the dashboard (?new=assignment)
-          <Link className={styles.newAssignment} href="/dashboard?new=assignment">
-            <span aria-hidden="true">+</span>
-            New Assignment
-          </Link>
-        ) : (
-          <Link className={styles.newAssignment} href="/dashboard/freelancer/make-a-pitch">
-            <span aria-hidden="true">+</span>
-            Make a Pitch
-          </Link>
-        )}
+        {!readOnly &&
+          (role === 'editor' ? (
+            // Opens the New Assignment drawer on the dashboard (?new=assignment)
+            <Link className={styles.newAssignment} href="/dashboard?new=assignment">
+              <span aria-hidden="true">+</span>
+              New Assignment
+            </Link>
+          ) : (
+            <Link className={styles.newAssignment} href="/dashboard/freelancer/make-a-pitch">
+              <span aria-hidden="true">+</span>
+              Make a Pitch
+            </Link>
+          ))}
 
         <InboxButton inbox={inbox} />
 

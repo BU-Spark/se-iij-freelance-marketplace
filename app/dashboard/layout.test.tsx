@@ -29,12 +29,20 @@ const consoleMock = jest.spyOn(console, 'error').mockImplementation(() => {});
 
 const render = () => DashboardLayout({ children: 'dashboard' });
 
-/** The layout's frame: the shared header, then the page */
-type Frame = {
-  props: { children: [{ type: unknown; props: { initialRoles: string[] } }, { props: { children: unknown } }] };
-};
-const pageIn = (tree: unknown) => (tree as Frame).props.children[1].props.children;
-const headerIn = (tree: unknown) => (tree as Frame).props.children[0];
+/** The layout's frame: the header, the page, and (only while viewing as someone) the banner */
+type Frame = { props: { children: unknown[] } };
+const childrenIn = (tree: unknown) => (tree as Frame).props.children;
+const headerIn = (tree: unknown) =>
+  childrenIn(tree).find((child) => (child as { type?: unknown } | null)?.type === EditorHeader) as {
+    type: unknown;
+    props: { initialRoles: string[] };
+  };
+const pageIn = (tree: unknown) =>
+  (
+    childrenIn(tree).find((child) => typeof (child as { type?: unknown } | null)?.type === 'string') as {
+      props: { children: unknown };
+    }
+  ).props.children;
 
 describe('DashboardLayout', () => {
   beforeEach(() => {
