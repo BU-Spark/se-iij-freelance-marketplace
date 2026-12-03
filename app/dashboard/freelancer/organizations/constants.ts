@@ -33,8 +33,8 @@ export type OrgProfile = Pick<Organization, 'id' | 'name' | 'city' | 'bio'> & {
 };
 
 /*
- * Temporary sample newsrooms; ids match the onboarding org picker (DEFAULT_ORGS).
- * TODO: load from the backend once an organizations table and API exist.
+ * Temporary sample newsrooms, listed after the ones posted through organization signup.
+ * Their ids match the onboarding org picker (DEFAULT_ORGS).
  */
 export const ORGANIZATIONS: Required<OrgProfile>[] = [
   {

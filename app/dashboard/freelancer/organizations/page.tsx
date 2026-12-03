@@ -1,8 +1,20 @@
+import { listOrganizationPages } from '../../../../lib/organizationPages';
 import rosterStyles from '../../roster/roster.module.css';
-import { ORGANIZATIONS } from './constants';
+import { ORGANIZATIONS, type OrgProfile } from './constants';
 import OrganizationGrid from './OrganizationGrid';
 
-export default function OrganizationsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function OrganizationsPage() {
+  let posted: OrgProfile[] = [];
+  let failed = false;
+  try {
+    posted = await listOrganizationPages();
+  } catch (error) {
+    console.error('Failed to load posted organizations.', error);
+    failed = true;
+  }
+
   return (
     <div className={rosterStyles.shell}>
       <main className={rosterStyles.main}>
@@ -16,7 +28,9 @@ export default function OrganizationsPage() {
           </div>
         </header>
 
-        <OrganizationGrid orgs={ORGANIZATIONS} />
+        {failed && <p role="alert">Newly posted newsrooms could not be loaded right now.</p>}
+
+        <OrganizationGrid orgs={[...posted, ...ORGANIZATIONS]} />
       </main>
     </div>
   );
