@@ -87,7 +87,8 @@ jobs:
               FROM unnest(ARRAY[
                 'users', 'editors', 'freelancers', 'assignments',
                 'account_appeals', 'content_flags', 'roster_invites', 'pitches',
-                'assignment_responses', 'pitch_messages', 'assignment_applications'
+                'assignment_responses', 'pitch_messages', 'assignment_applications',
+                'homepage_copy'
               ]) AS name
              WHERE to_regclass('public.' || name) IS NULL;
             IF missing IS NOT NULL THEN

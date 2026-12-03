@@ -453,3 +453,30 @@ CREATE TABLE IF NOT EXISTS assignment_applications (
 
 CREATE INDEX IF NOT EXISTS assignment_applications_freelancer_idx
   ON assignment_applications (freelancer_user_id);
+
+-- The welcome copy on the public homepage, rewritten in place from the Homepage tab in the admin
+-- area. The boolean primary key keeps it to exactly one row, so saving is an upsert rather than a
+-- delete-and-insert. The seeded values are the copy the page shipped with; the seed is skipped once
+-- the row exists, so a later migration never overwrites the team's edits.
+CREATE TABLE IF NOT EXISTS homepage_copy (
+  id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+  -- The small line above the headline; an empty value hides it
+  eyebrow TEXT NOT NULL DEFAULT '',
+  -- The plain first line of the headline
+  headline TEXT NOT NULL DEFAULT '',
+  -- The second line, shown in the gradient highlight
+  headline_highlight TEXT NOT NULL DEFAULT '',
+  -- The paragraph under the headline
+  blurb TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO homepage_copy (id, eyebrow, headline, headline_highlight, blurb)
+VALUES (
+  TRUE,
+  'The freelance assignment desk',
+  'Welcome to the',
+  'StoryMatch',
+  'Where newsroom editors meet the independent journalists who can take the work. Set up your profile in under two minutes.'
+)
+ON CONFLICT (id) DO NOTHING;
