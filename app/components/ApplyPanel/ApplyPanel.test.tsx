@@ -27,7 +27,16 @@ const fillIn = async () => {
   await userEvent.click(screen.getByLabelText(/I can deliver by/));
 };
 
+const fetchMock = jest.fn();
+const saved = { note: 'Hello', samples: ['https://example.com/a'], rate: '', sentAt: '2026-12-03T12:00:00Z' };
+const reply = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
+
 describe('ApplyPanel', () => {
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(reply(200, { application: saved }));
+    global.fetch = fetchMock;
+  });
+
   it('offers to pitch an idea on the assignment', () => {
     render(<ApplyPanel assignment={assignment('a 1')} />);
     expect(screen.getByRole('link', { name: 'Pitch on this' })).toHaveAttribute(
@@ -55,10 +64,30 @@ describe('ApplyPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send application' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Applied');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/assignments/send/application',
+      expect.objectContaining({ method: 'PUT' })
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Withdraw' }));
     await userEvent.click(screen.getByRole('button', { name: 'Yes, withdraw' }));
     expect(screen.getByRole('button', { name: 'Continue application: Election night' })).toBeInTheDocument();
+  });
+
+  it('keeps the form open and says why when the send fails', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockResolvedValue(reply(409, { error: 'This assignment is no longer taking applications.' }));
+    render(<ApplyPanel assignment={assignment('closed')} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Apply: Election night' }));
+    await fillIn();
+    await userEvent.click(screen.getByRole('button', { name: 'Send application' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent('no longer taking applications');
+  });
+
+  it('shows an application sent earlier', () => {
+    render(<ApplyPanel assignment={assignment('earlier')} application={saved} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Applied');
   });
 
   it('reuses the last work samples on the next application', async () => {

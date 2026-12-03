@@ -241,6 +241,13 @@ describe('assignment permissions', () => {
     expect(canEditAssignment(editor({ organizationId: 'org-2' }), assignment)).toBe(false);
   });
 
+  it('lets an editor who also freelances read, but not edit, another newsroom’s open post', () => {
+    const both = editor({ organizationId: 'org-2', roles: ['editor', 'freelancer'] });
+    expect(canViewAssignment(both, { ...assignment, status: 'open' })).toBe(true);
+    expect(canViewAssignment(both, { ...assignment, status: 'assigned' })).toBe(false);
+    expect(canEditAssignment(both, assignment)).toBe(false);
+  });
+
   it('stops an author from editing once they belong to another organization', () => {
     expect(canEditAssignment(editor({ userId: 'user-1', organizationId: 'org-2' }), assignment)).toBe(false);
   });

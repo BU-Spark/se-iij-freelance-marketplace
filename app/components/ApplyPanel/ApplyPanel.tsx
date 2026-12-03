@@ -2,49 +2,84 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import type { Application } from '../../types/applications.types';
 import type { Assignment } from '../../types/assignments.types';
 import { formatCompensation } from '../../utils/assignment.utils';
 import ApplicationDialog, { formatDue } from './ApplicationDialog';
-import { emptyDraft, type ApplicationDraft } from './application.utils';
+import { emptyDraft, toDraft, type ApplicationDraft } from './application.utils';
 import styles from './ApplyPanel.module.css';
 
-type Sent = { values: ApplicationDraft; sentAt: Date };
+type ApplyPanelProps = {
+  assignment: Assignment;
+  /** the application this freelancer already sent, if any */
+  application?: Application | null;
+};
 
-// PREVIEW ONLY: there is no applications API yet, so all of this is forgotten on a page reload
+// unsent changes survive closing the drawer, but not a page reload
 const drafts = new Map<string, ApplicationDraft>();
-const sentApplications = new Map<string, Sent>();
 /** the links from the last application, so they don't have to be pasted again */
 let lastSamples: string[] = [];
 
 /** The freelancer's apply bar, pinned to the bottom of the assignment drawer */
-export default function ApplyPanel({ assignment }: { assignment: Assignment }) {
+export default function ApplyPanel({ assignment, application = null }: ApplyPanelProps) {
   const { id, title } = assignment;
-  const [sent, setSent] = useState(() => sentApplications.get(id));
+  const [sent, setSent] = useState(application);
   const [draft, setDraft] = useState(() => drafts.get(id));
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const current = draft ?? (sent ? toDraft(sent) : emptyDraft(lastSamples));
+  const url = `/api/assignments/${encodeURIComponent(id)}/application`;
 
   const change = (next: ApplicationDraft) => {
     drafts.set(id, next);
     setDraft(next);
+    setError('');
   };
 
-  const send = () => {
-    const values = draft ?? sent?.values ?? emptyDraft(lastSamples);
-    const saved = { values, sentAt: sent?.sentAt ?? new Date() };
-    sentApplications.set(id, saved);
+  /** One request at a time; a failure keeps what was typed and says why */
+  const call = async (init: RequestInit, fallback: string) => {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch(url, init);
+      const body = (await response.json().catch(() => null)) as { application?: Application; error?: string } | null;
+      if (!response.ok) throw new Error(body?.error ?? fallback);
+      return body ?? {};
+    } catch (cause) {
+      console.error(fallback, cause);
+      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : fallback);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const send = async () => {
+    if (busy) return;
+    const body = await call(
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current) },
+      'Your application could not be sent. Please try again.'
+    );
+    if (!body?.application) return;
+
+    lastSamples = current.samples.filter((sample) => sample.trim());
     drafts.delete(id);
-    lastSamples = values.samples.filter((sample) => sample.trim());
-    setSent(saved);
+    setSent(body.application);
     setDraft(undefined);
     setOpen(false);
   };
 
-  const withdraw = () => {
+  const withdraw = async () => {
+    if (busy) return;
+    const body = await call({ method: 'DELETE' }, 'Your application could not be withdrawn. Please try again.');
+    if (!body) return;
+
     // keep what they wrote as a draft, in case they apply again
-    if (sent) change(sent.values);
-    sentApplications.delete(id);
-    setSent(undefined);
+    if (sent) change(toDraft(sent));
+    setSent(null);
     setConfirming(false);
   };
 
@@ -59,7 +94,7 @@ export default function ApplyPanel({ assignment }: { assignment: Assignment }) {
             <p className={styles.status}>Withdraw your application?</p>
           ) : sent ? (
             <>
-              <p className={styles.applied}>✓ Applied {formatDue(sent.sentAt)}</p>
+              <p className={styles.applied}>✓ Applied {formatDue(new Date(sent.sentAt))}</p>
               {draft && <p className={styles.hint}>You have unsaved changes.</p>}
             </>
           ) : (
@@ -76,7 +111,7 @@ export default function ApplyPanel({ assignment }: { assignment: Assignment }) {
               <button type="button" className={styles.secondary} onClick={() => setConfirming(false)}>
                 Keep it
               </button>
-              <button type="button" className={styles.danger} onClick={withdraw}>
+              <button type="button" className={styles.danger} disabled={busy} onClick={() => void withdraw()}>
                 Yes, withdraw
               </button>
             </>
@@ -110,15 +145,21 @@ export default function ApplyPanel({ assignment }: { assignment: Assignment }) {
           )}
         </div>
       </div>
-      <p className={styles.previewNote}>Preview only: applications are not saved or sent to editors yet.</p>
+      {error && !open && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
 
       {open && (
         <ApplicationDialog
           assignment={assignment}
-          draft={draft ?? sent?.values ?? emptyDraft(lastSamples)}
+          draft={current}
           editing={Boolean(sent)}
           onChange={change}
-          onSend={send}
+          sending={busy}
+          error={error}
+          onSend={() => void send()}
           onClose={() => setOpen(false)}
         />
       )}

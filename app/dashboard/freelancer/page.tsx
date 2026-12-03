@@ -1,6 +1,8 @@
 import { getActingUserId } from '../../../lib/viewAs';
 import { listInvitesForFreelancer, type RosterInvite } from '../../../lib/roster';
+import { getApplication } from '../../../lib/applications';
 import { listOpenAssignments, loadAssignmentViewer } from '../../../lib/assignments';
+import type { Application } from '../../types/applications.types';
 import type { DeskAssignment } from '../../types/dashboard.types';
 import { formatDeskDate, toDeskAssignment } from '../../utils/dashboard.utils';
 import ApplyPanel from '../../components/ApplyPanel/ApplyPanel';
@@ -31,7 +33,11 @@ export default async function FreelancerPage({ searchParams }: FreelancerPagePro
   try {
     const viewer = userId ? await loadAssignmentViewer(userId) : null;
     freelancerId = viewer?.userId ?? '';
-    assignments = (await listOpenAssignments(viewer)).map(toDeskAssignment);
+    // Everyone's open work except their own. Not scoped to the viewer: that scoping is for the editor
+    // desk, and would hide other newsrooms from someone who both edits and freelances.
+    assignments = (await listOpenAssignments())
+      .filter((assignment) => assignment.createdByUserId !== freelancerId)
+      .map(toDeskAssignment);
   } catch (error) {
     console.error('Failed to load assignments for the freelancer.', error);
   }
@@ -43,6 +49,15 @@ export default async function FreelancerPage({ searchParams }: FreelancerPagePro
     opened = await loadAssignmentView(typeof openId === 'string' ? openId : undefined);
   } catch (error) {
     console.error('Failed to load the assignment for the drawer.', error);
+  }
+
+  // Only open work posted by someone else can be applied to
+  const applyingTo = opened && !opened.canEdit && opened.assignment.status === 'open' ? opened.assignment : null;
+  let application: Application | null = null;
+  try {
+    if (applyingTo) application = await getApplication(applyingTo.id, freelancerId);
+  } catch (error) {
+    console.error('Failed to load the application for this assignment.', error);
   }
 
   return (
@@ -59,12 +74,7 @@ export default async function FreelancerPage({ searchParams }: FreelancerPagePro
           canEdit={false}
           showOrganization
           closeHref="/dashboard/freelancer"
-          footer={
-            !opened.canEdit &&
-            opened.assignment.status === 'open' && (
-              <ApplyPanel key={opened.assignment.id} assignment={opened.assignment} />
-            )
-          }
+          footer={applyingTo && <ApplyPanel key={applyingTo.id} assignment={applyingTo} application={application} />}
         />
       )}
     </main>

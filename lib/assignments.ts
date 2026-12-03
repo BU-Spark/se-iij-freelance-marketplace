@@ -244,9 +244,12 @@ export function canEditAssignment(viewer: AssignmentViewer | null | undefined, a
   return isEditor(viewer) && authoredByViewer(viewer, assignment);
 }
 
-/** Editors see their organization's assignments; everyone else sees open ones */
+/** Editors see their organization's assignments; freelancers, including editors who also freelance, see open ones */
 export function canViewAssignment(viewer: AssignmentViewer | null | undefined, assignment: Assignment): boolean {
-  if (isEditor(viewer)) return belongsToViewer(viewer, assignment);
+  if (isEditor(viewer)) {
+    if (belongsToViewer(viewer, assignment)) return true;
+    if (!viewer.roles.includes('freelancer')) return false;
+  }
   return assignment.status === 'open';
 }
 
