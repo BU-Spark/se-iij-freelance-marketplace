@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
+import type { ApplicantUpdate } from '../types/applications.types';
 import type { ProfileRole } from '../types/profile.types';
 import type { InboxSources } from '../types/inbox.types';
 import { editorUpdates, freelancerUpdates, sortUpdates, type InboxPitch } from '../utils/inbox.utils';
@@ -39,6 +40,19 @@ const parse = (raw: string | null): string[] => {
 
 const NO_SOURCES: InboxSources = { newAssignments: [], savedBy: [], answers: [] };
 
+/** The list behind one of the inbox's endpoints, or null when it cannot be read right now */
+async function readItems<T>(url: string): Promise<T[] | null> {
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const { items } = (await response.json()) as { items?: T[] };
+    return Array.isArray(items) ? items : [];
+  } catch {
+    // offline or a server hiccup: keep what is shown and try again on the next check
+    return null;
+  }
+}
+
 /**
  * The updates for the side of the desk being viewed. Which ones have been read is remembered in this
  * browser, per account, so it does not follow the person to another device.
@@ -46,6 +60,7 @@ const NO_SOURCES: InboxSources = { newAssignments: [], savedBy: [], answers: [] 
 export function useInbox(role: ProfileRole, accountId = '', sources: InboxSources = NO_SOURCES) {
   const pathname = usePathname();
   const [loaded, setLoaded] = useState<{ role: ProfileRole; pitches: InboxPitch[] } | null>(null);
+  const [applicants, setApplicants] = useState<ApplicantUpdate[]>([]);
 
   // reloads on every page change too, so the count catches up after pitches have been read
   useEffect(() => {
@@ -53,15 +68,14 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
 
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
-      try {
-        const url = role === 'editor' ? '/api/pitches' : '/api/pitches?scope=sent';
-        const response = await fetch(url, { cache: 'no-store' });
-        if (!response.ok) return;
-        const { items } = (await response.json()) as { items?: InboxPitch[] };
-        if (!cancelled) setLoaded({ role, pitches: Array.isArray(items) ? items : [] });
-      } catch {
-        // offline or a server hiccup: keep what is shown and try again on the next check
-      }
+      const [pitches, applied] = await Promise.all([
+        readItems<InboxPitch>(role === 'editor' ? '/api/pitches' : '/api/pitches?scope=sent'),
+        // only editors are applied to
+        role === 'editor' ? readItems<ApplicantUpdate>('/api/applications') : null,
+      ]);
+      if (cancelled) return;
+      if (pitches) setLoaded({ role, pitches });
+      if (applied) setApplicants(applied);
     };
 
     void load();
@@ -87,7 +101,9 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
 
   const items = useMemo(() => {
     const updates =
-      role === 'editor' ? editorUpdates(pitches ?? [], sources.answers) : freelancerUpdates(pitches ?? [], sources);
+      role === 'editor'
+        ? editorUpdates(pitches ?? [], sources.answers, applicants)
+        : freelancerUpdates(pitches ?? [], sources);
     const read = new Set(parse(raw));
 
     return sortUpdates(
@@ -97,7 +113,7 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
         unread: raw !== null && !item.handled && !read.has(item.key),
       }))
     );
-  }, [role, pitches, sources, raw]);
+  }, [role, pitches, applicants, sources, raw]);
 
   const markRead = (keys: string[]) => {
     try {
