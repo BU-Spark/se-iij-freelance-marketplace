@@ -8,7 +8,7 @@ type RosterCardLayoutProps = {
   /** the line under the name */
   meta: string;
   /** the pill in the top corner: `tone` picks the colour, `label` is the wording */
-  status?: { tone: 'available' | 'busy' | 'off' | 'local' | 'us' | 'global'; label: string };
+  status?: { tone: 'available' | 'busy' | 'off' | 'pending' | 'local' | 'us' | 'global'; label: string };
   /** whatever sits between the top row and the footer */
   children?: ReactNode;
   /** bottom row, e.g. the roster page's "Remove" control */
