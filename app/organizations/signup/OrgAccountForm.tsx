@@ -1,5 +1,7 @@
 'use client';
 
+import { useAuth } from '@clerk/nextjs';
+import { useSignUp } from '@clerk/nextjs/legacy';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
@@ -8,11 +10,23 @@ import { MIN_PASSWORD_LENGTH } from '../../utils/password.utils';
 import { DETAILS_PATH, EMPTY_ACCOUNT, type OrgAccount } from './orgSignup';
 import { validateOrgAccount, type OrgAccountErrors } from './orgSignup.validation';
 import OrgSignupShell from './OrgSignupShell';
+import OrgVerifyForm from './OrgVerifyForm';
 import auth from '../../login/login.module.css';
 
-/** Step 1 of registering a newsroom. Nothing is sent anywhere until there is a backend for it */
+/** Clerk explains what went wrong inside an `errors` list */
+const clerkMessage = (error: unknown, fallback: string) => {
+  const first = (error as { errors?: Array<{ longMessage?: string; message?: string }> } | null)?.errors?.[0];
+  return first?.longMessage ?? first?.message ?? fallback;
+};
+
+/** Step 1 of registering a newsroom: the login that will own the page */
 export default function OrgAccountForm() {
   const router = useRouter();
+  const { isSignedIn } = useAuth();
+  const { isLoaded, signUp, setActive } = useSignUp();
+  const [verifying, setVerifying] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [signUpError, setSignUpError] = useState<string>();
   const [account, setAccount] = useState<OrgAccount>(EMPTY_ACCOUNT);
   const [errors, setErrors] = useState<OrgAccountErrors>({});
 
@@ -34,6 +48,44 @@ export default function OrgAccountForm() {
     onChange: (event: { target: { value: string } }) => update(key, event.target.value),
   });
 
+  const createAccount = async () => {
+    if (!isLoaded) return;
+    setSubmitting(true);
+    setSignUpError(undefined);
+    try {
+      await signUp.create({
+        emailAddress: account.email.trim(),
+        password: account.password,
+        unsafeMetadata: { contactName: account.contactName.trim() },
+      });
+      await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+      setVerifying(true);
+    } catch (error) {
+      setSignUpError(clerkMessage(error, 'Unable to create your account. Please try again.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const verify = async (code: string) => {
+    if (!isLoaded) return;
+    setSubmitting(true);
+    setSignUpError(undefined);
+    try {
+      const result = await signUp.attemptEmailAddressVerification({ code });
+      if (result.status !== 'complete') {
+        setSignUpError('Your account is not finished yet. Check the code and try again.');
+        return;
+      }
+      await setActive({ session: result.createdSessionId });
+      router.push(DETAILS_PATH);
+    } catch (error) {
+      setSignUpError(clerkMessage(error, 'That verification code is not valid.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -42,8 +94,26 @@ export default function OrgAccountForm() {
 
     const first = Object.keys(found)[0];
     if (first) (event.currentTarget.elements.namedItem(first) as HTMLElement | null)?.focus();
-    else router.push(DETAILS_PATH);
+    else void createAccount();
   };
+
+  if (verifying) {
+    return <OrgVerifyForm email={account.email.trim()} error={signUpError} submitting={submitting} onVerify={verify} />;
+  }
+
+  if (isSignedIn) {
+    return (
+      <OrgSignupShell
+        eyebrow="Step 1 of 2"
+        title="You are already logged in"
+        intro="Your organization page will be posted from this account."
+      >
+        <p className={auth.signupPrompt}>
+          <Link href={DETAILS_PATH}>Continue to your organization page</Link>
+        </p>
+      </OrgSignupShell>
+    );
+  }
 
   return (
     <OrgSignupShell
@@ -75,8 +145,18 @@ export default function OrgAccountForm() {
           error={errors.confirmPassword}
         />
 
-        <button type="submit" className={auth.submit}>
-          Continue <span aria-hidden="true">→</span>
+        {signUpError && <p role="alert">{signUpError}</p>}
+        {/* Clerk draws its bot check here when it needs one */}
+        <div id="clerk-captcha" />
+
+        <button type="submit" className={auth.submit} disabled={submitting}>
+          {submitting ? (
+            'Creating account…'
+          ) : (
+            <>
+              Continue <span aria-hidden="true">→</span>
+            </>
+          )}
         </button>
       </form>
 
