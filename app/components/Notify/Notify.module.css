@@ -1,4 +1,4 @@
-.preInvite {
+.notify {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -12,7 +12,7 @@
   white-space: nowrap;
 }
 
-.invited {
+.notified {
   background: #fdf1d6;
   color: #7a5600;
 }

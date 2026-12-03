@@ -4,11 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Avatar from '../../components/Avatar/Avatar';
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
-import PreInvite from '../../components/PreInvite/PreInvite';
+import Notify from '../../components/Notify/Notify';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useRoster } from '../../hooks/useRoster';
 import type { AvailabilityStatus, RosterMember } from '../../types/dashboard.types';
-import { PRE_INVITE_LABEL, type PreInviteState, preInviteState } from '../../utils/favorites.utils';
+import { NOTIFY_LABEL, type NotifyState, notifyState } from '../../utils/favorites.utils';
 import rosterStyles from '../roster/roster.module.css';
 import favoriteStyles from './favorites.module.css';
 
@@ -28,19 +28,19 @@ const AVAILABILITY_LABEL: Record<AvailabilityStatus, string> = {
   off: 'Off today',
 };
 
-const FILTERS: { value: '' | PreInviteState; label: string }[] = [
+const FILTERS: { value: '' | NotifyState; label: string }[] = [
   { value: '', label: 'All' },
-  { value: 'invited', label: PRE_INVITE_LABEL.invited },
-  { value: 'accepted', label: PRE_INVITE_LABEL.accepted },
-  { value: 'declined', label: PRE_INVITE_LABEL.declined },
+  { value: 'notified', label: NOTIFY_LABEL.notified },
+  { value: 'accepted', label: NOTIFY_LABEL.accepted },
+  { value: 'declined', label: NOTIFY_LABEL.declined },
 ];
 
-/** Every favorite in one list, with where each pre-invitation stands */
+/** Every favorite in one list, with where each notification stands */
 export default function FavoritesList({ editorId, people, loadFailed = false }: FavoritesListProps) {
-  const { people: everyone, busyId, preInvite } = useRoster(people);
+  const { people: everyone, busyId, notify } = useRoster(people);
   const { ids, ready, toggle } = useFavorites(editorId);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'' | PreInviteState>('');
+  const [filter, setFilter] = useState<'' | NotifyState>('');
 
   if (loadFailed) {
     return (
@@ -60,10 +60,10 @@ export default function FavoritesList({ editorId, people, loadFailed = false }: 
   const searched = favorites.filter((member) =>
     [member.name, member.city, ...(member.beats ?? [member.specialty])].some((value) => value.toLowerCase().includes(q))
   );
-  const count = (value: '' | PreInviteState) =>
-    value ? searched.filter((member) => preInviteState(member) === value).length : searched.length;
+  const count = (value: '' | NotifyState) =>
+    value ? searched.filter((member) => notifyState(member) === value).length : searched.length;
   const visible = searched
-    .filter((member) => !filter || preInviteState(member) === filter)
+    .filter((member) => !filter || notifyState(member) === filter)
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
@@ -80,7 +80,7 @@ export default function FavoritesList({ editorId, people, loadFailed = false }: 
             )}
           </h1>
           <p className={styles.description}>
-            Freelancers you&apos;ve hearted, saved in this browser. Pre-inviting one also adds them to your roster.
+            Freelancers you&apos;ve hearted, saved in this browser. Notifying one also adds them to your roster.
           </p>
         </div>
         <div className={styles.headingSide}>
@@ -115,7 +115,7 @@ export default function FavoritesList({ editorId, people, loadFailed = false }: 
             </div>
 
             <div className={styles.toolbar}>
-              <div className={styles.chips} role="group" aria-label="Pre-invitation">
+              <div className={styles.chips} role="group" aria-label="Notification">
                 {FILTERS.map((option) => (
                   <button
                     key={option.label}
@@ -151,7 +151,7 @@ export default function FavoritesList({ editorId, people, loadFailed = false }: 
                     </p>
                   </div>
                   <div className={styles.actions}>
-                    <PreInvite member={member} busy={busyId === member.id} onPreInvite={preInvite} />
+                    <Notify member={member} busy={busyId === member.id} onNotify={notify} />
                     <FavoriteButton name={member.name} favorite onToggle={() => toggle(member)} />
                   </div>
                 </li>

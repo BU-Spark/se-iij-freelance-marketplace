@@ -50,16 +50,16 @@ const renderList = (list = members, loadFailed = false) =>
 const names = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
 
 describe('FavoritesList', () => {
-  it('lists every favorite by name, with where each pre-invitation stands', () => {
+  it('lists every favorite by name, with where each notification stands', () => {
     renderList();
 
     expect(names()).toEqual(['Amara Diallo', 'Sarah Jenkins']);
-    const chips = within(screen.getByRole('group', { name: 'Pre-invitation' }));
+    const chips = within(screen.getByRole('group', { name: 'Notification' }));
     expect(chips.getByRole('button', { name: 'All 2' })).toBeInTheDocument();
     expect(chips.getByRole('button', { name: 'Declined 1' })).toBeInTheDocument();
   });
 
-  it('searches and filters by pre-invitation', () => {
+  it('searches and filters by notification', () => {
     renderList();
 
     fireEvent.click(screen.getByRole('button', { name: /^declined/i }));
@@ -69,18 +69,18 @@ describe('FavoritesList', () => {
     expect(screen.getByText(/no matches/i)).toBeInTheDocument();
   });
 
-  it('pre-invites a favorite and shows them waiting', async () => {
+  it('notifies a favorite and shows them waiting', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ saved: [{ freelancerId: 'user-1', invitedAt: '2026-11-27T09:00:00.000Z' }] }),
     });
     renderList([member()]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pre-invite Sarah Jenkins' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notify Sarah Jenkins' }));
 
-    expect(await screen.findByText('Pre-invitation sent to Sarah Jenkins')).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Favorite freelancers' })).getByText('Pre-invited')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Pre-invite Sarah Jenkins' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Notified Sarah Jenkins')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Favorite freelancers' })).getByText('Notified')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Notify Sarah Jenkins' })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/roster/invites', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -92,10 +92,10 @@ describe('FavoritesList', () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ saved: [] }) });
     renderList([member()]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pre-invite Sarah Jenkins' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notify Sarah Jenkins' }));
 
     expect(await screen.findByText(/nothing was sent/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pre-invite Sarah Jenkins' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Notify Sarah Jenkins' })).toBeEnabled();
   });
 
   it('removes a favorite on one click of the heart, leaving the roster alone', () => {

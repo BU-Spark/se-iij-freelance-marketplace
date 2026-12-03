@@ -31,7 +31,7 @@ export default function RosterInvites({ invites }: RosterInvitesProps) {
 
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        showToast(body?.error ?? 'Could not answer the invitation right now.', 'error');
+        showToast(body?.error ?? 'Could not answer the notification right now.', 'error');
         return;
       }
 
@@ -45,8 +45,8 @@ export default function RosterInvites({ invites }: RosterInvitesProps) {
         response === 'accepted' ? 'success' : 'info'
       );
     } catch (error) {
-      console.error('Could not answer the roster invitation.', error);
-      showToast('Could not answer the invitation right now.', 'error');
+      console.error('Could not answer the notification.', error);
+      showToast('Could not answer the notification right now.', 'error');
     } finally {
       setBusy(null);
     }
@@ -82,7 +82,7 @@ export default function RosterInvites({ invites }: RosterInvitesProps) {
             </div>
 
             {invite.status === 'pending' ? (
-              <div className={styles.inviteActions} role="group" aria-label={`Invitation from ${invite.editorName}`}>
+              <div className={styles.inviteActions} role="group" aria-label={`Notification from ${invite.editorName}`}>
                 <button
                   type="button"
                   className={styles.inviteAccept}
