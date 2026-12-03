@@ -9,10 +9,15 @@ import type { UserPreferences } from '../types/user.types';
 /* ------------------------------------------------------------------ */
 
 export const DEFAULT_ORGS: OrgOption[] = [
-  { id: 'meridian', name: 'The Meridian Post', city: 'New York' },
-  { id: 'crosswind', name: 'Crosswind Weekly', city: 'Berlin' },
+  { id: 'meridian', name: 'The Meridian Post', city: 'New York, NY' },
+  { id: 'crosswind', name: 'Crosswind Weekly', city: 'Berlin, Germany' },
   { id: 'signal', name: 'Signal Room', city: 'Remote' },
-  { id: 'broadsheet', name: 'Broadsheet Pacific', city: 'Tokyo' },
+  { id: 'broadsheet', name: 'Broadsheet Pacific', city: 'Tokyo, Japan' },
+  { id: 'commonwealth', name: 'Commonwealth Ledger', city: 'Boston, MA' },
+  { id: 'highplains', name: 'High Plains Dispatch', city: 'Denver, CO' },
+  { id: 'opendocket', name: 'The Open Docket', city: 'Washington, DC' },
+  { id: 'secondhelping', name: 'Second Helping', city: 'Chicago, IL' },
+  { id: 'equator', name: 'Equator Report', city: 'Nairobi, Kenya' },
 ];
 
 export const TOPICS = [
