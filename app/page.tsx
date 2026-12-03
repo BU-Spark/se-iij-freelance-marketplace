@@ -26,7 +26,7 @@ export default function Home() {
         <p className={styles.eyebrow}>The freelance assignment desk</p>
 
         <h1 className={styles.title}>
-          Welcome to the
+          Welcome to
           <br />
           <span className={styles.highlight}>StoryMatch</span>
         </h1>
