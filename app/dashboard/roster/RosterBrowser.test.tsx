@@ -114,7 +114,7 @@ describe('RosterBrowser', () => {
 
   it('filters by availability with chips that count what the other filters leave', () => {
     renderPage(<RosterBrowser members={members} invitable={[]} />);
-    const chips = within(screen.getByRole('group', { name: 'Availability' }));
+    const chips = within(screen.getByRole('group', { name: 'Roster status' }));
 
     expect(chips.getByRole('button', { name: /^busy 1$/i })).toBeInTheDocument();
     fireEvent.click(chips.getByRole('button', { name: /^busy/i }));

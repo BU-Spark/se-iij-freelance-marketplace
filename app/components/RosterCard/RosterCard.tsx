@@ -28,13 +28,16 @@ export default function RosterCard({ member, view = 'day', footer }: RosterCardP
   return (
     <RosterCardLayout
       name={member.name}
+      // two invitations would both read "IF"; the address at least tells them apart
+      avatarName={isContact ? member.email : undefined}
       meta={meta}
       status={status}
       className={!isContact && member.status === 'off' ? styles.dimmed : undefined}
       footer={footer}
     >
       {isContact ? (
-        <p className={styles.note}>{member.note}</p>
+        // stands in for the availability strip so an invitation lines up with the cards beside it
+        <p className={styles.pendingNotice}>{member.note}</p>
       ) : (
         <>
           {view === 'day' && <DayStrip member={member} />}

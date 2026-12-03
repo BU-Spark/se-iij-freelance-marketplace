@@ -302,6 +302,9 @@
 .dot.off {
   background: #9aa3b2;
 }
+.dot.pending {
+  background: var(--c-amber);
+}
 
 .results {
   margin: 0;
