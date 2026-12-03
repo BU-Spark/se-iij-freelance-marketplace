@@ -3,14 +3,19 @@
  */
 import { db } from './db';
 import {
+  canAnswerAssignment,
   canEditAssignment,
   canViewAssignment,
   countAssignmentsByStatus,
+  deleteAssignmentResponse,
   getAssignment,
+  listAssignmentResponses,
   listDeskAssignments,
   listOpenAssignments,
   loadAssignmentViewer,
+  saveAssignmentResponse,
   toAssignment,
+  toAssignmentResponse,
   type AssignmentViewer,
 } from './assignments';
 import type { Assignment } from '../app/types/assignments.types';
@@ -260,5 +265,161 @@ describe('assignment permissions', () => {
     expect(canViewAssignment(freelancer, assignment)).toBe(true);
     expect(canViewAssignment(freelancer, { ...assignment, status: 'assigned' })).toBe(false);
     expect(canEditAssignment(freelancer, assignment)).toBe(false);
+  });
+});
+
+const ANSWERED_AT = new Date('2026-12-01T09:30:00.000Z');
+
+const responseRow = {
+  assignment_id: 'assignment-1',
+  freelancer_user_id: 'user-5',
+  kind: 'interested' as const,
+  reasons: [] as string[],
+  note: '',
+  proposal: '',
+  answered_at: ANSWERED_AT,
+};
+
+const openAssignment: Assignment = {
+  id: 'assignment-1',
+  organizationId: 'org-1',
+  createdByUserId: 'user-1',
+  title: 'Election night',
+  description: '',
+  category: 'Reporting/Writing',
+  slug: 'election-night',
+  contact: 'Sam Desk',
+  location: 'Remote',
+  length: '800 words',
+  deadline: null,
+  compensation: '750',
+  status: 'open',
+  createdAt: new Date('2030-01-01'),
+  updatedAt: new Date('2030-01-01'),
+};
+
+const freelancer: AssignmentViewer = { userId: 'user-5', roles: ['freelancer'], organizationId: null };
+
+describe('toAssignmentResponse', () => {
+  it('maps each kind to the shape the dashboard reads', () => {
+    expect(toAssignmentResponse(responseRow)).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
+
+    expect(
+      toAssignmentResponse({ ...responseRow, kind: 'declined', reasons: ['Too short'], note: 'Next time' })
+    ).toEqual({ kind: 'declined', reasons: ['Too short'], note: 'Next time', at: ANSWERED_AT.toISOString() });
+
+    expect(toAssignmentResponse({ ...responseRow, kind: 'negotiating', proposal: '$1.30/word' })).toEqual({
+      kind: 'negotiating',
+      proposal: '$1.30/word',
+      at: ANSWERED_AT.toISOString(),
+    });
+  });
+});
+
+describe('listAssignmentResponses', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('keys the saved answers by assignment id', async () => {
+    queryMock.mockResolvedValue({ rows: [responseRow] });
+
+    const responses = await listAssignmentResponses('user-5');
+
+    expect(String(queryMock.mock.calls[0][0])).toContain('FROM assignment_responses');
+    expect(queryMock.mock.calls[0][1]).toEqual(['user-5']);
+    expect(responses['assignment-1']).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
+  });
+});
+
+describe('saveAssignmentResponse', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('upserts and clears the fields the chosen kind does not use', async () => {
+    queryMock.mockResolvedValue({ rows: [responseRow] });
+
+    const saved = await saveAssignmentResponse(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      { kind: 'interested' }
+    );
+
+    const [sql, params] = queryMock.mock.calls[0];
+    expect(String(sql)).toContain('ON CONFLICT (assignment_id, freelancer_user_id) DO UPDATE');
+    expect(params).toEqual([
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      'interested',
+      [],
+      '',
+      '',
+    ]);
+    expect(saved).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
+  });
+
+  it('sends the reasons and note for a declined answer', async () => {
+    queryMock.mockResolvedValue({ rows: [{ ...responseRow, kind: 'declined', reasons: ['Rate'], note: 'Low' }] });
+
+    await saveAssignmentResponse('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', {
+      kind: 'declined',
+      reasons: ['Rate'],
+      note: 'Low',
+    });
+
+    expect(queryMock.mock.calls[0][1]).toEqual([
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+      'declined',
+      ['Rate'],
+      'Low',
+      '',
+    ]);
+  });
+
+  it('rejects ids that are not UUIDs without touching the database', async () => {
+    await expect(saveAssignmentResponse('not-a-uuid', 'user-5', { kind: 'interested' })).resolves.toBeNull();
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteAssignmentResponse', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const assignmentId = '11111111-1111-4111-8111-111111111111';
+  const freelancerId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+
+  it('reports whether a stored answer was removed', async () => {
+    queryMock.mockResolvedValue({ rowCount: 1 });
+    await expect(deleteAssignmentResponse(assignmentId, freelancerId)).resolves.toBe(true);
+
+    queryMock.mockResolvedValue({ rowCount: 0 });
+    await expect(deleteAssignmentResponse(assignmentId, freelancerId)).resolves.toBe(false);
+  });
+
+  it('does not query for an invalid id', async () => {
+    await expect(deleteAssignmentResponse('nope', freelancerId)).resolves.toBe(false);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('canAnswerAssignment', () => {
+  it('lets a freelancer answer an open assignment', () => {
+    expect(canAnswerAssignment(freelancer, openAssignment)).toBe(true);
+  });
+
+  it('lets a freelancer answer an invitation addressed to them', () => {
+    const invited: Assignment = { ...openAssignment, status: 'invited', assignedToUserId: 'user-5' };
+    expect(canAnswerAssignment(freelancer, invited)).toBe(true);
+
+    const someoneElse = { ...invited, assignedToUserId: 'user-9' };
+    expect(canAnswerAssignment(freelancer, someoneElse)).toBe(false);
+  });
+
+  it('stops answers once the assignment is assigned', () => {
+    expect(canAnswerAssignment(freelancer, { ...openAssignment, status: 'assigned' })).toBe(false);
+  });
+
+  it('never lets an editor or a missing viewer answer', () => {
+    const editor: AssignmentViewer = { userId: 'user-1', roles: ['editor'], organizationId: 'org-1' };
+    expect(canAnswerAssignment(editor, openAssignment)).toBe(false);
+    expect(canAnswerAssignment(null, openAssignment)).toBe(false);
   });
 });

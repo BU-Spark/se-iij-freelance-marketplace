@@ -1,5 +1,10 @@
 import { db } from './db';
-import type { Assignment } from '../app/types/assignments.types';
+import type {
+  Assignment,
+  AssignmentResponse,
+  AssignmentResponseInput,
+  AssignmentResponses,
+} from '../app/types/assignments.types';
 import type { AssignmentStatus } from '../app/types/dashboard.types';
 
 /** A row from the `assignments` table, as `pg` returns it */
@@ -274,4 +279,104 @@ export async function assignFreelancer(assignmentId: string, freelancerUserId: s
   );
 
   return rows[0] ? toAssignment(rows[0]) : null;
+}
+
+/** A row from the `assignment_responses` table, as `pg` returns it */
+type AssignmentResponseRow = {
+  assignment_id: string;
+  freelancer_user_id: string;
+  kind: AssignmentResponse['kind'];
+  reasons: string[] | null;
+  note: string | null;
+  proposal: string | null;
+  answered_at: Date;
+};
+
+/** Turns a stored answer into the discriminated shape the dashboard reads */
+export function toAssignmentResponse(row: AssignmentResponseRow): AssignmentResponse {
+  const at = new Date(row.answered_at).toISOString();
+
+  if (row.kind === 'declined') {
+    return { kind: 'declined', reasons: row.reasons ?? [], note: row.note ?? '', at };
+  }
+
+  if (row.kind === 'negotiating') {
+    return { kind: 'negotiating', proposal: row.proposal ?? '', at };
+  }
+
+  return { kind: 'interested', at };
+}
+
+/** Every answer this freelancer has saved, keyed by assignment id */
+export async function listAssignmentResponses(freelancerUserId: string): Promise<AssignmentResponses> {
+  const { rows } = await db.query<AssignmentResponseRow>(
+    `SELECT assignment_id, freelancer_user_id, kind, reasons, note, proposal, answered_at
+       FROM assignment_responses
+      WHERE freelancer_user_id = $1
+      ORDER BY answered_at DESC`,
+    [freelancerUserId]
+  );
+
+  return Object.fromEntries(rows.map((row) => [row.assignment_id, toAssignmentResponse(row)]));
+}
+
+/**
+ * Saves the freelancer's answer, replacing any earlier one. Every kind-specific column is written
+ * each time, so changing from "declined" to "interested" does not leave old reasons behind.
+ * The server stamps the time; the caller only chooses how to answer.
+ */
+export async function saveAssignmentResponse(
+  assignmentId: string,
+  freelancerUserId: string,
+  input: AssignmentResponseInput
+): Promise<AssignmentResponse | null> {
+  if (!UUID_PATTERN.test(assignmentId) || !UUID_PATTERN.test(freelancerUserId)) return null;
+
+  const declined = input.kind === 'declined' ? input : null;
+  const negotiating = input.kind === 'negotiating' ? input : null;
+
+  const { rows } = await db.query<AssignmentResponseRow>(
+    `INSERT INTO assignment_responses (
+       assignment_id, freelancer_user_id, kind, reasons, note, proposal, answered_at
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, NOW())
+     ON CONFLICT (assignment_id, freelancer_user_id) DO UPDATE
+        SET kind = EXCLUDED.kind,
+            reasons = EXCLUDED.reasons,
+            note = EXCLUDED.note,
+            proposal = EXCLUDED.proposal,
+            answered_at = NOW()
+      RETURNING assignment_id, freelancer_user_id, kind, reasons, note, proposal, answered_at`,
+    [
+      assignmentId,
+      freelancerUserId,
+      input.kind,
+      declined?.reasons ?? [],
+      declined?.note ?? '',
+      negotiating?.proposal ?? '',
+    ]
+  );
+
+  return rows[0] ? toAssignmentResponse(rows[0]) : null;
+}
+
+/** Takes back an answer. False means there was nothing stored (or the id was not a UUID). */
+export async function deleteAssignmentResponse(assignmentId: string, freelancerUserId: string): Promise<boolean> {
+  if (!UUID_PATTERN.test(assignmentId) || !UUID_PATTERN.test(freelancerUserId)) return false;
+
+  const result = await db.query(
+    'DELETE FROM assignment_responses WHERE assignment_id = $1 AND freelancer_user_id = $2',
+    [assignmentId, freelancerUserId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+/**
+ * True when this freelancer may answer: the post is open, or it is an invitation addressed to them.
+ * No flow creates "invited" assignments yet; the second branch keeps the rule correct if one does.
+ */
+export function canAnswerAssignment(viewer: AssignmentViewer | null | undefined, assignment: Assignment): boolean {
+  if (!viewer?.roles.includes('freelancer')) return false;
+  if (assignment.status === 'open') return true;
+  return assignment.status === 'invited' && assignment.assignedToUserId === viewer.userId;
 }

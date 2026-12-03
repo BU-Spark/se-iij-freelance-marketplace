@@ -7,6 +7,7 @@ import {
   formatCompensation,
   hasErrors,
   makeSeed,
+  parseAssignmentResponseInput,
   slugify,
   splitLengthAndTime,
   toDateTimeLocal,
@@ -216,5 +217,39 @@ describe('assignmentToDraft', () => {
       deadline: '2030-01-01T23:00',
       compensation: '750',
     });
+  });
+});
+
+describe('parseAssignmentResponseInput', () => {
+  it('accepts interest with no extra fields', () => {
+    expect(parseAssignmentResponseInput({ kind: 'interested' })).toEqual({ kind: 'interested' });
+  });
+
+  it('keeps the reasons and trims the optional note for a decline', () => {
+    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: [' Rate ', ''], note: '  Later ' })).toEqual({
+      kind: 'declined',
+      reasons: ['Rate'],
+      note: 'Later',
+    });
+  });
+
+  it('rejects a decline with no usable reasons', () => {
+    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: [] })).toBeNull();
+    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: ['  '] })).toBeNull();
+    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: [1] })).toBeNull();
+    expect(parseAssignmentResponseInput({ kind: 'declined' })).toBeNull();
+  });
+
+  it('requires a proposal to negotiate', () => {
+    expect(parseAssignmentResponseInput({ kind: 'negotiating', proposal: ' $1.30/word ' })).toEqual({
+      kind: 'negotiating',
+      proposal: '$1.30/word',
+    });
+    expect(parseAssignmentResponseInput({ kind: 'negotiating', proposal: '   ' })).toBeNull();
+  });
+
+  it('rejects an unknown or missing kind', () => {
+    expect(parseAssignmentResponseInput({ kind: 'maybe' })).toBeNull();
+    expect(parseAssignmentResponseInput({})).toBeNull();
   });
 });
