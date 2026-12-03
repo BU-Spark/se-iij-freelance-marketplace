@@ -8,7 +8,6 @@ type SearchBoxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'defaultValue'
   defaultValue?: string;
   onChange?: (value: string) => void;
   onSearch?: (query: string) => void;
-  compact?: boolean;
   shortcut?: string;
   value?: string;
 };
@@ -20,7 +19,6 @@ export function SearchBox({
   onChange,
   onSearch,
   onKeyDown,
-  compact = false,
   placeholder = 'Search...',
   shortcut = '⌘K',
   value,
@@ -41,7 +39,7 @@ export function SearchBox({
   };
 
   return (
-    <div className={`${styles.searchBox} ${compact ? styles.compact : ''}${className ? ` ${className}` : ''}`}>
+    <div className={`${styles.searchBox}${className ? ` ${className}` : ''}`}>
       <SearchIcon className={styles.icon} />
       <input
         {...inputProps}
