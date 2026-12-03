@@ -384,3 +384,24 @@ CREATE TABLE IF NOT EXISTS view_as_sessions (
 
 CREATE INDEX IF NOT EXISTS view_as_sessions_target_idx ON view_as_sessions (target_user_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS view_as_sessions_admin_idx ON view_as_sessions (admin_clerk_id, started_at DESC);
+
+-- A freelancer's answer to an assignment they were shown: interested, negotiating, or declined.
+-- One row per (assignment, freelancer); answering again rewrites it and restamps answered_at, so
+-- switching between kinds clears the fields that no longer apply.
+CREATE TABLE IF NOT EXISTS assignment_responses (
+  assignment_id UUID NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  freelancer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('interested', 'negotiating', 'declined')),
+  -- declined only: the reasons the freelancer picked
+  reasons TEXT[] NOT NULL DEFAULT '{}',
+  -- declined only: an optional note that would help the editor next time
+  note TEXT NOT NULL DEFAULT '',
+  -- negotiating only: what the freelancer proposes instead
+  proposal TEXT NOT NULL DEFAULT '',
+  answered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (assignment_id, freelancer_user_id)
+);
+
+-- The freelancer dashboard loads every answer this person has given
+CREATE INDEX IF NOT EXISTS assignment_responses_freelancer_idx
+  ON assignment_responses (freelancer_user_id);

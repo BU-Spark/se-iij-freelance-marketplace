@@ -1,4 +1,4 @@
-import type { Assignment, NewAssignment } from '../types/assignments.types';
+import type { Assignment, AssignmentResponseInput, NewAssignment } from '../types/assignments.types';
 
 /** Lowercase kebab-case, e.g. "city-council-overnight" */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -43,6 +43,33 @@ export function validateAssignment(input: NewAssignment): AssignmentErrors {
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+/**
+ * Reads a freelancer's answer defensively. Returns null when the body does not match one of the
+ * three kinds, so the route can reject it before touching the database.
+ */
+export function parseAssignmentResponseInput(body: Record<string, unknown>): AssignmentResponseInput | null {
+  if (body.kind === 'interested') return { kind: 'interested' };
+
+  if (body.kind === 'declined') {
+    if (!isStringArray(body.reasons)) return null;
+    const reasons = body.reasons.map((reason) => reason.trim()).filter(Boolean);
+    if (reasons.length === 0) return null;
+
+    const note = typeof body.note === 'string' ? body.note.trim() : '';
+    return { kind: 'declined', reasons, note };
+  }
+
+  if (body.kind === 'negotiating') {
+    const proposal = typeof body.proposal === 'string' ? body.proposal.trim() : '';
+    return proposal ? { kind: 'negotiating', proposal } : null;
+  }
+
+  return null;
+}
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
