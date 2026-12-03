@@ -434,6 +434,53 @@
   color: var(--muted);
 }
 
+/* add someone by email before they have an account */
+.emailRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.emailField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy-deep);
+}
+
+.emailField input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--navy-deep);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.emailField input:focus-visible {
+  outline: 2px solid var(--c-blue);
+  outline-offset: 2px;
+}
+
+.emailHint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.emailError {
+  margin: 0;
+  color: #8a2f2f;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* optional notification choice inside the add-to-roster dialog */
 .notifyRow {
   display: flex;

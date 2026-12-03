@@ -41,7 +41,11 @@ export default function InvitePicker({ people, picked, onToggle }: InvitePickerP
       </label>
 
       {results.length === 0 ? (
-        <p className={styles.empty}>No freelancer matches “{query.trim()}”.</p>
+        <p className={styles.empty}>
+          {people.length === 0
+            ? 'No one else to add yet. Add someone by email below.'
+            : `No freelancer matches “${query.trim()}”.`}
+        </p>
       ) : (
         <ul className={styles.list} aria-label="Freelancers you can save">
           {results.map((person) => {

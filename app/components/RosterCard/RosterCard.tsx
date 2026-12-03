@@ -19,20 +19,32 @@ type RosterCardProps = {
 };
 
 export default function RosterCard({ member, view = 'day', footer }: RosterCardProps) {
+  const isContact = member.pendingEmail === true;
+  const meta = isContact ? (member.email ?? '') : [member.specialty, member.city].filter(Boolean).join(' · ');
+  const status = isContact
+    ? ({ tone: 'pending', label: 'Invited' } as const)
+    : { tone: member.status, label: STATUS_LABEL[member.status] };
+
   return (
     <RosterCardLayout
       name={member.name}
-      meta={[member.specialty, member.city].filter(Boolean).join(' · ')}
-      status={{ tone: member.status, label: STATUS_LABEL[member.status] }}
-      className={member.status === 'off' ? styles.dimmed : undefined}
+      meta={meta}
+      status={status}
+      className={!isContact && member.status === 'off' ? styles.dimmed : undefined}
       footer={footer}
     >
-      {view === 'day' && <DayStrip member={member} />}
-      {view === 'week' && <WeekStrip member={member} />}
-      {view === 'month' && <MonthGrid member={member} />}
+      {isContact ? (
+        <p className={styles.note}>{member.note}</p>
+      ) : (
+        <>
+          {view === 'day' && <DayStrip member={member} />}
+          {view === 'week' && <WeekStrip member={member} />}
+          {view === 'month' && <MonthGrid member={member} />}
 
-      {/* the note talks about today, so only show it in the day view */}
-      {view === 'day' && <p className={styles.note}>{member.note}</p>}
+          {/* the note talks about today, so only show it in the day view */}
+          {view === 'day' && <p className={styles.note}>{member.note}</p>}
+        </>
+      )}
     </RosterCardLayout>
   );
 }
