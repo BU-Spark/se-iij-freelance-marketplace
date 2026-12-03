@@ -233,6 +233,38 @@ describe('RosterBrowser', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('narrows the roster to the freelancers you have favorited', () => {
+    renderPage(<RosterBrowser editorId="editor-1" members={members} invitable={[]} />);
+    const hearts = within(screen.getByRole('group', { name: 'Favorites' }));
+    const onlyFavorites = () => hearts.getByRole('button', { name: /^favorites only/i });
+
+    expect(hearts.getByRole('button', { name: /^favorites only 0$/i })).toBeInTheDocument();
+    expect(onlyFavorites()).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Amara Diallo to favorites' }));
+    expect(hearts.getByRole('button', { name: /^favorites only 1$/i })).toBeInTheDocument();
+
+    fireEvent.click(onlyFavorites());
+    expect(onlyFavorites()).toHaveAttribute('aria-pressed', 'true');
+    expect(cardNames()).toEqual(['Amara Diallo']);
+    expect(screen.getByText('Showing 1 of 2 freelancers')).toBeInTheDocument();
+
+    // the chips still talk to each other: availability narrows the roster, favorites counts what it leaves
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Roster status' })).getByRole('button', { name: /^busy/i })
+    );
+    expect(hearts.getByRole('button', { name: /^favorites only 1$/i })).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Roster status' })).getByRole('button', { name: /^off/i })
+    );
+    expect(hearts.getByRole('button', { name: /^favorites only 0$/i })).toBeInTheDocument();
+    expect(screen.getByText(/no matches/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /clear filters \(2\)/i }));
+    expect(onlyFavorites()).toHaveAttribute('aria-pressed', 'false');
+    expect(cardNames()).toEqual(['Amara Diallo', 'Sarah Jenkins']);
+  });
+
   it('notifies someone already saved', async () => {
     fetchMock.mockResolvedValue({
       ok: true,

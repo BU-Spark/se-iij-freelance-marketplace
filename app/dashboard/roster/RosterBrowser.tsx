@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { FilterBuilder, RosterCard, ReportButton, useToast } from '../../components';
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
+import { HeartIcon } from '../../components/icons/HeartIcon';
 import Modal from '../../components/Modal/Modal';
 import Notify from '../../components/Notify/Notify';
 import { useFavorites } from '../../hooks/useFavorites';
@@ -116,6 +117,7 @@ export default function RosterBrowser({
   const [conditions, setConditions] = useState<FilterCondition<RosterFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
   const [status, setStatus] = useState<RosterStatusFilter>('');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [sort, setSort] = useState<SortKey>('name');
 
   const [inviting, setInviting] = useState(false);
@@ -147,32 +149,38 @@ export default function RosterBrowser({
     );
 
   const normalizedQuery = query.trim().toLowerCase();
-  const withoutStatus = roster.filter((member) => matchesQuery(member, normalizedQuery) && matchesConditions(member));
-  // the status chips count what the other filters leave, so the numbers always add up
-  const statusCount = (value: RosterStatusFilter) => {
-    if (!value) return withoutStatus.length;
-    if (value === 'invited') return withoutStatus.filter((member) => member.pendingEmail).length;
-    return withoutStatus.filter((member) => !member.pendingEmail && member.status === value).length;
+  const matchesStatus = (member: RosterMember) => {
+    if (!status) return true;
+    if (status === 'invited') return member.pendingEmail === true;
+    return !member.pendingEmail && member.status === status;
   };
+  const isFavorite = (member: RosterMember) => favorites.ids.includes(member.id);
+  const matching = roster.filter((member) => matchesQuery(member, normalizedQuery) && matchesConditions(member));
+  const favoritesIn = (list: RosterMember[]) => list.filter(isFavorite);
+  // each chip counts what the other filters leave, so the numbers always add up
+  const statusCount = (value: RosterStatusFilter) => {
+    const pool = favoritesOnly ? favoritesIn(matching) : matching;
+    if (!value) return pool.length;
+    if (value === 'invited') return pool.filter((member) => member.pendingEmail).length;
+    return pool.filter((member) => !member.pendingEmail && member.status === value).length;
+  };
+  const favoriteCount = favoritesIn(matching.filter(matchesStatus)).length;
   // Relevance uses the search box above; the other sorts ignore it and keep their own order
   const visible = rankBy(
-    withoutStatus.filter((member) => {
-      if (!status) return true;
-      if (status === 'invited') return member.pendingEmail === true;
-      return !member.pendingEmail && member.status === status;
-    }),
+    (favoritesOnly ? favoritesIn(matching) : matching).filter(matchesStatus),
     sort === 'relevance' ? normalizedQuery : '',
     memberRelevanceFields,
     compare(sort)
   );
 
-  const activeFilters = (query.trim() ? 1 : 0) + conditions.length + (status ? 1 : 0);
+  const activeFilters = (query.trim() ? 1 : 0) + conditions.length + (status ? 1 : 0) + (favoritesOnly ? 1 : 0);
 
   const clearFilters = () => {
     setQuery('');
     setConditions([]);
     setMatch('all');
     setStatus('');
+    setFavoritesOnly(false);
   };
 
   const openInvite = () => {
@@ -414,25 +422,39 @@ export default function RosterBrowser({
             />
 
             <div className={styles.toolbar}>
-              <div className={styles.chips} role="group" aria-label="Roster status">
-                {STATUS_FILTERS.filter((option) => option.value !== 'invited' || hasContacts).map((option) => (
+              <div className={styles.chipRow}>
+                <div className={styles.chips} role="group" aria-label="Roster status">
+                  {STATUS_FILTERS.filter((option) => option.value !== 'invited' || hasContacts).map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      aria-pressed={status === option.value}
+                      className={`${styles.chip} ${status === option.value ? styles.chipOn : ''}`}
+                      onClick={() => setStatus(option.value)}
+                    >
+                      {option.value && (
+                        <span
+                          className={`${styles.dot} ${styles[option.value === 'invited' ? 'pending' : option.value]}`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      {option.label}
+                      <span className={styles.chipCount}>{statusCount(option.value)}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.chips} role="group" aria-label="Favorites">
                   <button
-                    key={option.label}
                     type="button"
-                    aria-pressed={status === option.value}
-                    className={`${styles.chip} ${status === option.value ? styles.chipOn : ''}`}
-                    onClick={() => setStatus(option.value)}
+                    aria-pressed={favoritesOnly}
+                    className={`${styles.chip} ${favoritesOnly ? styles.chipOn : ''}`}
+                    onClick={() => setFavoritesOnly((on) => !on)}
                   >
-                    {option.value && (
-                      <span
-                        className={`${styles.dot} ${styles[option.value === 'invited' ? 'pending' : option.value]}`}
-                        aria-hidden="true"
-                      />
-                    )}
-                    {option.label}
-                    <span className={styles.chipCount}>{statusCount(option.value)}</span>
+                    <HeartIcon filled={favoritesOnly} size={14} />
+                    Favorites only
+                    <span className={styles.chipCount}>{favoriteCount}</span>
                   </button>
-                ))}
+                </div>
               </div>
               <div className={styles.toolbarEnd}>
                 <p className={styles.results} role="status">
@@ -470,7 +492,7 @@ export default function RosterBrowser({
                         {!member.pendingEmail && (
                           <FavoriteButton
                             name={member.name}
-                            favorite={favorites.ids.includes(member.id)}
+                            favorite={isFavorite(member)}
                             onToggle={() => favorites.toggle(member)}
                           />
                         )}

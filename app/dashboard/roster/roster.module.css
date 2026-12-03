@@ -241,6 +241,13 @@
   gap: 8px;
 }
 
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
