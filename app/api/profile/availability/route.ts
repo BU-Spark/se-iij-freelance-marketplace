@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../../lib/viewAs';
 import { NextResponse } from 'next/server';
 import { db } from '../../../../lib/db';
 import {
@@ -112,7 +113,7 @@ const storedForRole = (row: AvailabilityRow, role: ProfileRole): StoredAvailabil
  * the role card does; without it, the role this person works as decides.
  */
 export async function GET(request: Request) {
-  const { userId } = await auth();
+  const userId = await getActingUserId();
 
   if (!userId) {
     return NextResponse.json({ error: 'You must be signed in to see your availability.' }, { status: 401 });

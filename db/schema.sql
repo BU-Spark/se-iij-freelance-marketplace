@@ -365,3 +365,22 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- One row every time an admin looks at the app as someone else. The view is read-only, but it is
+-- still logged: who looked, at whom, as which workspace, and when they left.
+CREATE TABLE IF NOT EXISTS view_as_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- The admin stays a Clerk identity; their users row is optional because admins never onboard
+  admin_clerk_id TEXT NOT NULL,
+  admin_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  target_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- Kept beside the foreign key so the log still names the person if the row is ever removed
+  target_clerk_id TEXT NOT NULL,
+  target_name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('editor', 'freelancer')),
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ended_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS view_as_sessions_target_idx ON view_as_sessions (target_user_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS view_as_sessions_admin_idx ON view_as_sessions (admin_clerk_id, started_at DESC);

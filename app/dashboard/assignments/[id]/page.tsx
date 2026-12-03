@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../../lib/viewAs';
 import { redirect } from 'next/navigation';
 import { loadAssignmentViewer } from '../../../../lib/assignments';
 import { assignmentDrawerHref } from '../../../utils/dashboard.utils';
@@ -14,7 +14,7 @@ type AssignmentPageProps = { params: Promise<{ id: string }> };
  */
 export default async function AssignmentPage({ params }: AssignmentPageProps) {
   const { id } = await params;
-  const { userId } = await auth();
+  const userId = await getActingUserId();
   const viewer = userId ? await loadAssignmentViewer(userId).catch(() => null) : null;
 
   const basePath = viewer?.roles.includes('editor') ? '/dashboard' : '/dashboard/freelancer';

@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { NextResponse } from 'next/server';
 import {
   createPitch,
@@ -18,7 +19,7 @@ export const runtime = 'nodejs';
  * pitches they sent. `?scope=sent` asks for their own sent pitches even when they also edit.
  */
 export async function GET(request: Request) {
-  const { userId } = await auth();
+  const userId = await getActingUserId();
 
   if (!userId) {
     return NextResponse.json({ error: 'You must be signed in to see pitches.' }, { status: 401 });

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../../../lib/viewAs';
 import PitchDetail from '../../../../components/PitchDetail/PitchDetail';
 import PitchFeedbackCard from '../components/PitchFeedbackCard';
 import PitchChat from '../../../../components/PitchChat/PitchChat';
@@ -16,7 +16,7 @@ export default async function FreelancerPitchDetailPage({ params }: PitchDetailP
   await requireWorkspace('freelancer');
 
   const { id } = await params;
-  const { userId } = await auth();
+  const userId = await getActingUserId();
   const viewer = userId ? await loadPitchViewer(userId) : null;
   const pitch = await getPitch(id);
 

@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { canEditAssignment, canViewAssignment, getAssignment, loadAssignmentViewer } from '../../../lib/assignments';
 import type { Assignment } from '../../types/assignments.types';
 
@@ -12,7 +12,7 @@ export type AssignmentView = {
 export async function loadAssignmentView(id: string | undefined): Promise<AssignmentView | null> {
   if (!id) return null;
 
-  const { userId } = await auth();
+  const userId = await getActingUserId();
   const [viewer, assignment] = await Promise.all([userId ? loadAssignmentViewer(userId) : null, getAssignment(id)]);
 
   if (!assignment || !canViewAssignment(viewer, assignment)) return null;

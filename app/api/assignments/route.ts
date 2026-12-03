@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
 import { listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
@@ -10,7 +11,7 @@ export const runtime = 'nodejs';
 
 /** The next page of the desk's assignments; `?after=<id>` is the last one already on screen. */
 export async function GET(request: Request) {
-  const { userId } = await auth();
+  const userId = await getActingUserId();
 
   if (!userId) {
     return NextResponse.json({ error: 'You must be signed in to see assignments.' }, { status: 401 });
