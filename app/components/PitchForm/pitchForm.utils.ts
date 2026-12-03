@@ -1,4 +1,5 @@
-import type { PitchDraft, PitchFormErrors } from '../../types/pitchForm.types';
+import type { Pitch } from '../../types/dashboard.types';
+import type { PitchCompensation, PitchDraft, PitchFormErrors } from '../../types/pitchForm.types';
 import { isValidEmail } from '../../utils/validation.utils';
 
 export const EMPTY_PITCH: PitchDraft = {
@@ -92,4 +93,35 @@ export function isPitchDraft(value: unknown): value is PitchDraft {
     ['USD', 'GBP', 'EUR'].includes(String(pay.currency)) &&
     ['flat', 'word', 'hour'].includes(String(pay.unit))
   );
+}
+
+/** Reads back the "USD 500 / flat" that formatPitchCompensation stored; anything else starts blank */
+export function parsePitchCompensation(value: string): PitchCompensation {
+  const match = /^(USD|GBP|EUR)\s+(.+?)\s*\/\s*(flat|word|hour)$/.exec(value.trim());
+  if (!match) return { ...EMPTY_PITCH.compensation };
+  return {
+    currency: match[1] as PitchCompensation['currency'],
+    amount: match[2],
+    unit: match[3] as PitchCompensation['unit'],
+  };
+}
+
+/**
+ * The draft "Revise and pitch again" opens with: everything the freelancer already sent.
+ * Sending creates a new pitch, and an editor cannot get the same title twice, so the title is marked revised.
+ */
+export function revisionDraft(pitch: Pitch, editorEmail: string): PitchDraft {
+  const title = pitch.slug.replace(/-+/g, ' ');
+  return {
+    ...EMPTY_PITCH,
+    title: `${title.charAt(0).toUpperCase()}${title.slice(1)} (revised)`,
+    editorEmail,
+    category: pitch.category,
+    summary: pitch.summary,
+    description: pitch.description,
+    location: pitch.location,
+    length: pitch.length,
+    deadline: pitch.deadline,
+    compensation: parsePitchCompensation(pitch.rate),
+  };
 }

@@ -43,7 +43,7 @@ export default async function FreelancerPitchDetailPage({ params }: PitchDetailP
             <h2 id="pitch-feedback-heading" className={styles.feedbackTitle}>
               Editor feedback
             </h2>
-            <PitchFeedbackCard feedback={pitch.feedback} feedbackAt={pitch.feedback_at} />
+            <PitchFeedbackCard pitchId={pitch.id} feedback={pitch.feedback} feedbackAt={pitch.feedback_at} />
           </section>
 
           {/* chat opens once the editor accepts */}
