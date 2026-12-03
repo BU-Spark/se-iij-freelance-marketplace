@@ -475,7 +475,7 @@ INSERT INTO homepage_copy (id, eyebrow, headline, headline_highlight, blurb)
 VALUES (
   TRUE,
   'The freelance assignment desk',
-  'Welcome to the',
+  'Welcome to',
   'StoryMatch',
   'Where newsroom editors meet the independent journalists who can take the work. Set up your profile in under two minutes.'
 )

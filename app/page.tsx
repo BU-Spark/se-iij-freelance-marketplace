@@ -1,6 +1,10 @@
 import Link from 'next/link';
+import { DEFAULT_HOMEPAGE_COPY, getHomepageCopy } from '../lib/homepageCopy';
 import { IIJLogo } from './components';
 import styles from './page.module.css';
+
+// The team edits this copy from the admin area, so every visit shows what is saved now
+export const dynamic = 'force-dynamic';
 
 const FEATURES = [
   { label: 'Post & find assignments', color: 'var(--c-green)' },
@@ -8,7 +12,16 @@ const FEATURES = [
   { label: 'Get paid for your work', color: 'var(--c-purple)' },
 ];
 
-export default function Home() {
+export default async function Home() {
+  let copy = DEFAULT_HOMEPAGE_COPY;
+
+  try {
+    copy = await getHomepageCopy();
+  } catch (error) {
+    // A database blip must not take the public welcome page down
+    console.error('Could not load the homepage copy, so the built-in text is shown.', error);
+  }
+
   return (
     <main className={styles.main}>
       <div className={styles.blobs} aria-hidden="true">
@@ -23,18 +36,15 @@ export default function Home() {
           <IIJLogo size={190} />
         </div>
 
-        <p className={styles.eyebrow}>The freelance assignment desk</p>
+        {copy.eyebrow && <p className={styles.eyebrow}>{copy.eyebrow}</p>}
 
         <h1 className={styles.title}>
-          Welcome to
+          {copy.headline}
           <br />
-          <span className={styles.highlight}>StoryMatch</span>
+          <span className={styles.highlight}>{copy.highlightedLine}</span>
         </h1>
 
-        <p className={styles.subtitle}>
-          Where newsroom editors meet the independent journalists who can take the work. Set up your profile in under
-          two minutes.
-        </p>
+        <p className={styles.subtitle}>{copy.blurb}</p>
 
         <Link href="/signup" className={styles.cta}>
           <span>Let&apos;s get started</span>
