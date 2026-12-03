@@ -246,6 +246,81 @@ describe('RosterBrowser', () => {
     expect(screen.getByText('Notified')).toBeInTheDocument();
   });
 
+  it('shows an email invitation as a card until that person signs up', () => {
+    const contact = member({
+      id: 'contact-1',
+      name: 'Invited freelancer',
+      specialty: '',
+      beats: [],
+      email: 'jo@newsroom.example',
+      pendingEmail: true,
+      city: '',
+      status: 'off',
+      invitedAt: '2026-11-20T10:00:00.000Z',
+      notified: false,
+    });
+    renderPage(<RosterBrowser members={members} invitable={[]} contacts={[contact]} />);
+
+    expect(screen.getByText('jo@newsroom.example')).toBeInTheDocument();
+    expect(screen.getByText('Invited', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notify jo@newsroom.example' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Invited 1' })).toBeInTheDocument();
+    // no account, so no heart or report on this card
+    const card = screen.getByRole('heading', { name: 'Invited freelancer' }).closest('article') as HTMLElement;
+    expect(within(card).queryByRole('button', { name: /favorites/i })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /report/i })).not.toBeInTheDocument();
+  });
+
+  it('adds someone by email, even before they have an account', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        contact: {
+          id: 'contact-1',
+          email: 'jo@newsroom.example',
+          invitedAt: '2026-11-20T10:00:00.000Z',
+          notified: false,
+        },
+      }),
+    });
+    renderPage(<RosterBrowser members={members} invitable={[]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /add freelancers/i }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Add by email'), { target: { value: 'Jo@Newsroom.example' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Add 1 to roster' }));
+
+    expect(await screen.findByText('Saved jo@newsroom.example to your roster')).toBeInTheDocument();
+    expect(screen.getByText('jo@newsroom.example')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/roster/contacts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'jo@newsroom.example', notify: false }),
+    });
+  });
+
+  it('removes an email invitation from the roster', async () => {
+    const contact = member({
+      id: 'contact-1',
+      name: 'Invited freelancer',
+      specialty: '',
+      beats: [],
+      email: 'jo@newsroom.example',
+      pendingEmail: true,
+      city: '',
+      status: 'off',
+      invitedAt: '2026-11-20T10:00:00.000Z',
+      notified: false,
+    });
+    renderPage(<RosterBrowser members={members} invitable={[]} contacts={[contact]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove jo@newsroom.example from your roster' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, remove' }));
+
+    await waitFor(() => expect(screen.queryByText('jo@newsroom.example')).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith('/api/roster/contacts/contact-1', { method: 'DELETE' });
+  });
+
   it('keeps the add dialog open when the roster API refuses', async () => {
     fetchMock.mockResolvedValue({ ok: false, json: async () => ({ error: 'Only editors have a roster.' }) });
     renderPage(<RosterBrowser members={members} invitable={[outsider]} />);
@@ -289,6 +364,8 @@ describe('RosterBrowser', () => {
 
     const second = renderPage(<RosterBrowser members={[]} invitable={[]} />);
     expect(screen.getByText(/no freelancers have finished setting up/i)).toBeInTheDocument();
+    // email is still a way to add someone
+    expect(screen.getByRole('button', { name: /add freelancers/i })).toBeEnabled();
     second.unmount();
 
     renderPage(<RosterBrowser members={[]} invitable={[]} loadFailed />);
