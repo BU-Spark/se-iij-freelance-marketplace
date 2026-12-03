@@ -14,6 +14,7 @@ jest.mock('../../../lib/assignments', () => ({
   listOpenAssignments: jest.fn(async () => []),
   loadAssignmentViewer: jest.fn(async () => ({ userId: 'user-1', roles: ['freelancer'], organizationId: null })),
 }));
+jest.mock('../../../lib/applications', () => ({ getApplication: jest.fn(async () => null) }));
 jest.mock('../assignments/loadAssignmentView', () => ({ loadAssignmentView: jest.fn(async () => null) }));
 jest.mock('../../components/AssignmentDrawer/AssignmentDrawer', () => ({
   __esModule: true,

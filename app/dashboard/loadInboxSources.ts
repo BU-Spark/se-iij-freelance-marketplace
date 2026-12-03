@@ -11,7 +11,7 @@ async function loadNewAssignments(clerkId: string): Promise<InboxSources['newAss
   const viewer = await loadAssignmentViewer(clerkId);
   const since = Date.now() - NEW_FOR_MS;
 
-  return (await listOpenAssignments(viewer))
+  return (await listOpenAssignments())
     .filter((post) => post.createdAt.getTime() >= since && post.createdByUserId !== viewer?.userId)
     .map((post) => ({
       id: post.id,

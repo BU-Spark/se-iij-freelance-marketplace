@@ -18,6 +18,10 @@ type ApplicationDialogProps = {
   draft: ApplicationDraft;
   /** true when changing an application that was already sent */
   editing: boolean;
+  /** true while the application is on its way, so it cannot be sent twice */
+  sending?: boolean;
+  /** why the last send failed */
+  error?: string;
   onChange: (draft: ApplicationDraft) => void;
   onSend: () => void;
   onClose: () => void;
@@ -31,6 +35,8 @@ export default function ApplicationDialog({
   assignment,
   draft,
   editing,
+  sending = false,
+  error,
   onChange,
   onSend,
   onClose,
@@ -75,12 +81,16 @@ export default function ApplicationDialog({
       onClose={onClose}
       footer={
         <div className={styles.dialogFoot}>
-          <p className={styles.previewNote}>Preview only: nothing is sent to editors yet.</p>
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
           <button type="button" className={styles.secondary} onClick={onClose}>
             Close
           </button>
-          <button type="submit" form={formId} className={styles.primary}>
-            {editing ? 'Save changes' : 'Send application'}
+          <button type="submit" form={formId} className={styles.primary} disabled={sending}>
+            {sending ? 'Sending…' : editing ? 'Save changes' : 'Send application'}
           </button>
         </div>
       }
