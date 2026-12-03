@@ -4,10 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import SegmentedControl, { type SegmentOption } from './SegmentedControl';
 import RosterCard from '../../components/RosterCard/RosterCard';
-import { useDeskQuery } from './deskQuery';
 import type { RosterMember, RosterView } from '../../types/dashboard.types';
-import { countOnRoster, memberMatches, memberRelevanceFields } from '../../utils/dashboard.utils';
-import { rankBy } from '../../utils/relevance.utils';
+import { countOnRoster } from '../../utils/dashboard.utils';
 import styles from '../dashboard.module.css';
 
 const VIEWS: SegmentOption<RosterView>[] = [
@@ -25,12 +23,6 @@ type AvailabilityColumnProps = {
 /** Left column of the dashboard: roster cards with a day / week / month toggle */
 export default function AvailabilityColumn({ roster, loadFailed = false }: AvailabilityColumnProps) {
   const [view, setView] = useState<RosterView>('day');
-  const { query } = useDeskQuery();
-  const shown = rankBy(
-    roster.filter((m) => memberMatches(m, query)),
-    query,
-    memberRelevanceFields
-  );
 
   return (
     <section aria-labelledby="availability-heading">
@@ -40,7 +32,7 @@ export default function AvailabilityColumn({ roster, loadFailed = false }: Avail
             Availability
           </h2>
           <p className={styles.sectionSub}>
-            {query.trim() ? `${shown.length} matching` : `${countOnRoster(roster)} of ${roster.length} on roster`}
+            {countOnRoster(roster)} of {roster.length} on roster
           </p>
         </div>
         <SegmentedControl label="Availability range" options={VIEWS} value={view} onChange={setView} />
@@ -59,13 +51,8 @@ export default function AvailabilityColumn({ roster, loadFailed = false }: Avail
               Freelancers you save appear here right away. <Link href="/dashboard/roster">Build your roster</Link>
             </span>
           </li>
-        ) : shown.length === 0 ? (
-          <li className={styles.emptyRoster}>
-            <strong>No one matches “{query.trim()}”</strong>
-            <span>Try a name, beat or city.</span>
-          </li>
         ) : (
-          shown.map((m) => (
+          roster.map((m) => (
             <li key={m.id}>
               <RosterCard member={m} view={view} />
             </li>

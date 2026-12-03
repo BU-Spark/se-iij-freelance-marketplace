@@ -11,10 +11,8 @@ import {
   initials,
   slotLabel,
   candidatesFor,
-  assignmentMatches,
   assignmentRelevanceFields,
   matchesQuery,
-  memberMatches,
   memberRelevanceFields,
   timeAgo,
   toDeskAssignment,
@@ -157,7 +155,7 @@ describe('dashboard utils', () => {
   });
 });
 
-describe('desk search matching', () => {
+describe('query matching', () => {
   it('matches every word regardless of order and case', () => {
     expect(matchesQuery('  marcus LONDON ', 'Marcus Thorne', 'London')).toBe(true);
     expect(matchesQuery('london marcus', 'Marcus Thorne', 'London')).toBe(true);
@@ -166,27 +164,10 @@ describe('desk search matching', () => {
 
   it('lets an empty query through', () => {
     expect(matchesQuery('   ', 'anything')).toBe(true);
-    expect(memberMatches(ROSTER[0], '')).toBe(true);
-    expect(assignmentMatches(SAMPLE_ASSIGNMENTS[0], '')).toBe(true);
-  });
-
-  it('finds a roster member by beat and city', () => {
-    expect(memberMatches(ROSTER[0], 'reporting')).toBe(true);
-    expect(memberMatches(ROSTER[0], 'london')).toBe(true);
-    expect(memberMatches(ROSTER[0], 'tokyo')).toBe(false);
-  });
-
-  it('finds an assignment by its contact and organization', () => {
-    const assignment = { ...SAMPLE_ASSIGNMENTS[0], organizationId: 'meridian' };
-
-    expect(assignmentMatches(assignment, 'sarah jenkins')).toBe(true);
-    expect(assignmentMatches(assignment, 'meridian post')).toBe(true);
-    expect(assignmentMatches(assignment, 'election district')).toBe(true);
-    expect(assignmentMatches(assignment, 'port authority')).toBe(false);
   });
 });
 
-describe('desk search ranking', () => {
+describe('relevance fields', () => {
   it('puts a title match ahead of the same word found in the contact', () => {
     const inTitle = { ...SAMPLE_ASSIGNMENTS[0], title: 'Harbor Commission vote' };
     const inContact = { ...SAMPLE_ASSIGNMENTS[0], title: 'Daily briefing', contact: { name: 'Harbor' } };
