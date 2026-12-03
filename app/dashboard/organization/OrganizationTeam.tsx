@@ -32,7 +32,6 @@ export default function OrganizationTeam({ members }: OrganizationTeamProps) {
           placeholder="Search people, desks, cities…"
           value={query}
           onChange={setQuery}
-          compact
         />
         <p className={styles.teamCount} aria-live="polite">
           {searching

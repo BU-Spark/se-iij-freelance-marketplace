@@ -207,7 +207,6 @@ export default function AccountList({
           aria-label="Search accounts"
           placeholder="Search by name or email"
           shortcut=""
-          compact
           value={draft}
           onChange={search}
         />
