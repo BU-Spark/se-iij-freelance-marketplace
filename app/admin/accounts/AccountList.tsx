@@ -42,6 +42,18 @@ const saveStatus = async (account: AdminAccount, status: AccountStatus, reason: 
   return body?.account ?? null;
 };
 
+/** Ask the admin API for a read-only view of one account; it sets the cookie and says where to go */
+const startViewing = async (account: AdminAccount) => {
+  const response = await fetch(`/api/admin/accounts/${account.id}/view-as`, { method: 'POST' });
+  const body = (await response.json().catch(() => null)) as { redirectTo?: string; error?: string } | null;
+
+  if (!response.ok || !body?.redirectTo) {
+    throw new Error(body?.error ?? 'Unable to open this account.');
+  }
+
+  return body.redirectTo;
+};
+
 /** Find people, suspend them with a reason, and reactivate them at any time */
 export default function AccountList({
   accounts,
@@ -87,6 +99,21 @@ export default function AccountList({
     setDraft(value);
     clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => go({ query: value.trim() }), TYPING_DELAY_MS);
+  };
+
+  /** Open the read-only view of one account; a full navigation so the new cookie is used */
+  const viewAccount = async (account: AdminAccount) => {
+    setBusy(account.id);
+
+    try {
+      const redirectTo = await startViewing(account);
+      window.location.assign(redirectTo);
+    } catch (error) {
+      console.error('Could not open this account.', error);
+      showToast(error instanceof Error ? error.message : 'Unable to open this account.', 'error');
+    } finally {
+      setBusy(null);
+    }
   };
 
   const setStatus = async (account: AdminAccount, status: AccountStatus) => {
@@ -234,6 +261,15 @@ export default function AccountList({
                 <div className={clsx(styles.rowFooter, styles.spaced)}>
                   <p className={styles.meta}>Joined {joined(account.joinedAt)}</p>
                   <div className={styles.actions} role="group" aria-label={`Actions for ${account.name}`}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      disabled={busy === account.id}
+                      aria-label={`View the app as ${account.name}, read only`}
+                      onClick={() => void viewAccount(account)}
+                    >
+                      View as {ROLE_LABELS[account.role].toLowerCase()}
+                    </button>
                     {account.status === 'active' ? (
                       <button
                         type="button"

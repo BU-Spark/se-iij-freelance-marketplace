@@ -117,6 +117,7 @@ Properly managing environment variables is crucial for security and for configur
 - **Key File: `.env.local`**: Use this for your local development. It **must** be added to `.gitignore` to protect sensitive information like API keys.
 - **Client-Side Variables**: To expose a variable to the browser, prefix it with `NEXT_PUBLIC_` (e.g., `NEXT_PUBLIC_ANALYTICS_ID`). These are accessible via `process.env.NEXT_PUBLIC_YOUR_VARIABLE`. **Never store secrets in `NEXT_PUBLIC_` variables.**
 - **Server-Side Variables**: Variables without the `NEXT_PUBLIC_` prefix (e.g., `DATABASE_URL`) are only available server-side via `process.env.YOUR_VARIABLE`.
+- **Viewing as a user**: `VIEW_AS_SECRET` (optional) signs the admin's read-only "view as" cookie. When it is unset, `CLERK_SECRET_KEY` is used instead.
 - **Best Practice: `.env.example`**: Create an `.env.example` file in your project root. This file should list all environment variables your application needs, with placeholder values. It **should be committed to version control** as a template for other developers.
 
 For more comprehensive details, refer to the [official Next.js documentation on environment variables](https://nextjs.org/docs/pages/building-your-application/configuring/environment-variables).
@@ -348,6 +349,28 @@ the editor whether they are interested — it never changes the roster. A silent
 Saving is one row in `roster_invites`; removing someone deletes it. Inviting people who are not on
 StoryMatch yet is planned for later. Run `npm run db:migrate` to add the `roster_invites.notified`
 column.
+
+## Viewing the app as a user
+
+The team can look at the marketplace exactly as one person sees it without signing in as them.
+**Admin → Accounts** has a "View as freelancer" / "View as editor" button on each row; it opens
+that person's workspace with a banner across the top and an **Exit view** button.
+
+The switch is a signed, http-only cookie (`sm_view_as`) that lasts 30 minutes. It is bound to the
+admin who started it, so copying it into another browser does nothing, and middleware clears it if
+that person is no longer an admin. [`lib/viewAs.ts`](./lib/viewAs.ts) resolves the acting user for
+every page and loader, while [`lib/viewAsCookie.ts`](./lib/viewAsCookie.ts) verifies the cookie in
+middleware without touching the database.
+
+Viewing is **read-only**: middleware rejects every `POST`, `PATCH`, `PUT` and `DELETE` under `/api`
+(except the team's own `/api/admin` routes), hides the create actions in the header, and keeps the
+pitch composer and the person's own sign-in settings off limits. Each viewing writes a
+`view_as_sessions` row — who looked, at whom, which workspace, and when they left — and the exit
+button closes it.
+
+Signing uses `VIEW_AS_SECRET` when set and falls back to `CLERK_SECRET_KEY`. If neither is present,
+the button says viewing is not configured rather than issuing an unsigned cookie. Run
+`npm run db:migrate` to add the `view_as_sessions` table.
 
 ## Free right now timer
 

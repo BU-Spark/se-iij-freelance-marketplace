@@ -54,3 +54,66 @@
   font-weight: 600;
   text-decoration: none;
 }
+
+/* Sits above the header while an admin is looking at the app as someone else */
+.viewAs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 20px;
+  background: #fdf3d8;
+  border-bottom: 1px solid #ecd7a1;
+  color: #6b4e0a;
+  font-size: 14px;
+  text-align: center;
+}
+
+.viewAs p {
+  margin: 0;
+}
+
+.viewAs strong {
+  font-weight: 600;
+}
+
+.viewAsLabel {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #6b4e0a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.viewAsExit {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #b98d24;
+  border-radius: 8px;
+  background: #fff;
+  color: #6b4e0a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.viewAsExit:hover {
+  background: #fff8e6;
+}
+
+.viewAsExit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.viewAsError {
+  color: #a12b2b;
+  font-weight: 600;
+}

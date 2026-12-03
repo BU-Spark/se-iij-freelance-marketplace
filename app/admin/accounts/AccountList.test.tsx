@@ -46,6 +46,18 @@ const renderList = (overrides: Partial<AccountFilters> = {}, list: AdminAccount[
 const originalFetch = global.fetch;
 const fetchMock = jest.fn();
 
+// jsdom's location is read-only; viewing as someone ends with a full navigation
+const assignMock = jest.fn();
+const originalLocation = window.location;
+
+beforeAll(() => {
+  Object.defineProperty(window, 'location', { configurable: true, value: { assign: assignMock } });
+});
+
+afterAll(() => {
+  Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+});
+
 /** Answer the admin API the way the real route does, echoing the requested status back */
 const answerWithStatus = () =>
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -151,6 +163,20 @@ describe('AccountList', () => {
     expect(await screen.findByText('You cannot suspend your own account.')).toBeInTheDocument();
     expect(screen.getByText('Amara Okafor')).toBeInTheDocument();
     expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('opens a read-only view of an account', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ redirectTo: '/dashboard/freelancer' }),
+    } as unknown as Response);
+    renderList();
+
+    const actions = screen.getByRole('group', { name: 'Actions for Amara Okafor' });
+    await userEvent.click(within(actions).getByRole('button', { name: /View the app as Amara Okafor/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/accounts/a1/view-as', { method: 'POST' }));
+    await waitFor(() => expect(assignMock).toHaveBeenCalledWith('/dashboard/freelancer'));
   });
 
   it('says how many of the matching accounts are on screen', () => {
