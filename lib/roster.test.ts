@@ -2,20 +2,26 @@
  * @jest-environment node
  */
 import { db } from './db';
+import { sendRosterInvitation } from './invitations';
 import {
+  addRosterContact,
   inviteFreelancers,
+  linkRosterContacts,
   listInvitesForFreelancer,
   listRoster,
   listSavedIds,
   loadEditorRoster,
   removeFromRoster,
+  removeRosterContact,
   respondToInvite,
 } from './roster';
 import type { RosterRow } from '../app/utils/roster.utils';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
+jest.mock('./invitations', () => ({ sendRosterInvitation: jest.fn() }));
 
 const queryMock = db.query as jest.Mock;
+const sendMock = sendRosterInvitation as jest.Mock;
 
 const row: RosterRow = {
   id: 'user-1',
@@ -127,6 +133,32 @@ describe('loadEditorRoster', () => {
 
     await expect(loadEditorRoster('clerk-missing')).resolves.toEqual({ members: [], invitable: [], contacts: [] });
     expect(queryMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws email invitations as cards, with where each one stands', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 'contact-1', email: 'jo@newsroom.example', invited_at: '2026-11-20T10:00:00.000Z', notified: false },
+          { id: 'contact-2', email: 'sam@newsroom.example', invited_at: '2026-11-21T10:00:00.000Z', notified: true },
+        ],
+      });
+
+    const { contacts } = await loadEditorRoster('clerk-1');
+
+    expect(contacts[0]).toMatchObject({
+      id: 'contact-1',
+      name: 'Invited freelancer',
+      email: 'jo@newsroom.example',
+      pendingEmail: true,
+      invitedAt: '2026-11-20T10:00:00.000Z',
+      notified: false,
+      inviteStatus: 'accepted',
+    });
+    expect(contacts[1]).toMatchObject({ notified: true, inviteStatus: 'pending' });
+    expect(queryMock.mock.calls[2][0]).toContain('FROM roster_contacts');
   });
 });
 
@@ -309,5 +341,144 @@ describe('respondToInvite', () => {
     queryMock.mockResolvedValue({ rows: [] });
 
     await expect(respondToInvite('clerk-missing', 'editor-1', 'accepted')).resolves.toBeNull();
+  });
+});
+
+describe('addRosterContact', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('saves an email that already belongs to a freelancer as a roster member', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'user-2', is_freelancer: true }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { freelancer_user_id: 'user-2', invited_at: '2026-11-11T09:00:00.000Z', status: 'accepted', notified: false },
+        ],
+      });
+
+    await expect(addRosterContact('clerk-1', '  Jo@Newsroom.example ', false)).resolves.toEqual({
+      kind: 'member',
+      saved: { freelancerId: 'user-2', invitedAt: '2026-11-11T09:00:00.000Z', status: 'accepted', notified: false },
+    });
+
+    const [lookupSql, lookupParams] = queryMock.mock.calls[1] as [string, unknown[]];
+    expect(lookupSql).toContain('lower(email)');
+    expect(lookupParams).toEqual(['jo@newsroom.example']);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('records an email that has no account and sends the invitation when asked', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 'contact-1', email: 'jo@newsroom.example', invited_at: '2026-11-20T10:00:00.000Z', notified: false },
+        ],
+      })
+      .mockResolvedValueOnce({ rowCount: 1 });
+    sendMock.mockResolvedValue(true);
+
+    await expect(addRosterContact('clerk-1', 'jo@newsroom.example', true)).resolves.toEqual({
+      kind: 'contact',
+      contact: { id: 'contact-1', email: 'jo@newsroom.example', invitedAt: '2026-11-20T10:00:00.000Z', notified: true },
+    });
+
+    expect(sendMock).toHaveBeenCalledWith('jo@newsroom.example');
+    expect(queryMock.mock.calls[3][0]).toContain('UPDATE roster_contacts');
+  });
+
+  it('keeps the contact saved when the invitation cannot be sent', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 'contact-1', email: 'jo@newsroom.example', invited_at: '2026-11-20T10:00:00.000Z', notified: false },
+        ],
+      });
+    sendMock.mockResolvedValue(false);
+
+    await expect(addRosterContact('clerk-1', 'jo@newsroom.example', true)).resolves.toEqual({
+      kind: 'contact',
+      contact: {
+        id: 'contact-1',
+        email: 'jo@newsroom.example',
+        invitedAt: '2026-11-20T10:00:00.000Z',
+        notified: false,
+      },
+    });
+
+    expect(queryMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not email when the notify flag is off', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 'contact-1', email: 'jo@newsroom.example', invited_at: '2026-11-20T10:00:00.000Z', notified: false },
+        ],
+      });
+
+    await expect(addRosterContact('clerk-1', 'jo@newsroom.example')).resolves.toMatchObject({
+      kind: 'contact',
+      contact: { notified: false },
+    });
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses the editor’s own email', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1', is_freelancer: false }] });
+
+    await expect(addRosterContact('clerk-1', 'me@newsroom.example')).resolves.toEqual({ kind: 'self' });
+    expect(queryMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns null when the signed-in person has no row yet', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+
+    await expect(addRosterContact('clerk-missing', 'jo@newsroom.example')).resolves.toBeNull();
+    expect(queryMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('removeRosterContact', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('tells "removed" apart from "was not on the roster"', async () => {
+    queryMock.mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] }).mockResolvedValueOnce({ rowCount: 1 });
+    await expect(removeRosterContact('clerk-1', 'contact-1')).resolves.toBe(true);
+
+    queryMock.mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] }).mockResolvedValueOnce({ rowCount: 0 });
+    await expect(removeRosterContact('clerk-1', 'contact-1')).resolves.toBe(false);
+  });
+
+  it('returns null when the signed-in person has no row yet', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+
+    await expect(removeRosterContact('clerk-missing', 'contact-1')).resolves.toBeNull();
+  });
+});
+
+describe('linkRosterContacts', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('moves matching contacts onto the roster and deletes them', async () => {
+    const query = jest.fn().mockResolvedValue({ rowCount: 0, rows: [] });
+    const client = { query } as unknown as Parameters<typeof linkRosterContacts>[0];
+
+    await linkRosterContacts(client, 'user-1', 'Jo@Newsroom.example');
+
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO roster_invites'), [
+      'user-1',
+      'Jo@Newsroom.example',
+    ]);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM roster_contacts'), ['Jo@Newsroom.example']);
+    expect(query.mock.calls[0][0]).toContain("CASE WHEN c.notified THEN 'pending' ELSE 'accepted' END");
   });
 });
