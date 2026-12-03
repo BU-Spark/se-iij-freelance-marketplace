@@ -349,9 +349,15 @@ the editor whether they are interested — it never changes the roster. A silent
 `accepted` with `notified = false`, so it stays private; a notified one starts as `pending` with
 `notified = true`.
 
-Saving is one row in `roster_invites`; removing someone deletes it. Inviting people who are not on
-StoryMatch yet is planned for later. Run `npm run db:migrate` to add the `roster_invites.notified`
-column.
+An editor can also add someone who has not signed up yet by entering their email. The address sits
+in `roster_contacts` and is drawn on the roster as an invitation card. When that address finishes
+onboarding as a freelancer, the matching rows move to `roster_invites` and the person appears as a
+normal account. With the notify flag on, Clerk sends a sign-up invitation email; if the send fails,
+the address is still saved so the editor can try again.
+
+Saving an account is one row in `roster_invites`; saving an email is one row in
+`roster_contacts`. Removing either deletes that row. Run `npm run db:migrate` to add the
+`roster_invites.notified` column and the `roster_contacts` table.
 
 ## Viewing the app as a user
 

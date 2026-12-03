@@ -26,4 +26,8 @@ describe('canNotify', () => {
     expect(canNotify(member({ inviteStatus: 'pending', notified: true }))).toBe(false);
     expect(canNotify(member({ inviteStatus: 'accepted', notified: true }))).toBe(false);
   });
+
+  it('allows notifying an email invitation that has not been sent yet', () => {
+    expect(canNotify(member({ pendingEmail: true, email: 'jo@newsroom.example' }))).toBe(true);
+  });
 });
