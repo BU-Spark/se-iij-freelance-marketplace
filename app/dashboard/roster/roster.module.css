@@ -442,7 +442,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* Align with the picker above, which carries its own 28px inset */
   margin-top: 16px;
+  padding: 0 28px;
 }
 
 .emailField {
@@ -489,7 +491,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin-top: 16px;
+  margin: 16px 28px 24px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -514,4 +516,13 @@
 .notifyRow small {
   color: var(--muted);
   font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .emailRow {
+    padding: 0 16px;
+  }
+  .notifyRow {
+    margin: 16px 16px 24px;
+  }
 }
