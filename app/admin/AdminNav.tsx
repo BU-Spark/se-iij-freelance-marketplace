@@ -12,6 +12,11 @@ export const ADMIN_TABS = [
   { label: 'Overview', href: '/admin', description: 'What needs attention across the marketplace right now.' },
   { label: 'Inbox', href: '/admin/inbox', description: 'Appeals and flags waiting on the team, newest first.' },
   { label: 'Beats', href: '/admin/beats', description: 'Choose the beats freelancers can pick during onboarding.' },
+  {
+    label: 'Homepage',
+    href: '/admin/homepage',
+    description: 'Change the welcome copy on the public homepage.',
+  },
   { label: 'Accounts', href: '/admin/accounts', description: 'Find people and suspend or reactivate them.' },
 ];
 

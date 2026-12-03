@@ -215,6 +215,22 @@ cannot leave the order in an odd state.
 [`app/onboarding/constants.ts`](./app/onboarding/constants.ts). The seed is skipped when the table
 already has rows, so a beat the team removes is not brought back by the next migration.
 
+## Homepage copy
+
+The eyebrow line, the two headline lines and the blurb on the public homepage are data, not
+constants: the Story Match team edits them from the **Homepage** tab in the admin area, and the
+homepage reads the saved copy on every visit, so a change shows on the next reload.
+
+The copy lives in the single-row `homepage_copy` table, written by
+[`PUT /api/admin/homepage`](./app/api/admin/homepage/route.ts), which answers 401 and 403 for anyone
+outside the team, just like the other admin APIs. The headline, highlighted line and blurb cannot be
+saved blank; the eyebrow may be blank, which hides that line. The copy has no character limit.
+
+`npm run db:migrate` creates the table and seeds it once with the copy the page shipped with. The seed
+is skipped when the row already exists, so a later migration never overwrites the team's edits. If the
+row cannot be read, the homepage falls back to the built-in copy in
+[`lib/homepageCopy.ts`](./lib/homepageCopy.ts) rather than failing.
+
 ## Filter builder
 
 **Find talent**, the **roster** and the freelancer **task feed** let people compose their own filters
