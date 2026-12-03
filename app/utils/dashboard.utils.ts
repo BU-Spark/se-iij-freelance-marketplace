@@ -127,6 +127,7 @@ export function memberRelevanceFields(member: RosterMember): RelevanceField[] {
 
   return [
     { text: member.name, weight: RELEVANCE_WEIGHTS.name },
+    { text: member.email ?? '', weight: RELEVANCE_WEIGHTS.name },
     { text: member.specialty, weight: RELEVANCE_WEIGHTS.beat },
     { values: otherBeats, weight: RELEVANCE_WEIGHTS.tag },
     { text: member.city, weight: RELEVANCE_WEIGHTS.location },
