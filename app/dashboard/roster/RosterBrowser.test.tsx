@@ -114,7 +114,7 @@ describe('RosterBrowser', () => {
 
   it('filters by availability with chips that count what the other filters leave', () => {
     renderPage(<RosterBrowser members={members} invitable={[]} />);
-    const chips = within(screen.getByRole('group', { name: 'Availability' }));
+    const chips = within(screen.getByRole('group', { name: 'Roster status' }));
 
     expect(chips.getByRole('button', { name: /^busy 1$/i })).toBeInTheDocument();
     fireEvent.click(chips.getByRole('button', { name: /^busy/i }));
@@ -251,10 +251,12 @@ describe('RosterBrowser', () => {
 
     // the chips still talk to each other: availability narrows the roster, favorites counts what it leaves
     fireEvent.click(
-      within(screen.getByRole('group', { name: 'Availability' })).getByRole('button', { name: /^busy/i })
+      within(screen.getByRole('group', { name: 'Roster status' })).getByRole('button', { name: /^busy/i })
     );
     expect(hearts.getByRole('button', { name: /^favorites only 1$/i })).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole('group', { name: 'Availability' })).getByRole('button', { name: /^off/i }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Roster status' })).getByRole('button', { name: /^off/i })
+    );
     expect(hearts.getByRole('button', { name: /^favorites only 0$/i })).toBeInTheDocument();
     expect(screen.getByText(/no matches/i)).toBeInTheDocument();
 

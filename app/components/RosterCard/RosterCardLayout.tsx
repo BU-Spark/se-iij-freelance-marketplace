@@ -3,8 +3,10 @@ import Avatar from '../Avatar/Avatar';
 import styles from './RosterCard.module.css';
 
 type RosterCardLayoutProps = {
-  /** who the card is about; also picks the initials tile */
+  /** who the card is about */
   name: string;
+  /** what the initials tile reads; the name when not given */
+  avatarName?: string;
   /** the line under the name */
   meta: string;
   /** the pill in the top corner: `tone` picks the colour, `label` is the wording */
@@ -17,11 +19,19 @@ type RosterCardLayoutProps = {
 };
 
 /** The look shared by every directory card (people and newsrooms); each view decides what goes in it. */
-export default function RosterCardLayout({ name, meta, status, children, footer, className }: RosterCardLayoutProps) {
+export default function RosterCardLayout({
+  name,
+  avatarName,
+  meta,
+  status,
+  children,
+  footer,
+  className,
+}: RosterCardLayoutProps) {
   return (
     <article className={[styles.card, className].filter(Boolean).join(' ')}>
       <div className={styles.top}>
-        <Avatar name={name} />
+        <Avatar name={avatarName ?? name} />
         <div className={styles.who}>
           <h3 className={styles.name}>{name}</h3>
           <p className={styles.meta}>{meta}</p>

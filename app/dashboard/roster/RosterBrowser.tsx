@@ -423,7 +423,7 @@ export default function RosterBrowser({
 
             <div className={styles.toolbar}>
               <div className={styles.chipRow}>
-                <div className={styles.chips} role="group" aria-label="Availability">
+                <div className={styles.chips} role="group" aria-label="Roster status">
                   {STATUS_FILTERS.filter((option) => option.value !== 'invited' || hasContacts).map((option) => (
                     <button
                       key={option.label}
@@ -432,8 +432,11 @@ export default function RosterBrowser({
                       className={`${styles.chip} ${status === option.value ? styles.chipOn : ''}`}
                       onClick={() => setStatus(option.value)}
                     >
-                      {option.value && option.value !== 'invited' && (
-                        <span className={`${styles.dot} ${styles[option.value]}`} aria-hidden="true" />
+                      {option.value && (
+                        <span
+                          className={`${styles.dot} ${styles[option.value === 'invited' ? 'pending' : option.value]}`}
+                          aria-hidden="true"
+                        />
                       )}
                       {option.label}
                       <span className={styles.chipCount}>{statusCount(option.value)}</span>
