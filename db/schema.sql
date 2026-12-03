@@ -312,6 +312,22 @@ BEGIN
   END IF;
 END $$;
 
+-- People an editor saved by email before they had an account. Finishing freelancer onboarding
+-- with that address moves the row onto roster_invites, so the roster survives the wait.
+CREATE TABLE IF NOT EXISTS roster_contacts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  editor_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  -- Whether the editor asked us to email them; a saved address can stay silent
+  notified BOOLEAN NOT NULL DEFAULT FALSE,
+  invited_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS roster_contacts_editor_email_idx
+  ON roster_contacts (editor_user_id, lower(email));
+
+CREATE INDEX IF NOT EXISTS roster_contacts_email_idx ON roster_contacts (lower(email));
+
 -- A freelancer's story idea, sent to one editor. The composer asks for the editor's email, so a
 -- pitch points at a person rather than an organization. The editor's feedback is stored on the
 -- pitch itself, because the freelancer reads the same row from their own workspace.

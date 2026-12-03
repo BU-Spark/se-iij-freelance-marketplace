@@ -48,6 +48,10 @@ export type RosterMember = {
   inviteStatus?: RosterInviteStatus;
   /** true when the editor chose to tell the freelancer they were saved */
   notified?: boolean;
+  /** email address for someone invited before they had an account; absent on real accounts */
+  email?: string;
+  /** true when this card is an email-only invitation rather than an account */
+  pendingEmail?: boolean;
   status: AvailabilityStatus;
   openHours: HourWindow[];
   note: string;

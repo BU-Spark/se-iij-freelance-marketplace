@@ -188,3 +188,32 @@ export function toRosterMember(row: RosterRow, now: Date = new Date()): RosterMe
     monthDayDates: monthDayDates(availability, now),
   };
 }
+
+/** A row from `roster_contacts`: an editor's save of someone who has not signed up yet */
+export type RosterContactRow = {
+  id: string;
+  email: string;
+  invited_at: string | Date;
+  notified: boolean;
+};
+
+/** An email-only save, drawn like a roster card until that person joins */
+export function toContactMember(row: RosterContactRow): RosterMember {
+  return {
+    id: row.id,
+    name: 'Invited freelancer',
+    specialty: '',
+    beats: [],
+    email: row.email,
+    pendingEmail: true,
+    city: '',
+    status: 'off',
+    openHours: [],
+    note: 'Waiting for them to join StoryMatch',
+    weekDays: WEEK.map(() => false),
+    monthDays: Array(30).fill(false),
+    invitedAt: row.invited_at instanceof Date ? row.invited_at.toISOString() : new Date(row.invited_at).toISOString(),
+    notified: row.notified,
+    inviteStatus: row.notified ? 'pending' : 'accepted',
+  };
+}
