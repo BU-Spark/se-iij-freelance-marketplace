@@ -356,8 +356,9 @@ column.
 ## Viewing the app as a user
 
 The team can look at the marketplace exactly as one person sees it without signing in as them.
-**Admin → Accounts** has a "View as freelancer" / "View as editor" button on each row; it opens
-that person's workspace with a banner across the top and an **Exit view** button.
+**Admin → Accounts** has a "View as freelancer" / "View as editor" button on each row; someone who
+works both sides gets both buttons. Either opens that person's workspace with a banner across the
+top and an **Exit view** button.
 
 The switch is a signed, http-only cookie (`sm_view_as`) that lasts 30 minutes. It is bound to the
 admin who started it, so copying it into another browser does nothing, and middleware clears it if

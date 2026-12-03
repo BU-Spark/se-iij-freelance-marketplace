@@ -1,6 +1,7 @@
 import { clerkClient } from '@clerk/nextjs/server';
 import { db } from './db';
 import type { AccountStatus, AdminAccount } from '../app/types/admin.types';
+import type { ProfileRole } from '../app/types/profile.types';
 
 /**
  * One `users` row as the Accounts tab needs it. `clerk_id` is the handle Clerk knows the person by,
@@ -33,6 +34,8 @@ const ACCOUNT_COLUMNS = `
 const isoString = (value: string | Date) =>
   value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
+const isProfileRole = (value: string): value is ProfileRole => value === 'editor' || value === 'freelancer';
+
 /** A database row as the Accounts tab shows it: suspended means "can no longer sign in" */
 export function toAdminAccount(row: AccountRow): AdminAccount {
   const name = `${row.first_name} ${row.last_name}`.trim();
@@ -41,8 +44,8 @@ export function toAdminAccount(row: AccountRow): AdminAccount {
     id: row.id,
     name: name || row.email,
     email: row.email,
-    // Admins are not marketplace users, so a row always holds editor, freelancer, or neither
-    role: row.roles.includes('editor') ? 'editor' : 'freelancer',
+    // The check constraint already keeps this to known roles; filtering drops anything else
+    roles: row.roles.filter(isProfileRole),
     status: row.suspended_at ? 'suspended' : 'active',
     ...(row.suspended_at && row.suspension_reason ? { suspensionReason: row.suspension_reason } : {}),
     joinedAt: isoString(row.created_at),
@@ -57,7 +60,7 @@ export type AdminAccountQuery = {
   /** matched against the full name and the email, case-insensitively */
   query?: string;
   status?: AccountStatus;
-  role?: AdminAccount['role'];
+  role?: ProfileRole;
   limit?: number;
   offset?: number;
 };

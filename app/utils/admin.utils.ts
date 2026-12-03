@@ -1,4 +1,5 @@
-import type { AccountStatus, AdminAccount } from '../types/admin.types';
+import type { AccountStatus } from '../types/admin.types';
+import type { ProfileRole } from '../types/profile.types';
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -8,7 +9,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 export type AccountFilters = {
   query: string;
   status: AccountStatus;
-  role?: AdminAccount['role'];
+  role?: ProfileRole;
 };
 
 /** Reads the filters out of the query string; anything unrecognised falls back to the default view */

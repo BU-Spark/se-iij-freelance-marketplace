@@ -43,7 +43,7 @@ const suspended: AdminAccount = {
   id: 'user-1',
   name: 'Amara Okafor',
   email: 'amara@example.com',
-  role: 'freelancer',
+  roles: ['freelancer'],
   status: 'suspended',
   suspensionReason: 'Spam pitches',
   joinedAt: '2026-09-14T10:00:00.000Z',

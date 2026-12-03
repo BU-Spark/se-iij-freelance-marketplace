@@ -31,10 +31,14 @@ const account: AccountRow = {
   created_at: '2026-09-14T10:00:00.000Z',
 };
 
-const post = (id = 'user-1') =>
-  POST(new Request(`http://localhost/api/admin/accounts/${id}/view-as`, { method: 'POST' }), {
-    params: Promise.resolve({ id }),
-  });
+const post = (id = 'user-1', body?: unknown) =>
+  POST(
+    new Request(`http://localhost/api/admin/accounts/${id}/view-as`, {
+      method: 'POST',
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+    { params: Promise.resolve({ id }) }
+  );
 
 afterAll(() => consoleMock.mockRestore());
 
@@ -117,6 +121,33 @@ describe('POST /api/admin/accounts/[id]/view-as', () => {
     const response = await post();
 
     expect((await response.json()).redirectTo).toBe('/dashboard');
+  });
+
+  it('opens the workspace the admin picked when someone has both roles', async () => {
+    getAccountMock.mockResolvedValue({ ...account, roles: ['freelancer', 'editor'] });
+
+    const response = await post('user-1', { role: 'freelancer' });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      redirectTo: '/dashboard/freelancer',
+      viewingAs: { name: 'Amara Okafor', role: 'freelancer' },
+    });
+    expect(recordMock).toHaveBeenCalledWith(expect.objectContaining({ role: 'freelancer' }));
+  });
+
+  it('refuses a workspace the account does not have', async () => {
+    const response = await post('user-1', { role: 'editor' });
+
+    expect(response.status).toBe(400);
+    expect(recordMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a role that is not a workspace', async () => {
+    const response = await post('user-1', { role: 'admin' });
+
+    expect(response.status).toBe(400);
+    expect(recordMock).not.toHaveBeenCalled();
   });
 
   it('opens nothing when the audit row cannot be written', async () => {
