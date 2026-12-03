@@ -1,0 +1,30 @@
+/** A freelancer's saved application to one assignment */
+export type Application = {
+  note: string;
+  samples: string[];
+  /** their proposed rate; blank means they accept the listed pay */
+  rate: string;
+  /** when it was last sent (ISO 8601) */
+  sentAt: string;
+};
+
+export type ApplicationInput = Pick<Application, 'note' | 'samples' | 'rate'>;
+
+/** How a freelancer put themselves forward: a full application, or an answer on the task card */
+export type ApplicantKind = 'applied' | 'interested' | 'negotiating';
+
+/** One person who put themselves forward, as the assignment's author reads it */
+export type Applicant = ApplicationInput & {
+  freelancerId: string;
+  name: string;
+  kind: ApplicantKind;
+  /** the changes they proposed, for a negotiating answer */
+  proposal: string;
+  at: string;
+};
+
+/** An applicant on one of the editor's assignments, for the inbox */
+export type ApplicantUpdate = Pick<Applicant, 'freelancerId' | 'name' | 'kind' | 'at'> & {
+  assignmentId: string;
+  title: string;
+};

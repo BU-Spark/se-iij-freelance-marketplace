@@ -434,3 +434,22 @@ CREATE TABLE IF NOT EXISTS pitch_messages (
 
 -- The thread reads oldest first; both sides poll the same query
 CREATE INDEX IF NOT EXISTS pitch_messages_pitch_idx ON pitch_messages (pitch_id, created_at);
+
+-- A freelancer's application to an assignment. One per (assignment, freelancer): applying again
+-- rewrites it and restamps updated_at, and withdrawing deletes it. Only the editor who posted the
+-- assignment reads other people's rows.
+CREATE TABLE IF NOT EXISTS assignment_applications (
+  assignment_id UUID NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  freelancer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note TEXT NOT NULL,
+  -- Links to published work
+  samples TEXT[] NOT NULL DEFAULT '{}',
+  -- The rate the freelancer proposes; blank means they accept what is listed
+  rate TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (assignment_id, freelancer_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS assignment_applications_freelancer_idx
+  ON assignment_applications (freelancer_user_id);
