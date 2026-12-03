@@ -16,7 +16,10 @@ const fetchMock = jest.fn();
 describe('useInbox', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({ items: [PITCH] }) });
+    fetchMock.mockReset().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => ({ items: url.startsWith('/api/pitches') ? [PITCH] : [] }),
+    }));
     global.fetch = fetchMock;
   });
 
@@ -32,6 +35,21 @@ describe('useInbox', () => {
 
     await waitFor(() => expect(result.current.items).toHaveLength(1));
     expect(fetchMock).toHaveBeenCalledWith('/api/pitches', { cache: 'no-store' });
+  });
+
+  it('also lists applicants for an editor', async () => {
+    const applicant = { assignmentId: 'a-1', title: 'City hall', freelancerId: 'f-2', name: 'Sam', kind: 'applied' };
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => ({ items: url === '/api/applications' ? [{ ...applicant, at: '2026-12-01T10:00:00Z' }] : [] }),
+    }));
+    const { result } = renderHook(() => useInbox('editor', 'u-1'));
+
+    await waitFor(() => expect(result.current.unreadCount).toBe(1));
+    expect(result.current.items[0]).toMatchObject({
+      title: 'Sam applied to “City hall”',
+      href: '/dashboard?assignment=a-1',
+    });
   });
 
   it('remembers what was read for this account', async () => {

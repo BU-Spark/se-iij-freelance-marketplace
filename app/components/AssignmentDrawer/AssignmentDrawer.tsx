@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Assignment } from '../../types/assignments.types';
 import { lockScroll } from '../../utils/scrollLock.utils';
+import ApplicantList from '../ApplicantList/ApplicantList';
 import AssignmentDetail from '../../dashboard/assignments/[id]/AssignmentDetail';
 import styles from '../NewAssignmentDrawer/NewAssignmentDrawer.module.css';
 
@@ -103,6 +104,8 @@ export default function AssignmentDrawer({
             showOrganization={showOrganization}
             onDeleted={() => router.push(closeHref, { scroll: false })}
           />
+          {/* only the editor who posted it sees who put themselves forward */}
+          {canEdit && <ApplicantList key={`applicants-${assignment.id}`} assignmentId={assignment.id} />}
         </div>
         {footer}
       </div>

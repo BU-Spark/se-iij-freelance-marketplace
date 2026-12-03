@@ -183,6 +183,19 @@ Set the app service's `DATABASE_URL` to the PostgreSQL service reference
 name). The private hostname is available from Railway services, not from a local
 computer.
 
+## Applying to assignments
+
+A freelancer applies from an open assignment on their desk with a note, links to published work
+and, if the listed pay does not suit them, a proposed rate. Applications live in
+`assignment_applications`, one per freelancer per assignment: sending again rewrites it and
+withdrawing deletes it. Run `npm run db:migrate` to create the table.
+
+Only the editor who posted the assignment reads them. Applications, "I'm interested" and
+negotiate answers reach that editor's header inbox, which checks every 30 seconds, and are listed
+under Applicants when the assignment is opened. Declines are not shown, no email is sent, and
+nobody can apply to their own post. Someone who is both an editor and a freelancer can also read
+other newsrooms' open assignments, so they have something to apply to.
+
 ## Beats
 
 Freelancers pick the beats they cover during onboarding. That list is data, not a constant: the
