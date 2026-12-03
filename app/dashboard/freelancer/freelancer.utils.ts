@@ -8,6 +8,13 @@ export const FILTERS: { value: FeedFilter; label: string }[] = [
   { value: 'in-progress', label: 'In progress' },
 ];
 
+/** Relevance ranks against the search box; Deadline keeps the due-soonest task first */
+export type FeedSort = 'relevance' | 'deadline';
+export const SORTS: { value: FeedSort; label: string }[] = [
+  { value: 'relevance', label: 'Relevance' },
+  { value: 'deadline', label: 'Deadline' },
+];
+
 export function taskStatus(task: DeskAssignment, freelancerId: string): Exclude<FeedFilter, 'all'> {
   if (task.assignedToId === freelancerId && task.status === 'assigned') return 'in-progress';
   if (task.invitedIds?.includes(freelancerId) && task.status !== 'assigned') return 'invited';

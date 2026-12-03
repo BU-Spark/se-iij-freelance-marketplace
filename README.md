@@ -237,6 +237,9 @@ mention buried in a bio, and a word that starts a value outranks one found in th
   or deadline as the tie-break. The desk's roster column ranks people the same way.
 - **The roster page** keeps its own order control: choosing **Relevance** under *Sort by* ranks the
   roster against its search box, so an editor can hunt through a long shortlist the same way.
+- **The freelancer task feed** has the same *Sort by* choice: **Relevance** (the default) leads with
+  the closest match and falls back to deadline, while **Deadline** keeps the due-soonest task first
+  even while a search narrows the list.
 
 The weights live in `RELEVANCE_WEIGHTS` in
 [`app/utils/relevance.utils.ts`](./app/utils/relevance.utils.ts) and are interpolated into the SQL
