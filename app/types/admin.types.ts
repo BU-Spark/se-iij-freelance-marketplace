@@ -1,3 +1,5 @@
+import type { ProfileRole } from './profile.types';
+
 /** What a flag points at: a person's account or something they posted */
 export type FlagTarget = 'account' | 'assignment' | 'pitch';
 
@@ -34,7 +36,8 @@ export type AdminAccount = {
   id: string;
   name: string;
   email: string;
-  role: 'freelancer' | 'editor';
+  /** every workspace they can open; someone can work both sides of the desk */
+  roles: ProfileRole[];
   status: AccountStatus;
   /** why the team suspended them; only set while suspended */
   suspensionReason?: string;

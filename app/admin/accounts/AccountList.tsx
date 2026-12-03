@@ -6,15 +6,19 @@ import clsx from 'clsx';
 import { SearchBox } from '../../components/search/SearchBox';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { AccountStatus, AdminAccount } from '../../types/admin.types';
+import type { ProfileRole } from '../../types/profile.types';
 import { accountQueryString, type AccountFilters } from '../../utils/admin.utils';
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
 
 const STATUS_LABELS: Record<AccountStatus, string> = { active: 'Active', suspended: 'Suspended' };
-const ROLE_LABELS: Record<AdminAccount['role'], string> = { freelancer: 'Freelancer', editor: 'Editor' };
+const ROLE_LABELS: Record<ProfileRole, string> = { freelancer: 'Freelancer', editor: 'Editor' };
 
-const ROLE_FILTERS: { label: string; value: AdminAccount['role'] | undefined }[] = [
+/** Editor first, so someone with both roles always sees the same order */
+const ROLE_ORDER: ProfileRole[] = ['editor', 'freelancer'];
+
+const ROLE_FILTERS: { label: string; value: ProfileRole | undefined }[] = [
   { label: 'Everyone', value: undefined },
   { label: 'Freelancers', value: 'freelancer' },
   { label: 'Editors', value: 'editor' },
@@ -42,9 +46,22 @@ const saveStatus = async (account: AdminAccount, status: AccountStatus, reason: 
   return body?.account ?? null;
 };
 
+/** "Freelancer", "Editor", or "Editor and Freelancer" when someone works both sides */
+const roleSummary = (roles: ProfileRole[]) =>
+  ROLE_ORDER.filter((role) => roles.includes(role))
+    .map((role) => ROLE_LABELS[role])
+    .join(' and ') || 'No role';
+
+/** The roles this person can be viewed as, in a stable order */
+const viewableRoles = (account: AdminAccount) => ROLE_ORDER.filter((role) => account.roles.includes(role));
+
 /** Ask the admin API for a read-only view of one account; it sets the cookie and says where to go */
-const startViewing = async (account: AdminAccount) => {
-  const response = await fetch(`/api/admin/accounts/${account.id}/view-as`, { method: 'POST' });
+const startViewing = async (account: AdminAccount, role: ProfileRole) => {
+  const response = await fetch(`/api/admin/accounts/${account.id}/view-as`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role }),
+  });
   const body = (await response.json().catch(() => null)) as { redirectTo?: string; error?: string } | null;
 
   if (!response.ok || !body?.redirectTo) {
@@ -102,11 +119,11 @@ export default function AccountList({
   };
 
   /** Open the read-only view of one account; a full navigation so the new cookie is used */
-  const viewAccount = async (account: AdminAccount) => {
+  const viewAccount = async (account: AdminAccount, role: ProfileRole) => {
     setBusy(account.id);
 
     try {
-      const redirectTo = await startViewing(account);
+      const redirectTo = await startViewing(account, role);
       window.location.assign(redirectTo);
     } catch (error) {
       console.error('Could not open this account.', error);
@@ -221,7 +238,7 @@ export default function AccountList({
                 <div>
                   <h2 className={styles.rowTitle}>{account.name}</h2>
                   <p className={styles.meta}>
-                    {ROLE_LABELS[account.role]} · {account.email}
+                    {roleSummary(account.roles)} · {account.email}
                   </p>
                 </div>
                 <span className={clsx(styles.status, styles[account.status])}>{STATUS_LABELS[account.status]}</span>
@@ -261,15 +278,18 @@ export default function AccountList({
                 <div className={clsx(styles.rowFooter, styles.spaced)}>
                   <p className={styles.meta}>Joined {joined(account.joinedAt)}</p>
                   <div className={styles.actions} role="group" aria-label={`Actions for ${account.name}`}>
-                    <button
-                      type="button"
-                      className={styles.action}
-                      disabled={busy === account.id}
-                      aria-label={`View the app as ${account.name}, read only`}
-                      onClick={() => void viewAccount(account)}
-                    >
-                      View as {ROLE_LABELS[account.role].toLowerCase()}
-                    </button>
+                    {viewableRoles(account).map((role) => (
+                      <button
+                        key={role}
+                        type="button"
+                        className={styles.action}
+                        disabled={busy === account.id}
+                        aria-label={`View the app as ${account.name} (${role}), read only`}
+                        onClick={() => void viewAccount(account, role)}
+                      >
+                        View as {role}
+                      </button>
+                    ))}
                     {account.status === 'active' ? (
                       <button
                         type="button"

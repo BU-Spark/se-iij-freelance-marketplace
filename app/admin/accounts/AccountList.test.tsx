@@ -16,14 +16,14 @@ const account: AdminAccount = {
   id: 'a1',
   name: 'Amara Okafor',
   email: 'amara@example.com',
-  role: 'freelancer',
+  roles: ['freelancer'],
   status: 'active',
   joinedAt: '2026-09-14T10:00:00Z',
 };
 
 const accounts: AdminAccount[] = [
   account,
-  { ...account, id: 'a2', name: 'Tomás Reyes', email: 'tomas@example.com', role: 'editor' },
+  { ...account, id: 'a2', name: 'Tomás Reyes', email: 'tomas@example.com', roles: ['editor'] },
   { ...account, id: 'a3', name: 'Jordan Lee', status: 'suspended', suspensionReason: 'Copied portfolio' },
 ];
 
@@ -175,8 +175,47 @@ describe('AccountList', () => {
     const actions = screen.getByRole('group', { name: 'Actions for Amara Okafor' });
     await userEvent.click(within(actions).getByRole('button', { name: /View the app as Amara Okafor/i }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/admin/accounts/a1/view-as', { method: 'POST' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/accounts/a1/view-as',
+        expect.objectContaining({ method: 'POST', body: JSON.stringify({ role: 'freelancer' }) })
+      )
+    );
     await waitFor(() => expect(assignMock).toHaveBeenCalledWith('/dashboard/freelancer'));
+  });
+
+  it('offers a button for each workspace when someone has both roles', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ redirectTo: '/dashboard' }) } as unknown as Response);
+    renderList({}, [{ ...account, roles: ['freelancer', 'editor'] }]);
+
+    expect(screen.getByText(/Editor and Freelancer/)).toBeInTheDocument();
+
+    const actions = screen.getByRole('group', { name: 'Actions for Amara Okafor' });
+    const editor = within(actions).getByRole('button', { name: /\(editor\)/ });
+    const freelancer = within(actions).getByRole('button', { name: /\(freelancer\)/ });
+
+    await userEvent.click(editor);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/accounts/a1/view-as',
+        expect.objectContaining({ body: JSON.stringify({ role: 'editor' }) })
+      )
+    );
+
+    await userEvent.click(freelancer);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/admin/accounts/a1/view-as',
+        expect.objectContaining({ body: JSON.stringify({ role: 'freelancer' }) })
+      )
+    );
+  });
+
+  it('offers no workspace to view for someone without a role', () => {
+    renderList({}, [{ ...account, roles: [] }]);
+
+    expect(screen.getByText(/No role/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /View the app as/i })).not.toBeInTheDocument();
   });
 
   it('says how many of the matching accounts are on screen', () => {

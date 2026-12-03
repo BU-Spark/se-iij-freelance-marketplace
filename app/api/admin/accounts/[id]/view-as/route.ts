@@ -13,15 +13,31 @@ type RouteContext = { params: Promise<{ id: string }> };
 const displayName = (account: { first_name: string; last_name: string; email: string }) =>
   `${account.first_name} ${account.last_name}`.trim() || account.email;
 
-/** The workspace a person belongs in; someone with both roles starts on the editor desk */
+/** The workspace a person belongs in */
 const workspaceFor = (role: ProfileRole) => (role === 'editor' ? '/dashboard' : '/dashboard/freelancer');
+
+const isProfileRole = (value: unknown): value is ProfileRole => value === 'editor' || value === 'freelancer';
+
+/** The role to open when the admin did not pick one: someone with both starts on the editor desk */
+const defaultRoleFor = (roles: string[]): ProfileRole | null =>
+  roles.includes('editor') ? 'editor' : roles.includes('freelancer') ? 'freelancer' : null;
+
+/** The role the admin asked for; undefined when the request has no body, which means "pick one" */
+const requestedRole = async (request: Request): Promise<unknown> => {
+  try {
+    const body = (await request.json()) as { role?: unknown } | null;
+    return body?.role;
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Starts a read-only "view as" session for one account. Middleware guards the /admin pages, not
  * /api, so the team check lives here and fails closed: if Clerk cannot say who is calling, nobody
  * gets a cookie.
  */
-export async function POST(_request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: RouteContext) {
   const { userId } = await auth();
 
   if (!userId) {
@@ -38,6 +54,11 @@ export async function POST(_request: Request, { params }: RouteContext) {
   }
 
   const { id } = await params;
+  const requested = await requestedRole(request);
+
+  if (requested !== undefined && !isProfileRole(requested)) {
+    return NextResponse.json({ error: 'Choose whether to view as an editor or a freelancer.' }, { status: 400 });
+  }
 
   try {
     const account = await getAccount(id);
@@ -46,15 +67,14 @@ export async function POST(_request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: 'Account not found.' }, { status: 404 });
     }
 
-    // Admins have no marketplace role, so there is no workspace of theirs to open
-    const role: ProfileRole | null = account.roles.includes('editor')
-      ? 'editor'
-      : account.roles.includes('freelancer')
-        ? 'freelancer'
-        : null;
+    // No role asked for means "the one they have"
+    const role = requested ?? defaultRoleFor(account.roles);
 
-    if (!role) {
-      return NextResponse.json({ error: 'This account has no workspace to view.' }, { status: 400 });
+    if (!role || !account.roles.includes(role)) {
+      return NextResponse.json(
+        { error: requested ? 'This account does not have that workspace.' : 'This account has no workspace to view.' },
+        { status: 400 }
+      );
     }
 
     const name = displayName(account);

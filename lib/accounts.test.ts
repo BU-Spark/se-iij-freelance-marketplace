@@ -44,7 +44,7 @@ describe('toAdminAccount', () => {
       id: 'user-1',
       name: 'Amara Okafor',
       email: 'amara@example.com',
-      role: 'freelancer',
+      roles: ['freelancer'],
       status: 'active',
       joinedAt: '2026-09-14T10:00:00.000Z',
     });
@@ -57,9 +57,9 @@ describe('toAdminAccount', () => {
     });
   });
 
-  it('prefers the editor role and falls back to the email when there is no name', () => {
-    const editor = toAdminAccount({ ...row, roles: ['editor', 'freelancer'] });
-    expect(editor.role).toBe('editor');
+  it('keeps every role someone has and falls back to the email when there is no name', () => {
+    const both = toAdminAccount({ ...row, roles: ['editor', 'freelancer'] });
+    expect(both.roles).toEqual(['editor', 'freelancer']);
 
     const anonymous = toAdminAccount({ ...row, first_name: '', last_name: '' });
     expect(anonymous.name).toBe('amara@example.com');
