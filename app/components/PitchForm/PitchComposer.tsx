@@ -10,10 +10,14 @@ import { EMPTY_PITCH, isPitchDraft, validatePitch } from './pitchForm.utils';
 type ComposerProps = {
   /** the assignment the freelancer came from ("Pitch on this"); it is preselected over the saved draft's */
   initialAssignment?: AssignmentOption | null;
+  /** "Revise and pitch again": the pitch being revised and the draft it opens with */
+  revision?: { pitchId: string; draft: PitchDraft } | null;
 };
 
-function AccountPitchComposer({ userId, initialAssignment }: ComposerProps & { userId: string }) {
-  const key = `iij:pitch-draft:${userId}`;
+function AccountPitchComposer({ userId, initialAssignment, revision }: ComposerProps & { userId: string }) {
+  // a revision keeps its own draft, so it neither loads nor overwrites the freelancer's new-pitch draft
+  const key = revision ? `iij:pitch-draft:${userId}:revise:${revision.pitchId}` : `iij:pitch-draft:${userId}`;
+  const start = revision?.draft ?? EMPTY_PITCH;
   const [draft, setDraft] = useState<PitchDraft>(EMPTY_PITCH);
   const [errors, setErrors] = useState<PitchFormErrors>({});
   const [ready, setReady] = useState(false);
@@ -31,16 +35,16 @@ function AccountPitchComposer({ userId, initialAssignment }: ComposerProps & { u
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (!isPitchDraft(parsed)) throw new Error('Invalid draft');
-        setDraft({ ...EMPTY_PITCH, ...parsed, ...linked });
+        setDraft({ ...start, ...parsed, ...linked });
       } else {
-        setDraft({ ...EMPTY_PITCH, ...linked });
+        setDraft({ ...start, ...linked });
       }
     } catch {
-      setDraft({ ...EMPTY_PITCH, ...linked });
+      setDraft({ ...start, ...linked });
       setError('Your saved draft could not be loaded. You can start a new draft.');
     }
     setReady(true);
-  }, [key, initialId]);
+  }, [key, initialId, start]);
 
   // the assignment we came from may be past the first page of open assignments, so make sure it is listed
   const assignmentOptions =
@@ -142,9 +146,11 @@ function AccountPitchComposer({ userId, initialAssignment }: ComposerProps & { u
   );
 }
 
-export function PitchComposer({ initialAssignment }: ComposerProps = {}) {
+export function PitchComposer({ initialAssignment, revision }: ComposerProps = {}) {
   const { userId, isLoaded } = useAuth();
   if (!isLoaded) return <p role="status">Loading account…</p>;
   if (!userId) return <p>Please sign in to create a pitch.</p>;
-  return <AccountPitchComposer key={userId} userId={userId} initialAssignment={initialAssignment} />;
+  return (
+    <AccountPitchComposer key={userId} userId={userId} initialAssignment={initialAssignment} revision={revision} />
+  );
 }

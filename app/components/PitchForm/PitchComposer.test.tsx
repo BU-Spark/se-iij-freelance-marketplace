@@ -180,3 +180,17 @@ it('preselects the assignment the freelancer came from, even past the first page
   expect(screen.getByLabelText('Related assignment (optional)')).toHaveValue('a-9');
   expect(screen.getByRole('option', { name: 'Older open assignment' })).toBeInTheDocument();
 });
+
+it('opens a revision filled in, without touching the new-pitch draft', async () => {
+  localStorage.setItem('iij:pitch-draft:user-a', JSON.stringify({ ...EMPTY_PITCH, title: 'Unrelated idea' }));
+  const draft = { ...EMPTY_PITCH, title: 'City budget (revised)', editorEmail: 'editor@example.com' };
+  render(<PitchComposer revision={{ pitchId: 'p-1', draft }} />);
+  await screen.findByRole('option', { name: 'School board recap' });
+
+  expect(screen.getByLabelText('Pitch title')).toHaveValue('City budget (revised)');
+  expect(screen.getByLabelText('Recipient editor email')).toHaveValue('editor@example.com');
+
+  change('Summary', 'Tighter angle');
+  expect(JSON.parse(localStorage.getItem('iij:pitch-draft:user-a:revise:p-1') ?? '{}').summary).toBe('Tighter angle');
+  expect(JSON.parse(localStorage.getItem('iij:pitch-draft:user-a') ?? '{}').title).toBe('Unrelated idea');
+});

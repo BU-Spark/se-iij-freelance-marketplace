@@ -9,13 +9,15 @@ export const DECISION_LABEL: Record<PitchFeedback['decision'], string> = {
 };
 
 type PitchFeedbackCardProps = {
+  /** the pitch the feedback is on, so "Revise and pitch again" can open the composer filled in */
+  pitchId: string;
   feedback: PitchFeedback | null;
   /** When the editor shared the decision */
   feedbackAt?: Date | null;
 };
 
 /** The editor's decision and notes, split into the parts the review form collects */
-export default function PitchFeedbackCard({ feedback, feedbackAt }: PitchFeedbackCardProps) {
+export default function PitchFeedbackCard({ pitchId, feedback, feedbackAt }: PitchFeedbackCardProps) {
   if (!feedback) {
     return <p className={styles.empty}>No feedback has been shared on this pitch yet.</p>;
   }
@@ -53,7 +55,7 @@ export default function PitchFeedbackCard({ feedback, feedbackAt }: PitchFeedbac
       )}
 
       {feedback.decision === 'revision_requested' && (
-        <Link href="/dashboard/freelancer/make-a-pitch" className={styles.action}>
+        <Link href={`/dashboard/freelancer/make-a-pitch?revise=${pitchId}`} className={styles.action}>
           Revise and pitch again →
         </Link>
       )}

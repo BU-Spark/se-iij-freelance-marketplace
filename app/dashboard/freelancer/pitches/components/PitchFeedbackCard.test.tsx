@@ -12,12 +12,12 @@ const feedback = (overrides: Partial<PitchFeedback> = {}): PitchFeedback => ({
 
 describe('PitchFeedbackCard', () => {
   it('says so when the editor has not replied yet', () => {
-    render(<PitchFeedbackCard feedback={null} />);
+    render(<PitchFeedbackCard pitchId="p-1" feedback={null} />);
     expect(screen.getByText('No feedback has been shared on this pitch yet.')).toBeInTheDocument();
   });
 
   it('shows the decision, the date and each filled-in part under its own heading', () => {
-    render(<PitchFeedbackCard feedback={feedback()} feedbackAt={new Date(2030, 2, 4)} />);
+    render(<PitchFeedbackCard pitchId="p-1" feedback={feedback()} feedbackAt={new Date(2030, 2, 4)} />);
 
     expect(screen.getByText('Accepted')).toBeInTheDocument();
     expect(screen.getByText('Shared Mar 4, 2030')).toBeInTheDocument();
@@ -29,23 +29,26 @@ describe('PitchFeedbackCard', () => {
 
   it('offers a way back to the composer when the editor asks for a revision', () => {
     render(
-      <PitchFeedbackCard feedback={feedback({ decision: 'revision_requested', improvements: 'Tighten the angle.' })} />
+      <PitchFeedbackCard
+        pitchId="p-1"
+        feedback={feedback({ decision: 'revision_requested', improvements: 'Tighten the angle.' })}
+      />
     );
 
     expect(screen.getByText('Revision requested')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Revise and pitch again →' })).toHaveAttribute(
       'href',
-      '/dashboard/freelancer/make-a-pitch'
+      '/dashboard/freelancer/make-a-pitch?revise=p-1'
     );
   });
 
   it('does not offer a revision link for a final decision', () => {
-    render(<PitchFeedbackCard feedback={feedback({ decision: 'rejected' })} />);
+    render(<PitchFeedbackCard pitchId="p-1" feedback={feedback({ decision: 'rejected' })} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('notes when the editor decided without writing anything', () => {
-    render(<PitchFeedbackCard feedback={feedback({ comments: '', strengths: ' ', improvements: '' })} />);
+    render(<PitchFeedbackCard pitchId="p-1" feedback={feedback({ comments: '', strengths: ' ', improvements: '' })} />);
     expect(screen.getByText('The editor did not add any notes.')).toBeInTheDocument();
   });
 });
