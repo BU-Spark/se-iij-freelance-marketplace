@@ -1,6 +1,8 @@
+import type { PoolClient } from 'pg';
 import { db } from './db';
+import { sendRosterInvitation } from './invitations';
 import type { RosterInviteStatus, RosterMember } from '../app/types/dashboard.types';
-import { toRosterMember, type RosterRow } from '../app/utils/roster.utils';
+import { toContactMember, toRosterMember, type RosterContactRow, type RosterRow } from '../app/utils/roster.utils';
 
 /**
  * Every freelancer who has finished onboarding, with the answers the roster card shows.
@@ -64,11 +66,21 @@ const SELECT_EDITOR_ROSTER = `
   ORDER BY u.first_name, u.last_name
 `;
 
+/** Email-only saves, newest first */
+const SELECT_EDITOR_CONTACTS = `
+  SELECT id, email, invited_at, notified
+    FROM roster_contacts
+   WHERE editor_user_id = $1
+   ORDER BY invited_at DESC
+`;
+
 export type EditorRoster = {
   /** freelancers saved to the roster, with the date they were added */
   members: RosterMember[];
   /** everyone else in the directory, who can still be saved */
   invitable: RosterMember[];
+  /** email addresses saved before that person had an account */
+  contacts: RosterMember[];
 };
 
 const isoString = (value: string | Date) =>
@@ -81,15 +93,19 @@ async function userIdFor(clerkId: string): Promise<string | null> {
 }
 
 /**
- * Whose roster? The signed-in editor's, split into the people they have saved and the people who
- * could still be saved. A notification answer never changes membership: a decline stays on the
- * roster with the answer recorded, so the editor decides when to remove someone.
+ * Whose roster? The signed-in editor's, split into the people they have saved, the people who
+ * could still be saved, and the email addresses waiting for that person to join. A notification
+ * answer never changes membership: a decline stays on the roster with the answer recorded, so the
+ * editor decides when to remove someone.
  */
 export async function loadEditorRoster(editorClerkId: string, now: Date = new Date()): Promise<EditorRoster> {
   const editorId = await userIdFor(editorClerkId);
-  if (!editorId) return { members: [], invitable: [] };
+  if (!editorId) return { members: [], invitable: [], contacts: [] };
 
-  const { rows } = await db.query<EditorRosterRow>(SELECT_EDITOR_ROSTER, [editorId]);
+  const [{ rows }, { rows: contactRows }] = await Promise.all([
+    db.query<EditorRosterRow>(SELECT_EDITOR_ROSTER, [editorId]),
+    db.query<RosterContactRow>(SELECT_EDITOR_CONTACTS, [editorId]),
+  ]);
 
   const members: RosterMember[] = [];
   const invitable: RosterMember[] = [];
@@ -109,7 +125,7 @@ export async function loadEditorRoster(editorClerkId: string, now: Date = new Da
     }
   }
 
-  return { members, invitable };
+  return { members, invitable, contacts: contactRows.map(toContactMember) };
 }
 
 /** The freelancer ids this editor has already saved, for marking the talent directory */
@@ -136,11 +152,49 @@ export type InviteResult = {
   }[];
 };
 
+type SavedInviteRow = {
+  freelancer_user_id: string;
+  invited_at: string | Date;
+  status: RosterInviteStatus;
+  notified: boolean;
+};
+
+/** The membership upsert shared by a direct save and an email that matches a freelancer */
+const SAVE_INVITES_SQL = `
+  INSERT INTO roster_invites (editor_user_id, freelancer_user_id, status, notified)
+  SELECT $1, u.id,
+         CASE WHEN $3 THEN 'pending' ELSE 'accepted' END,
+         $3
+    FROM users u
+   WHERE u.id = ANY($2::uuid[])
+     AND 'freelancer' = ANY(u.roles)
+     AND u.id <> $1
+  ON CONFLICT (editor_user_id, freelancer_user_id) DO UPDATE
+     SET status = EXCLUDED.status,
+         notified = EXCLUDED.notified,
+         invited_at = NOW(),
+         responded_at = NULL
+   WHERE roster_invites.status = 'declined'
+      OR (EXCLUDED.notified AND NOT roster_invites.notified)
+  RETURNING freelancer_user_id, invited_at, status, notified
+`;
+
+async function saveInvites(editorId: string, freelancerIds: string[], notify: boolean) {
+  const { rows } = await db.query<SavedInviteRow>(SAVE_INVITES_SQL, [editorId, freelancerIds, notify]);
+
+  return rows.map((row) => ({
+    freelancerId: row.freelancer_user_id,
+    invitedAt: isoString(row.invited_at),
+    status: row.status,
+    notified: row.notified,
+  }));
+}
+
 /**
- * Saves freelancers to this editor's roster. Only accounts that really hold the freelancer role are
- * taken. Saving is immediate: the row is the membership, so nobody has to accept before they can
- * be pitched or assigned. `notify` optionally tells the freelancer, and their answer is recorded
- * without changing the roster. A declined row reopens when saved again.
+ * Saves freelancers to this editor's roster. Only accounts that really hold the freelancer role
+ * are taken. Saving is immediate: the row is the membership, so nobody has to accept before they
+ * can be pitched or assigned. `notify` optionally tells the freelancer, and their answer is
+ * recorded without changing the roster. A declined row reopens when saved again.
  * Returns null when the signed-in person has no `users` row yet.
  */
 export async function inviteFreelancers(
@@ -151,39 +205,7 @@ export async function inviteFreelancers(
   const editorId = await userIdFor(editorClerkId);
   if (!editorId) return null;
 
-  const { rows } = await db.query<{
-    freelancer_user_id: string;
-    invited_at: string | Date;
-    status: RosterInviteStatus;
-    notified: boolean;
-  }>(
-    `INSERT INTO roster_invites (editor_user_id, freelancer_user_id, status, notified)
-     SELECT $1, u.id,
-            CASE WHEN $3 THEN 'pending' ELSE 'accepted' END,
-            $3
-       FROM users u
-      WHERE u.id = ANY($2::uuid[])
-        AND 'freelancer' = ANY(u.roles)
-        AND u.id <> $1
-     ON CONFLICT (editor_user_id, freelancer_user_id) DO UPDATE
-        SET status = EXCLUDED.status,
-            notified = EXCLUDED.notified,
-            invited_at = NOW(),
-            responded_at = NULL
-      WHERE roster_invites.status = 'declined'
-         OR (EXCLUDED.notified AND NOT roster_invites.notified)
-     RETURNING freelancer_user_id, invited_at, status, notified`,
-    [editorId, freelancerIds, notify]
-  );
-
-  return {
-    saved: rows.map((row) => ({
-      freelancerId: row.freelancer_user_id,
-      invitedAt: isoString(row.invited_at),
-      status: row.status,
-      notified: row.notified,
-    })),
-  };
+  return { saved: await saveInvites(editorId, freelancerIds, notify) };
 }
 
 /**
@@ -202,6 +224,115 @@ export async function removeFromRoster(editorClerkId: string, freelancerId: stri
   );
 
   return (result.rowCount ?? 0) > 0;
+}
+
+/** An email-only save on an editor's roster, before that person has an account */
+export type RosterContact = {
+  id: string;
+  email: string;
+  invitedAt: string;
+  notified: boolean;
+};
+
+export type AddContactResult =
+  | { kind: 'self' }
+  | { kind: 'member'; saved?: InviteResult['saved'][number] }
+  | { kind: 'contact'; contact: RosterContact };
+
+/**
+ * Saves an email address to the editor's roster, whether or not it belongs to an account yet.
+ * An address that is already a freelancer becomes a normal roster row; anything else waits in
+ * `roster_contacts` until that person finishes onboarding. `notify` sends a Clerk invitation.
+ */
+export async function addRosterContact(
+  editorClerkId: string,
+  rawEmail: string,
+  notify = false
+): Promise<AddContactResult | null> {
+  const editorId = await userIdFor(editorClerkId);
+  if (!editorId) return null;
+
+  const email = rawEmail.trim().toLowerCase();
+
+  const { rows: matches } = await db.query<{ id: string; is_freelancer: boolean }>(
+    `SELECT id, 'freelancer' = ANY(roles) AS is_freelancer
+       FROM users
+      WHERE lower(email) = $1
+      LIMIT 1`,
+    [email]
+  );
+
+  const match = matches[0];
+  if (match?.id === editorId) return { kind: 'self' };
+
+  if (match?.is_freelancer) {
+    const [saved] = await saveInvites(editorId, [match.id], notify);
+    return { kind: 'member', saved };
+  }
+
+  const { rows } = await db.query<{ id: string; email: string; invited_at: string | Date; notified: boolean }>(
+    `INSERT INTO roster_contacts (editor_user_id, email)
+     VALUES ($1, $2)
+     ON CONFLICT (editor_user_id, lower(email)) DO UPDATE SET email = EXCLUDED.email
+     RETURNING id, email, invited_at, notified`,
+    [editorId, email]
+  );
+
+  const row = rows[0];
+  if (!row) throw new Error('The database did not return the saved contact.');
+
+  let notified = row.notified;
+  if (notify && !notified) {
+    const sent = await sendRosterInvitation(email);
+    if (sent) {
+      await db.query('UPDATE roster_contacts SET notified = TRUE WHERE id = $1', [row.id]);
+      notified = true;
+    }
+  }
+
+  return {
+    kind: 'contact',
+    contact: { id: row.id, email: row.email, invitedAt: isoString(row.invited_at), notified },
+  };
+}
+
+/**
+ * Takes an email-only invitation off the roster. True when a row was deleted, false when it was
+ * not there, null when the signed-in person has no `users` row yet.
+ */
+export async function removeRosterContact(editorClerkId: string, contactId: string): Promise<boolean | null> {
+  const editorId = await userIdFor(editorClerkId);
+  if (!editorId) return null;
+
+  const result = await db.query(
+    `DELETE FROM roster_contacts
+      WHERE id = $1
+        AND editor_user_id = $2`,
+    [contactId, editorId]
+  );
+
+  return (result.rowCount ?? 0) > 0;
+}
+
+/**
+ * Moves any email invitations for this address onto the roster once the person has a freelancer
+ * account. Runs inside the onboarding transaction, so the move and the profile save are one unit.
+ */
+export async function linkRosterContacts(client: PoolClient, userId: string, email: string): Promise<void> {
+  await client.query(
+    `INSERT INTO roster_invites (editor_user_id, freelancer_user_id, status, notified, invited_at)
+     SELECT c.editor_user_id, $1,
+            CASE WHEN c.notified THEN 'pending' ELSE 'accepted' END,
+            c.notified,
+            c.invited_at
+       FROM roster_contacts c
+      WHERE lower(c.email) = lower($2)
+        AND c.editor_user_id <> $1
+     ON CONFLICT (editor_user_id, freelancer_user_id) DO NOTHING`,
+    [userId, email]
+  );
+
+  await client.query('DELETE FROM roster_contacts WHERE lower(email) = lower($1)', [email]);
 }
 
 /** A saved-by notification as the freelancer sees it: who saved them, and whether they answered */

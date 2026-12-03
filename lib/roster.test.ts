@@ -69,37 +69,40 @@ describe('loadEditorRoster', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('puts every saved freelancer on the roster, whatever they answered', async () => {
-    queryMock.mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] }).mockResolvedValueOnce({
-      rows: [
-        { ...row, invited_at: null, status: null, notified: null },
-        {
-          ...row,
-          id: 'user-2',
-          first_name: 'Amara',
-          invited_at: '2026-11-01T10:00:00.000Z',
-          status: 'accepted',
-          notified: false,
-        },
-        {
-          ...row,
-          id: 'user-3',
-          first_name: 'Jonah',
-          invited_at: '2026-11-09T10:00:00.000Z',
-          status: 'pending',
-          notified: true,
-        },
-        {
-          ...row,
-          id: 'user-4',
-          first_name: 'Rosa',
-          invited_at: '2026-11-02T10:00:00.000Z',
-          status: 'declined',
-          notified: true,
-        },
-      ],
-    });
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 'editor-1' }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { ...row, invited_at: null, status: null, notified: null },
+          {
+            ...row,
+            id: 'user-2',
+            first_name: 'Amara',
+            invited_at: '2026-11-01T10:00:00.000Z',
+            status: 'accepted',
+            notified: false,
+          },
+          {
+            ...row,
+            id: 'user-3',
+            first_name: 'Jonah',
+            invited_at: '2026-11-09T10:00:00.000Z',
+            status: 'pending',
+            notified: true,
+          },
+          {
+            ...row,
+            id: 'user-4',
+            first_name: 'Rosa',
+            invited_at: '2026-11-02T10:00:00.000Z',
+            status: 'declined',
+            notified: true,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] });
 
-    const { members, invitable } = await loadEditorRoster('clerk-1', new Date('2026-11-04T12:00:00.000Z'));
+    const { members, invitable, contacts } = await loadEditorRoster('clerk-1', new Date('2026-11-04T12:00:00.000Z'));
 
     expect(invitable.map((m) => m.id)).toEqual(['user-1']);
     expect(invitable[0].invitedAt).toBeUndefined();
@@ -110,6 +113,7 @@ describe('loadEditorRoster', () => {
       ['pending', true],
       ['declined', true],
     ]);
+    expect(contacts).toEqual([]);
 
     const [joinSql, params] = queryMock.mock.calls[1] as [string, unknown[]];
     expect(joinSql).toContain('LEFT JOIN roster_invites');
@@ -121,7 +125,7 @@ describe('loadEditorRoster', () => {
   it('gives an empty roster when onboarding has not written the editor row', async () => {
     queryMock.mockResolvedValue({ rows: [] });
 
-    await expect(loadEditorRoster('clerk-missing')).resolves.toEqual({ members: [], invitable: [] });
+    await expect(loadEditorRoster('clerk-missing')).resolves.toEqual({ members: [], invitable: [], contacts: [] });
     expect(queryMock).toHaveBeenCalledTimes(1);
   });
 });
