@@ -18,6 +18,7 @@ import {
 } from '../../utils/filter.utils';
 import { rankBy } from '../../utils/relevance.utils';
 import { US_STATE_NAMES, matchesLocation, usStateOf } from '../../utils/location.utils';
+import { isValidEmail } from '../../utils/validation.utils';
 import styles from './roster.module.css';
 
 type RosterBrowserProps = {
@@ -27,6 +28,8 @@ type RosterBrowserProps = {
   members: RosterMember[];
   /** everyone else, who can still be saved */
   invitable: RosterMember[];
+  /** email addresses saved before that person had an account */
+  contacts?: RosterMember[];
   /** the load failed, which is different from an empty roster */
   loadFailed?: boolean;
 };
@@ -35,16 +38,19 @@ type SortKey = 'name' | 'recent' | 'availability' | 'relevance';
 
 type RosterFilterField = 'beat' | 'location';
 
+type RosterStatusFilter = '' | AvailabilityStatus | 'invited';
+
 const ROSTER_FILTER_FIELDS: FilterFieldOption<RosterFilterField>[] = [
   { value: 'beat', label: 'Beat' },
   { value: 'location', label: 'Location' },
 ];
 
-const STATUS_FILTERS: { value: '' | AvailabilityStatus; label: string }[] = [
+const STATUS_FILTERS: { value: RosterStatusFilter; label: string }[] = [
   { value: '', label: 'All' },
   { value: 'available', label: 'Available' },
   { value: 'busy', label: 'Busy' },
   { value: 'off', label: 'Off today' },
+  { value: 'invited', label: 'Invited' },
 ];
 
 const STATUS_RANK: Record<AvailabilityStatus, number> = { available: 0, busy: 1, off: 2 };
@@ -57,10 +63,12 @@ const options = (values: string[]) => [...new Set(values.filter(Boolean))].sort(
 const formatAdded = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-/** Search text matches the name, any beat, or the city */
+/** Search text matches the name, any beat, the city, or the address of an email invitation */
 function matchesQuery(member: RosterMember, query: string) {
   if (!query) return true;
-  return [member.name, member.city, ...beatsOf(member)].some((value) => value.toLowerCase().includes(query));
+  return [member.name, member.email ?? '', member.city, ...beatsOf(member)].some((value) =>
+    value.toLowerCase().includes(query)
+  );
 }
 
 function compare(sort: SortKey) {
@@ -72,25 +80,52 @@ function compare(sort: SortKey) {
   };
 }
 
+/** An email-only save, drawn like the other roster cards until that person joins */
+const contactMember = (contact: { id: string; email: string; invitedAt: string; notified: boolean }): RosterMember => ({
+  id: contact.id,
+  name: 'Invited freelancer',
+  specialty: '',
+  beats: [],
+  email: contact.email,
+  pendingEmail: true,
+  city: '',
+  status: 'off',
+  openHours: [],
+  note: 'Waiting for them to join StoryMatch',
+  weekDays: [false, false, false, false, false, false, false],
+  monthDays: Array(30).fill(false),
+  invitedAt: contact.invitedAt,
+  notified: contact.notified,
+  inviteStatus: contact.notified ? 'pending' : 'accepted',
+});
+
 /*
  * Saves and removals go through the roster API; the list only changes once the server confirms them,
  * so a failed request shows an error instead of a roster that is not really there.
  */
-export default function RosterBrowser({ editorId = '', members, invitable, loadFailed = false }: RosterBrowserProps) {
+export default function RosterBrowser({
+  editorId = '',
+  members,
+  invitable,
+  contacts = [],
+  loadFailed = false,
+}: RosterBrowserProps) {
   const { showToast } = useToast();
 
   const [query, setQuery] = useState('');
   const [conditions, setConditions] = useState<FilterCondition<RosterFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
-  const [status, setStatus] = useState<'' | AvailabilityStatus>('');
+  const [status, setStatus] = useState<RosterStatusFilter>('');
   const [sort, setSort] = useState<SortKey>('name');
 
   const [inviting, setInviting] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [email, setEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
   /** notify the people being added; off by default so saves stay private */
   const [notifyOnAdd, setNotifyOnAdd] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const { people: roster, setPeople: setRoster, busyId, notify, remove } = useRoster(members);
+  const { people: roster, setPeople: setRoster, busyId, notify, remove } = useRoster([...members, ...contacts]);
   const favorites = useFavorites(editorId);
   const [others, setOthers] = useState(invitable);
   /** true while the add dialog's save is in flight */
@@ -99,6 +134,7 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
   const beats = options(roster.flatMap(beatsOf));
   // places outside the US still get their own option, after the states
   const otherPlaces = options(roster.map((member) => member.city).filter((place) => !usStateOf(place)));
+  const hasContacts = roster.some((member) => member.pendingEmail);
 
   const valuesFor = (field: RosterFilterField) => (field === 'beat' ? beats : [...US_STATE_NAMES, ...otherPlaces]);
 
@@ -113,11 +149,18 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
   const normalizedQuery = query.trim().toLowerCase();
   const withoutStatus = roster.filter((member) => matchesQuery(member, normalizedQuery) && matchesConditions(member));
   // the status chips count what the other filters leave, so the numbers always add up
-  const statusCount = (value: '' | AvailabilityStatus) =>
-    value ? withoutStatus.filter((member) => member.status === value).length : withoutStatus.length;
+  const statusCount = (value: RosterStatusFilter) => {
+    if (!value) return withoutStatus.length;
+    if (value === 'invited') return withoutStatus.filter((member) => member.pendingEmail).length;
+    return withoutStatus.filter((member) => !member.pendingEmail && member.status === value).length;
+  };
   // Relevance uses the search box above; the other sorts ignore it and keep their own order
   const visible = rankBy(
-    withoutStatus.filter((member) => !status || member.status === status),
+    withoutStatus.filter((member) => {
+      if (!status) return true;
+      if (status === 'invited') return member.pendingEmail === true;
+      return !member.pendingEmail && member.status === status;
+    }),
     sort === 'relevance' ? normalizedQuery : '',
     memberRelevanceFields,
     compare(sort)
@@ -134,6 +177,8 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
 
   const openInvite = () => {
     setPicked([]);
+    setEmail('');
+    setEmailError('');
     setNotifyOnAdd(false);
     setInviting(true);
   };
@@ -141,48 +186,119 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
   const togglePick = (id: string) =>
     setPicked((list) => (list.includes(id) ? list.filter((value) => value !== id) : [...list, id]));
 
+  /** Replace a card in place, so re-adding the same email cannot duplicate it */
+  const upsertRoster = (member: RosterMember) =>
+    setRoster((list) =>
+      list.some((item) => item.id === member.id)
+        ? list.map((item) => (item.id === member.id ? member : item))
+        : [...list, member]
+    );
+
   const sendInvites = async () => {
     const chosen = others.filter((member) => picked.includes(member.id));
-    if (chosen.length === 0) return;
+    const address = email.trim().toLowerCase();
 
+    if (chosen.length === 0 && !address) return;
+    if (address && !isValidEmail(address)) {
+      setEmailError('Enter a valid email address.');
+      return;
+    }
+
+    setEmailError('');
     setSaving(true);
+    const addedNames: string[] = [];
+    let failure: string | null = null;
+
     try {
-      const response = await fetch('/api/roster/invites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ freelancerIds: chosen.map((member) => member.id), notify: notifyOnAdd }),
-      });
+      if (chosen.length > 0) {
+        const response = await fetch('/api/roster/invites', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ freelancerIds: chosen.map((member) => member.id), notify: notifyOnAdd }),
+        });
 
-      const body = (await response.json().catch(() => null)) as {
-        saved?: { freelancerId: string; invitedAt: string }[];
-        error?: string;
-      } | null;
+        const body = (await response.json().catch(() => null)) as {
+          saved?: { freelancerId: string; invitedAt: string }[];
+          error?: string;
+        } | null;
 
-      if (!response.ok) {
-        showToast(body?.error ?? 'Could not add them to your roster right now.', 'error');
-        return;
+        if (!response.ok) {
+          failure = body?.error ?? 'Could not add them to your roster right now.';
+        } else {
+          const savedAt = new Map((body?.saved ?? []).map((row) => [row.freelancerId, row.invitedAt]));
+          const added = chosen.map((member) => ({
+            ...member,
+            invitedAt: savedAt.get(member.id) ?? new Date().toISOString(),
+            inviteStatus: (notifyOnAdd ? 'pending' : 'accepted') as RosterInviteStatus,
+            notified: notifyOnAdd,
+          }));
+
+          // saving is immediate: the freelancer is on the roster whether or not they were told
+          setRoster((list) => [...list, ...added]);
+          setOthers((list) => list.filter((member) => !picked.includes(member.id)));
+          addedNames.push(...added.map((member) => member.name));
+        }
       }
 
-      const savedAt = new Map((body?.saved ?? []).map((row) => [row.freelancerId, row.invitedAt]));
-      const added = chosen.map((member) => ({
-        ...member,
-        invitedAt: savedAt.get(member.id) ?? new Date().toISOString(),
-        inviteStatus: (notifyOnAdd ? 'pending' : 'accepted') as RosterInviteStatus,
-        notified: notifyOnAdd,
-      }));
+      if (address) {
+        const response = await fetch('/api/roster/contacts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: address, notify: notifyOnAdd }),
+        });
 
-      // saving is immediate: the freelancer is on the roster whether or not they were told
-      setRoster((list) => [...list, ...added]);
-      setOthers((list) => list.filter((member) => !picked.includes(member.id)));
-      showToast(
-        added.length === 1
-          ? notifyOnAdd
-            ? `Saved ${added[0].name} and sent a notification`
-            : `Saved ${added[0].name} to your roster`
-          : notifyOnAdd
-            ? `Saved ${added.length} freelancers and sent notifications`
-            : `Saved ${added.length} freelancers to your roster`
-      );
+        const body = (await response.json().catch(() => null)) as {
+          contact?: { id: string; email: string; invitedAt: string; notified: boolean };
+          member?: { freelancerId: string; invitedAt: string; status: RosterInviteStatus; notified: boolean } | null;
+          error?: string;
+        } | null;
+
+        if (!response.ok) {
+          failure = body?.error ?? 'Could not add that email right now.';
+        } else if (body?.member) {
+          const memberId = body.member.freelancerId;
+          const existing =
+            others.find((member) => member.id === memberId) ?? roster.find((member) => member.id === memberId);
+          if (existing) {
+            upsertRoster({
+              ...existing,
+              invitedAt: body.member.invitedAt,
+              inviteStatus: body.member.status,
+              notified: body.member.notified,
+            });
+            setOthers((list) => list.filter((member) => member.id !== memberId));
+            addedNames.push(existing.name);
+          } else {
+            showToast('That freelancer is already saved. Refresh to see them.', 'info');
+          }
+        } else if (body?.member === null) {
+          showToast('That email is already on your roster.', 'info');
+        } else if (body?.contact) {
+          upsertRoster(contactMember(body.contact));
+          addedNames.push(address);
+          if (notifyOnAdd && !body.contact.notified) {
+            failure = 'Saved the email, but the invitation could not be sent.';
+          }
+        }
+      }
+
+      if (addedNames.length > 0) {
+        showToast(
+          addedNames.length === 1
+            ? notifyOnAdd
+              ? `Saved ${addedNames[0]} and sent a notification`
+              : `Saved ${addedNames[0]} to your roster`
+            : notifyOnAdd
+              ? `Saved ${addedNames.length} freelancers and sent notifications`
+              : `Saved ${addedNames.length} freelancers to your roster`
+        );
+      }
+
+      if (failure) {
+        showToast(failure, 'error');
+        if (addedNames.length === 0) return;
+      }
+
       setInviting(false);
     } catch (error) {
       console.error('Could not add freelancers to the roster.', error);
@@ -196,7 +312,9 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
     setConfirmingId(null);
     if (!(await remove(member))) return;
 
-    // they go back to the directory, so the editor can save them again
+    // accounts go back to the directory; an email invitation has nowhere to go
+    if (member.pendingEmail) return;
+
     setOthers((list) =>
       [...list, { ...member, invitedAt: undefined, inviteStatus: undefined, notified: undefined }].sort((a, b) =>
         a.name.localeCompare(b.name)
@@ -214,8 +332,10 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
     );
   }
 
+  const addCount = picked.length + (email.trim() ? 1 : 0);
+
   const inviteButton = (
-    <button type="button" className={styles.inviteButton} onClick={openInvite} disabled={others.length === 0}>
+    <button type="button" className={styles.inviteButton} onClick={openInvite}>
       <span aria-hidden="true">+</span> Add freelancers
     </button>
   );
@@ -245,9 +365,9 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
           <p>
             {others.length > 0
               ? 'Save freelancers you work with, and they will show up here with their beats and availability.'
-              : 'No freelancers have finished setting up their profile yet. Check back once some have joined.'}
+              : 'No freelancers have finished setting up their profile yet. You can still add someone by email, and they will join your roster when they sign up.'}
           </p>
-          {others.length > 0 && inviteButton}
+          {inviteButton}
         </div>
       ) : (
         <>
@@ -261,7 +381,7 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                 </svg>
                 <input
                   type="search"
-                  placeholder="Name, beat or city"
+                  placeholder="Name, beat, city or email"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
@@ -295,7 +415,7 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
 
             <div className={styles.toolbar}>
               <div className={styles.chips} role="group" aria-label="Availability">
-                {STATUS_FILTERS.map((option) => (
+                {STATUS_FILTERS.filter((option) => option.value !== 'invited' || hasContacts).map((option) => (
                   <button
                     key={option.label}
                     type="button"
@@ -303,7 +423,9 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                     className={`${styles.chip} ${status === option.value ? styles.chipOn : ''}`}
                     onClick={() => setStatus(option.value)}
                   >
-                    {option.value && <span className={`${styles.dot} ${styles[option.value]}`} aria-hidden="true" />}
+                    {option.value && option.value !== 'invited' && (
+                      <span className={`${styles.dot} ${styles[option.value]}`} aria-hidden="true" />
+                    )}
                     {option.label}
                     <span className={styles.chipCount}>{statusCount(option.value)}</span>
                   </button>
@@ -334,15 +456,21 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                   footer={
                     <>
                       <span className={styles.added}>
-                        {member.invitedAt ? `Saved ${formatAdded(member.invitedAt)}` : 'On your roster'}
+                        {member.pendingEmail
+                          ? `Invited ${member.invitedAt ? formatAdded(member.invitedAt) : ''}`.trim()
+                          : member.invitedAt
+                            ? `Saved ${formatAdded(member.invitedAt)}`
+                            : 'On your roster'}
                       </span>
                       <span className={styles.footerActions}>
                         <Notify member={member} busy={busyId === member.id} onNotify={notify} />
-                        <FavoriteButton
-                          name={member.name}
-                          favorite={favorites.ids.includes(member.id)}
-                          onToggle={() => favorites.toggle(member)}
-                        />
+                        {!member.pendingEmail && (
+                          <FavoriteButton
+                            name={member.name}
+                            favorite={favorites.ids.includes(member.id)}
+                            onToggle={() => favorites.toggle(member)}
+                          />
+                        )}
                         {confirmingId === member.id ? (
                           <span className={styles.confirm}>
                             Remove?
@@ -362,13 +490,17 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                           <button
                             type="button"
                             className={styles.textButton}
-                            aria-label={`Remove ${member.name} from your roster`}
+                            aria-label={`Remove ${
+                              member.pendingEmail ? (member.email ?? member.name) : member.name
+                            } from your roster`}
                             onClick={() => setConfirmingId(member.id)}
                           >
                             Remove
                           </button>
                         )}
-                        <ReportButton targetType="account" targetId={member.id} targetLabel={member.name} compact />
+                        {!member.pendingEmail && (
+                          <ReportButton targetType="account" targetId={member.id} targetLabel={member.name} compact />
+                        )}
                       </span>
                     </>
                   }
@@ -397,20 +529,45 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                   type="button"
                   className={styles.inviteButton}
                   onClick={() => void sendInvites()}
-                  disabled={picked.length === 0 || saving}
+                  disabled={addCount === 0 || saving}
                 >
-                  {saving ? 'Adding…' : picked.length > 0 ? `Add ${picked.length} to roster` : 'Add to roster'}
+                  {saving ? 'Adding…' : addCount > 0 ? `Add ${addCount} to roster` : 'Add to roster'}
                 </button>
               </div>
             </>
           }
         >
           <InvitePicker people={others} picked={picked} onToggle={togglePick} />
+          <div className={styles.emailRow}>
+            <label className={styles.emailField}>
+              <span>Add by email</span>
+              <input
+                type="email"
+                value={email}
+                placeholder="name@newsroom.com"
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (emailError) setEmailError('');
+                }}
+              />
+            </label>
+            <p className={styles.emailHint}>
+              Not on StoryMatch yet? They join your roster now and link up when they sign up.
+            </p>
+            {emailError && (
+              <p className={styles.emailError} role="alert">
+                {emailError}
+              </p>
+            )}
+          </div>
           <label className={styles.notifyRow}>
             <input type="checkbox" checked={notifyOnAdd} onChange={(event) => setNotifyOnAdd(event.target.checked)} />
             <span>
               <strong>Notify them</strong>
-              <small>Optional. They are saved either way; this lets them know and asks if they are interested.</small>
+              <small>
+                Optional. They are saved either way. Accounts see it in their dashboard; an email address gets an
+                invitation to join StoryMatch.
+              </small>
             </span>
           </label>
         </Modal>

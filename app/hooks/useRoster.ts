@@ -6,6 +6,10 @@ import type { RosterMember } from '../types/dashboard.types';
 
 type SavedRow = { freelancerId: string; invitedAt: string };
 type ApiBody = { saved?: SavedRow[]; error?: string } | null;
+type ContactBody = {
+  contact?: { id: string; email: string; invitedAt: string; notified: boolean };
+  error?: string;
+} | null;
 
 /*
  * Roster changes, shared by the roster and favorites pages. The list only changes once the roster
@@ -17,12 +21,39 @@ export function useRoster(initial: RosterMember[]) {
   /** the id of the person with a request in flight */
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  /** Sends the optional notification */
+  /** Tells an account they were saved, or emails someone who has not joined yet */
   const notify = async (member: RosterMember) => {
-    const failure = 'Could not send the notification right now.';
+    const failure = member.pendingEmail
+      ? 'Could not send the invitation right now.'
+      : 'Could not send the notification right now.';
     setBusyId(member.id);
 
     try {
+      if (member.pendingEmail && member.email) {
+        const response = await fetch('/api/roster/contacts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: member.email, notify: true }),
+        });
+        const body = (await response.json().catch(() => null)) as ContactBody;
+
+        if (!response.ok) {
+          showToast(body?.error ?? failure, 'error');
+          return;
+        }
+
+        if (body?.contact?.notified !== true) {
+          showToast(failure, 'error');
+          return;
+        }
+
+        setPeople((list) =>
+          list.map((item) => (item.id === member.id ? { ...item, notified: true, inviteStatus: 'pending' } : item))
+        );
+        showToast(`Invited ${member.email}`);
+        return;
+      }
+
       const response = await fetch('/api/roster/invites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -62,7 +93,10 @@ export function useRoster(initial: RosterMember[]) {
     setBusyId(member.id);
 
     try {
-      const response = await fetch(`/api/roster/invites/${member.id}`, { method: 'DELETE' });
+      const response = await fetch(
+        member.pendingEmail ? `/api/roster/contacts/${member.id}` : `/api/roster/invites/${member.id}`,
+        { method: 'DELETE' }
+      );
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as ApiBody;
@@ -71,7 +105,7 @@ export function useRoster(initial: RosterMember[]) {
       }
 
       setPeople((list) => list.filter((item) => item.id !== member.id));
-      showToast(`Removed ${member.name} from your roster`);
+      showToast(`Removed ${member.pendingEmail ? member.email : member.name} from your roster`);
       return true;
     } catch (error) {
       console.error('Could not remove the freelancer from the roster.', error);

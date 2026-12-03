@@ -11,6 +11,7 @@ type NotifyProps = {
 /** Where a favorite's notification stands, plus the button to send one when that is possible */
 export default function Notify({ member, busy = false, onNotify }: NotifyProps) {
   const state = notifyState(member);
+  const who = member.pendingEmail ? (member.email ?? member.name) : member.name;
 
   return (
     <span className={styles.notify}>
@@ -19,7 +20,7 @@ export default function Notify({ member, busy = false, onNotify }: NotifyProps) 
         <button
           type="button"
           className={styles.send}
-          aria-label={`${state === 'declined' ? 'Notify again' : 'Notify'} ${member.name}`}
+          aria-label={`${state === 'declined' ? 'Notify again' : 'Notify'} ${who}`}
           disabled={busy}
           onClick={() => onNotify(member)}
         >

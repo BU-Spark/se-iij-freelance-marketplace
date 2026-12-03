@@ -179,8 +179,8 @@ describe('RosterBrowser', () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ freelancerIds: ['user-3'], notify: false }),
     });
-    // nobody is left to add
-    expect(screen.getByRole('button', { name: /add freelancers/i })).toBeDisabled();
+    // nobody is left to pick, but email is still an option
+    expect(screen.getByRole('button', { name: /add freelancers/i })).toBeEnabled();
   });
 
   it('can optionally notify the freelancer, and shows the notification state', async () => {
