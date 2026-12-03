@@ -6,7 +6,6 @@ import { taskStatus, FILTERS, type FeedFilter } from './freelancer.utils';
 import { TaskCard, TaskSummary, ActiveAssignments, TaskFilters, TaskResponse } from './components';
 import type { TaskFilterField } from './components';
 import { useAssignmentResponses } from '../../hooks/useAssignmentResponses';
-import PageSearch from '../components/PageSearch';
 import SegmentedControl from '../components/SegmentedControl';
 import { assignmentRelevanceFields, formatDeskDate } from '../../utils/dashboard.utils';
 import { conditionsMatch, type FilterCondition, type FilterMatch } from '../../utils/filter.utils';
@@ -80,7 +79,6 @@ export default function FreelancerDashboard({
           <p>
             <strong>{dateLabel}</strong>
           </p>
-          <PageSearch targetId="task-feed" />
         </div>
         <TaskSummary
           openCount={relevant.filter((task) => taskStatus(task, freelancerId) === 'open').length}
