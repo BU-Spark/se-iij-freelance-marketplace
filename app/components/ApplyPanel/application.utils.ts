@@ -1,5 +1,9 @@
+import type { Application, ApplicationInput } from '../../types/applications.types';
+import type { Assignment } from '../../types/assignments.types';
+
 export const MAX_SAMPLES = 3;
 export const MAX_NOTE = 1000;
+const MAX_RATE = 100;
 
 /** What a freelancer fills in to apply */
 export type ApplicationDraft = {
@@ -56,4 +60,48 @@ export function validateApplication(draft: ApplicationDraft, needs: { deadline: 
   if (needs.deadline && !draft.meetsDeadline) errors.meetsDeadline = 'Confirm you can meet the deadline.';
 
   return errors;
+}
+
+const asText = (value: unknown) => (typeof value === 'string' ? value : '');
+
+/** What gets stored for a filled-in form: tidy links, and a rate only when one is being proposed */
+export function toApplicationInput(draft: ApplicationDraft, assignment: Assignment): ApplicationInput {
+  const accepts = Boolean(assignment.compensation.trim()) && draft.rateChoice === 'listed';
+  return {
+    note: draft.note.trim(),
+    samples: draft.samples.map(toWebAddress).filter((sample): sample is string => sample !== null),
+    rate: accepts ? '' : draft.rate.trim(),
+  };
+}
+
+/** A saved application back as the form's answers, so it can be viewed and edited */
+export const toDraft = ({ note, samples, rate }: Application): ApplicationDraft => ({
+  note,
+  samples: samples.length ? [...samples] : [''],
+  rateChoice: rate ? 'other' : 'listed',
+  rate,
+  meetsDeadline: true,
+});
+
+/** Reads a request body with the same checks the form runs, so the API is never looser than it */
+export function readApplication(
+  body: Record<string, unknown>,
+  assignment: Assignment
+): { input: ApplicationInput } | { error: string } {
+  const draft: ApplicationDraft = {
+    note: asText(body.note),
+    samples: Array.isArray(body.samples) ? body.samples.map(asText) : [],
+    rateChoice: body.rateChoice === 'other' ? 'other' : 'listed',
+    rate: asText(body.rate),
+    meetsDeadline: body.meetsDeadline === true,
+  };
+
+  if (draft.note.length > MAX_NOTE || draft.samples.length > MAX_SAMPLES || draft.rate.length > MAX_RATE) {
+    return { error: 'The application is too long.' };
+  }
+  if (!draft.samples.some((sample) => sample.trim())) return { error: 'Add at least one link to your work.' };
+
+  const errors = validateApplication(draft, { deadline: Boolean(assignment.deadline) });
+  const problem = errors.note ?? errors.samples?.find(Boolean) ?? errors.rate ?? errors.meetsDeadline;
+  return problem ? { error: problem } : { input: toApplicationInput(draft, assignment) };
 }
