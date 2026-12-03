@@ -17,9 +17,9 @@ export function useRoster(initial: RosterMember[]) {
   /** the id of the person with a request in flight */
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  /** Also saves them to the roster if they were not on it yet */
-  const preInvite = async (member: RosterMember) => {
-    const failure = 'Could not send the pre-invitation right now.';
+  /** Sends the optional notification */
+  const notify = async (member: RosterMember) => {
+    const failure = 'Could not send the notification right now.';
     setBusyId(member.id);
 
     try {
@@ -35,7 +35,7 @@ export function useRoster(initial: RosterMember[]) {
         return;
       }
 
-      // the API only returns rows it changed, so a missing one was already pre-invited
+      // the API only returns rows it changed, so a missing one was already notified
       const row = body?.saved?.find((saved) => saved.freelancerId === member.id);
       if (!row) {
         showToast(`Nothing was sent. Refresh to see where ${member.name} stands.`, 'info');
@@ -47,9 +47,9 @@ export function useRoster(initial: RosterMember[]) {
           item.id === member.id ? { ...item, invitedAt: row.invitedAt, inviteStatus: 'pending', notified: true } : item
         )
       );
-      showToast(`Pre-invitation sent to ${member.name}`);
+      showToast(`Notified ${member.name}`);
     } catch (error) {
-      console.error('Could not send a pre-invitation.', error);
+      console.error('Could not send a notification.', error);
       showToast(failure, 'error');
     } finally {
       setBusyId(null);
@@ -82,5 +82,5 @@ export function useRoster(initial: RosterMember[]) {
     }
   };
 
-  return { people, setPeople, busyId, preInvite, remove };
+  return { people, setPeople, busyId, notify, remove };
 }

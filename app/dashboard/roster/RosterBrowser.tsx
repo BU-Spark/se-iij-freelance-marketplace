@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { FilterBuilder, RosterCard, ReportButton, useToast } from '../../components';
 import FavoriteButton from '../../components/FavoriteButton/FavoriteButton';
 import Modal from '../../components/Modal/Modal';
-import PreInvite from '../../components/PreInvite/PreInvite';
+import Notify from '../../components/Notify/Notify';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useRoster } from '../../hooks/useRoster';
 import InvitePicker from './InvitePicker';
@@ -87,10 +87,10 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
 
   const [inviting, setInviting] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
-  /** pre-invite the people being added; off by default so saves stay private */
-  const [notify, setNotify] = useState(false);
+  /** notify the people being added; off by default so saves stay private */
+  const [notifyOnAdd, setNotifyOnAdd] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const { people: roster, setPeople: setRoster, busyId, preInvite, remove } = useRoster(members);
+  const { people: roster, setPeople: setRoster, busyId, notify, remove } = useRoster(members);
   const favorites = useFavorites(editorId);
   const [others, setOthers] = useState(invitable);
   /** true while the add dialog's save is in flight */
@@ -134,7 +134,7 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
 
   const openInvite = () => {
     setPicked([]);
-    setNotify(false);
+    setNotifyOnAdd(false);
     setInviting(true);
   };
 
@@ -150,7 +150,7 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
       const response = await fetch('/api/roster/invites', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ freelancerIds: chosen.map((member) => member.id), notify }),
+        body: JSON.stringify({ freelancerIds: chosen.map((member) => member.id), notify: notifyOnAdd }),
       });
 
       const body = (await response.json().catch(() => null)) as {
@@ -167,8 +167,8 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
       const added = chosen.map((member) => ({
         ...member,
         invitedAt: savedAt.get(member.id) ?? new Date().toISOString(),
-        inviteStatus: (notify ? 'pending' : 'accepted') as RosterInviteStatus,
-        notified: notify,
+        inviteStatus: (notifyOnAdd ? 'pending' : 'accepted') as RosterInviteStatus,
+        notified: notifyOnAdd,
       }));
 
       // saving is immediate: the freelancer is on the roster whether or not they were told
@@ -176,11 +176,11 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
       setOthers((list) => list.filter((member) => !picked.includes(member.id)));
       showToast(
         added.length === 1
-          ? notify
-            ? `Saved ${added[0].name} and sent a pre-invitation`
+          ? notifyOnAdd
+            ? `Saved ${added[0].name} and sent a notification`
             : `Saved ${added[0].name} to your roster`
-          : notify
-            ? `Saved ${added.length} freelancers and sent pre-invitations`
+          : notifyOnAdd
+            ? `Saved ${added.length} freelancers and sent notifications`
             : `Saved ${added.length} freelancers to your roster`
       );
       setInviting(false);
@@ -337,7 +337,7 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
                         {member.invitedAt ? `Saved ${formatAdded(member.invitedAt)}` : 'On your roster'}
                       </span>
                       <span className={styles.footerActions}>
-                        <PreInvite member={member} busy={busyId === member.id} onPreInvite={preInvite} />
+                        <Notify member={member} busy={busyId === member.id} onNotify={notify} />
                         <FavoriteButton
                           name={member.name}
                           favorite={favorites.ids.includes(member.id)}
@@ -407,9 +407,9 @@ export default function RosterBrowser({ editorId = '', members, invitable, loadF
         >
           <InvitePicker people={others} picked={picked} onToggle={togglePick} />
           <label className={styles.notifyRow}>
-            <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
+            <input type="checkbox" checked={notifyOnAdd} onChange={(event) => setNotifyOnAdd(event.target.checked)} />
             <span>
-              <strong>Send a pre-invitation</strong>
+              <strong>Notify them</strong>
               <small>Optional. They are saved either way; this lets them know and asks if they are interested.</small>
             </span>
           </label>
