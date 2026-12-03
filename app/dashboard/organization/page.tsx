@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import AssignmentDrawer from '../../components/AssignmentDrawer/AssignmentDrawer';
 import { countAssignmentsByStatus, listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import { listOrganizationTeam, type OrganizationMember } from '../../../lib/organization';
@@ -30,7 +30,7 @@ export default async function OrganizationPage({ searchParams }: OrganizationPag
   // The organization view belongs to the editor side of the desk
   await requireWorkspace('editor');
 
-  const { userId } = await auth();
+  const userId = await getActingUserId();
   const viewer = userId ? await loadAssignmentViewer(userId) : null;
   const organizationId = viewer?.organizationId ?? null;
 

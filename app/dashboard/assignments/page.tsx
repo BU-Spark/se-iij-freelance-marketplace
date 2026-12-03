@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import type { Assignment } from '../../types/assignments.types';
 import { listOpenAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import { requireWorkspace } from '../../../lib/workspace';
@@ -22,7 +22,7 @@ export default async function AssignmentsPage({ searchParams }: AssignmentsPageP
 
   try {
     // Editors only see their own organization's assignments; freelancers see every open one
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     const viewer = userId ? await loadAssignmentViewer(userId) : null;
     assignments = await listOpenAssignments(viewer);
   } catch (error) {

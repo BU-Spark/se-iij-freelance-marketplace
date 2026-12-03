@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { listInvitesForFreelancer, type RosterInvite } from '../../../lib/roster';
 import { listOpenAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import type { DeskAssignment } from '../../types/dashboard.types';
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 type FreelancerPageProps = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function FreelancerPage({ searchParams }: FreelancerPageProps) {
-  const { userId } = await auth();
+  const userId = await getActingUserId();
 
   let invites: RosterInvite[] = [];
   try {

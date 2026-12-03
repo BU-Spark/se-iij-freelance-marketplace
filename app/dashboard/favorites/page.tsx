@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { loadEditorRoster } from '../../../lib/roster';
 import { requireWorkspace } from '../../../lib/workspace';
 import type { RosterMember } from '../../types/dashboard.types';
@@ -17,7 +17,7 @@ export default async function FavoritesPage() {
   let editorId = '';
 
   try {
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     editorId = userId ?? '';
 
     if (userId) {

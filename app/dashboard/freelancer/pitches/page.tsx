@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../../lib/viewAs';
 import type { Pitch } from '../../../types/dashboard.types';
 import { listPitchesForFreelancer, loadPitchViewer } from '../../../../lib/pitches';
 import { requireWorkspace } from '../../../../lib/workspace';
@@ -15,7 +15,7 @@ export default async function MyPitchesPage() {
   // The pitches this freelancer sent; a failed load shows the empty state rather than crashing
   let pitches: Pitch[] = [];
   try {
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     const viewer = userId ? await loadPitchViewer(userId) : null;
     pitches = viewer ? await listPitchesForFreelancer(viewer.userId) : [];
   } catch (error) {

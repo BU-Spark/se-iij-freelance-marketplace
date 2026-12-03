@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
 import { loadProfileRow } from '../../../lib/profile';
@@ -59,7 +60,7 @@ async function addRoleToUser(
 }
 
 export async function GET() {
-  const { userId } = await auth();
+  const userId = await getActingUserId();
 
   if (!userId) {
     return NextResponse.json({ error: 'You must be signed in to view your profile.' }, { status: 401 });

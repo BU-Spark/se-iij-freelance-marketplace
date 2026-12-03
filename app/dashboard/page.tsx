@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../lib/viewAs';
 import AvailabilityColumn from './components/AvailabilityColumn';
 import AssignmentsColumn from './components/AssignmentsColumn';
 import styles from './dashboard.module.css';
@@ -33,7 +33,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
   let nextCursor: string | null = null;
   let counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0 };
   try {
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     const viewer = userId ? await loadAssignmentViewer(userId) : null;
     const [page, statusCounts] = await Promise.all([listDeskAssignments(viewer), countAssignmentsByStatus(viewer)]);
     posted = page.items;
@@ -47,7 +47,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
   let roster: RosterMember[] = [];
   let rosterFailed = false;
   try {
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     if (userId) {
       const { members } = await loadEditorRoster(userId);
       roster = members;

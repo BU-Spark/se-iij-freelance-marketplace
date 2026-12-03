@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import type { Pitch } from '../../types/dashboard.types';
 import { listPitchesForEditor, loadPitchViewer } from '../../../lib/pitches';
 import { requireWorkspace } from '../../../lib/workspace';
@@ -16,7 +16,7 @@ export default async function PitchesPage() {
   let pitches: Pitch[] = [];
   let editorId: string | undefined;
   try {
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     const viewer = userId ? await loadPitchViewer(userId) : null;
     editorId = viewer?.userId;
     pitches = viewer ? await listPitchesForEditor(viewer.userId) : [];

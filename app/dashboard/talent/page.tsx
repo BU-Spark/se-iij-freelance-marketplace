@@ -1,4 +1,4 @@
-import { auth } from '@clerk/nextjs/server';
+import { getActingUserId } from '../../../lib/viewAs';
 import { listSavedIds } from '../../../lib/roster';
 import { listTalentFilterOptions, searchTalent } from '../../../lib/talent';
 import type { TalentFilterOptions, TalentMember } from '../../types/talent.types';
@@ -28,7 +28,7 @@ export default async function TalentPage({ searchParams }: TalentPageProps) {
 
   // Which of these people are already on the editor's roster; a failure only loses the "Saved" mark
   try {
-    const { userId } = await auth();
+    const userId = await getActingUserId();
     editorId = userId ?? '';
     if (userId) savedIds = await listSavedIds(userId);
   } catch (error) {
