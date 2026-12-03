@@ -6,13 +6,16 @@ import {
   canEditPitch,
   canViewPitch,
   createPitch,
+  createPitchMessage,
   findEditorByEmail,
   getPitch,
+  listPitchMessages,
   listPitchesForEditor,
   listPitchesForFreelancer,
   loadPitchViewer,
   saveFeedback,
   setPitchStatus,
+  toMessage,
   toPitch,
   type PitchRow,
   type PitchViewer,
@@ -268,5 +271,68 @@ describe('saveFeedback', () => {
     await saveFeedback(PITCH_ID, { decision: 'revision_requested', comments: '', strengths: '', improvements: '' });
 
     expect(queryMock.mock.calls[0][1][2]).toBe('negotiating');
+  });
+});
+
+const MESSAGE_AT = new Date('2026-12-01T10:15:00.000Z');
+
+const messageRow = {
+  id: '22222222-3333-4444-5555-666666666666',
+  pitch_id: PITCH_ID,
+  sender_user_id: FREELANCER_ID,
+  body: 'Can we file by Friday?',
+  created_at: MESSAGE_AT,
+};
+
+describe('toMessage', () => {
+  it('treats the pitch as the conversation', () => {
+    expect(toMessage(messageRow)).toEqual({
+      id: messageRow.id,
+      conversationId: PITCH_ID,
+      senderId: FREELANCER_ID,
+      body: 'Can we file by Friday?',
+      createdAt: MESSAGE_AT,
+    });
+  });
+});
+
+describe('listPitchMessages', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('reads the thread oldest first', async () => {
+    queryMock.mockResolvedValue({ rows: [messageRow] });
+
+    const messages = await listPitchMessages(PITCH_ID);
+
+    const sql = String(queryMock.mock.calls[0][0]);
+    expect(sql).toContain('FROM pitch_messages');
+    expect(sql).toContain('ORDER BY created_at ASC');
+    expect(queryMock.mock.calls[0][1]).toEqual([PITCH_ID]);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].conversationId).toBe(PITCH_ID);
+  });
+
+  it('skips the query for an id that is not a UUID', async () => {
+    await expect(listPitchMessages('p1')).resolves.toEqual([]);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('createPitchMessage', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('inserts the message and returns what was stored', async () => {
+    queryMock.mockResolvedValue({ rows: [messageRow] });
+
+    const message = await createPitchMessage(PITCH_ID, FREELANCER_ID, 'Can we file by Friday?');
+
+    expect(String(queryMock.mock.calls[0][0])).toContain('INSERT INTO pitch_messages');
+    expect(queryMock.mock.calls[0][1]).toEqual([PITCH_ID, FREELANCER_ID, 'Can we file by Friday?']);
+    expect(message?.body).toBe('Can we file by Friday?');
+  });
+
+  it('returns null for a sender that is not a UUID', async () => {
+    await expect(createPitchMessage(PITCH_ID, 'editor', 'Hi')).resolves.toBeNull();
+    expect(queryMock).not.toHaveBeenCalled();
   });
 });

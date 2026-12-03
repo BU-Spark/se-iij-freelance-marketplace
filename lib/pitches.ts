@@ -1,6 +1,7 @@
 import { db } from './db';
 import { STATUS_FOR_DECISION } from '../app/utils/pitch.utils';
 import type { Pitch, PitchFeedback, PitchStatus } from '../app/types/dashboard.types';
+import type { Message } from '../app/types/messages.types';
 
 export { STATUS_FOR_DECISION };
 
@@ -224,4 +225,52 @@ export async function saveFeedback(pitchId: string, feedback: PitchFeedback): Pr
     [pitchId, JSON.stringify(feedback), STATUS_FOR_DECISION[feedback.decision]]
   );
   return (result.rowCount ?? 0) > 0;
+}
+
+/** A row from the `pitch_messages` table, as `pg` returns it */
+type PitchMessageRow = {
+  id: string;
+  pitch_id: string;
+  sender_user_id: string;
+  body: string;
+  created_at: Date;
+};
+
+/** The pitch is the conversation, so its id travels as `conversationId` */
+export function toMessage(row: PitchMessageRow): Message {
+  return {
+    id: row.id,
+    conversationId: row.pitch_id,
+    senderId: row.sender_user_id,
+    body: row.body,
+    createdAt: new Date(row.created_at),
+  };
+}
+
+/** Every message on a pitch, oldest first — both sides poll the same query */
+export async function listPitchMessages(pitchId: string): Promise<Message[]> {
+  if (!UUID_PATTERN.test(pitchId)) return [];
+
+  const { rows } = await db.query<PitchMessageRow>(
+    `SELECT id, pitch_id, sender_user_id, body, created_at
+       FROM pitch_messages
+      WHERE pitch_id = $1
+      ORDER BY created_at ASC, id ASC`,
+    [pitchId]
+  );
+  return rows.map(toMessage);
+}
+
+/** Stores one chat message and reads it back, so the sender appends exactly what was saved */
+export async function createPitchMessage(pitchId: string, senderUserId: string, body: string): Promise<Message | null> {
+  if (!UUID_PATTERN.test(pitchId) || !UUID_PATTERN.test(senderUserId)) return null;
+
+  const { rows } = await db.query<PitchMessageRow>(
+    `INSERT INTO pitch_messages (pitch_id, sender_user_id, body)
+     VALUES ($1, $2, $3)
+     RETURNING id, pitch_id, sender_user_id, body, created_at`,
+    [pitchId, senderUserId, body]
+  );
+
+  return rows[0] ? toMessage(rows[0]) : null;
 }

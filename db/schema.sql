@@ -405,3 +405,16 @@ CREATE TABLE IF NOT EXISTS assignment_responses (
 -- The freelancer dashboard loads every answer this person has given
 CREATE INDEX IF NOT EXISTS assignment_responses_freelancer_idx
   ON assignment_responses (freelancer_user_id);
+
+-- Chat between the freelancer and the target editor on an accepted pitch; the pitch is the
+-- conversation, so a message points at its pitch rather than a separate conversations row.
+CREATE TABLE IF NOT EXISTS pitch_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  pitch_id UUID NOT NULL REFERENCES pitches(id) ON DELETE CASCADE,
+  sender_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- The thread reads oldest first; both sides poll the same query
+CREATE INDEX IF NOT EXISTS pitch_messages_pitch_idx ON pitch_messages (pitch_id, created_at);
