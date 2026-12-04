@@ -25,10 +25,10 @@ describe('Home (StoryMatch welcome page)', () => {
     expect(screen.getByRole('link', { name: /log in/i })).toHaveAttribute('href', '/login');
   });
 
-  it('renders the StoryMatch logo', () => {
+  it('renders the IIJ logo', () => {
     expect(
       screen.getByRole('img', {
-        name: /storymatch logo/i,
+        name: /institute for independent journalists logo/i,
       })
     ).toBeInTheDocument();
   });
