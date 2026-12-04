@@ -15,7 +15,7 @@ export type HomepageCopy = {
 /** Stands in until the team saves a copy, and on the homepage if the row cannot be read */
 export const DEFAULT_HOMEPAGE_COPY: HomepageCopy = {
   eyebrow: 'The freelance assignment desk',
-  headline: 'Welcome to the',
+  headline: 'Welcome to',
   highlightedLine: 'StoryMatch',
   blurb:
     'Where newsroom editors meet the independent journalists who can take the work. Set up your profile in under two minutes.',
