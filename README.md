@@ -196,6 +196,18 @@ The script refuses `sk_live_…` keys and `+clerk_test@` addresses.
 first password sign-in from a new device, that code cannot arrive — seed an address you can
 read, or turn Device Trust off for the development instance.
 
+### The admin's own account
+
+The admin sidebar shows who is signed in, using the name and sign-in email Clerk holds. The
+**My account** tab (`/admin/account`) lets an admin change their first and last name, change
+their password, review the devices that are signed in, and sign out. Password and session
+controls are Clerk's, so they work the same as the app's settings pages.
+
+A name change is written to Clerk first, then
+[`PATCH /api/admin/me`](./app/api/admin/me/route.ts) updates `users.first_name` and
+`users.last_name` so the Accounts tab stays in step. The endpoint is admin-only and answers
+401 and 403 for anyone outside the team, like the other admin APIs.
+
 ### Migrations in CI
 
 [`db/schema.sql`](./db/schema.sql) is checked by the pipeline in
