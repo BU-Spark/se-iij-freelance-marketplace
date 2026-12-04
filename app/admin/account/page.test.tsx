@@ -54,4 +54,28 @@ describe('AdminAccountPage', () => {
     expect(screen.getByRole('heading', { name: 'Password' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "Where you're signed in" })).toBeInTheDocument();
   });
+
+  it('offers to verify an unverified sign-in email', () => {
+    user.mockReturnValue({
+      user: {
+        firstName: 'Joe',
+        lastName: 'Lam',
+        passwordEnabled: true,
+        primaryEmailAddress: {
+          emailAddress: 'joe@example.com',
+          verification: { status: 'unverified' },
+          prepareVerification: jest.fn(),
+          attemptVerification: jest.fn(),
+        },
+        getSessions: jest.fn(() => new Promise<never[]>(() => {})),
+        update: jest.fn(),
+        reload: jest.fn(),
+      },
+      isLoaded: true,
+    } as unknown as ReturnType<typeof useUser>);
+
+    renderPage();
+
+    expect(screen.getByRole('button', { name: 'Verify email' })).toBeInTheDocument();
+  });
 });

@@ -16,7 +16,7 @@ export default function AdminAccountPage() {
           <h2 id="admin-security-heading">Sign-in &amp; security</h2>
           <p>Your email, password and the devices that are currently signed in.</p>
         </div>
-        <AccountSettings />
+        <AccountSettings allowEmailVerification />
       </section>
     </div>
   );

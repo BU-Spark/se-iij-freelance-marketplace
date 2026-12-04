@@ -15,14 +15,20 @@ const makeSession = (id: string, browserName: string) => ({
   revoke: jest.fn().mockResolvedValue(undefined),
 });
 
+const makeEmailAddress = (status: 'verified' | 'unverified', overrides: Record<string, unknown> = {}) => ({
+  emailAddress: 'marina@example.com',
+  verification: { status },
+  prepareVerification: jest.fn().mockResolvedValue(undefined),
+  attemptVerification: jest.fn().mockResolvedValue({ verification: { status: 'verified' } }),
+  ...overrides,
+});
+
 const makeUser = (overrides: Record<string, unknown> = {}) => ({
   passwordEnabled: true,
-  primaryEmailAddress: {
-    emailAddress: 'marina@example.com',
-    verification: { status: 'verified' },
-  },
+  primaryEmailAddress: makeEmailAddress('verified'),
   getSessions: jest.fn().mockResolvedValue([]),
   updatePassword: jest.fn().mockResolvedValue(undefined),
+  reload: jest.fn().mockResolvedValue(undefined),
   ...overrides,
 });
 
@@ -32,7 +38,7 @@ const signOut = jest.fn();
  * Renders with the Clerk hooks mocked. The session list loads in an effect, so the render is
  * flushed before returning to keep those state updates inside act().
  */
-const renderAccount = async (details = makeUser()) => {
+const renderAccount = async (details = makeUser(), allowEmailVerification = false) => {
   user.mockReturnValue({ user: details, isLoaded: true } as unknown as ReturnType<typeof useUser>);
   clerk.mockReturnValue({
     signOut,
@@ -41,7 +47,7 @@ const renderAccount = async (details = makeUser()) => {
 
   render(
     <ToastProvider>
-      <AccountSettings fallbackEmail="fallback@example.com" />
+      <AccountSettings fallbackEmail="fallback@example.com" allowEmailVerification={allowEmailVerification} />
     </ToastProvider>
   );
 
@@ -78,6 +84,62 @@ describe('AccountSettings', () => {
     );
 
     expect(screen.getByText('fallback@example.com')).toBeInTheDocument();
+  });
+
+  it('verifies an unverified sign-in email with a one-time code', async () => {
+    const address = makeEmailAddress('unverified');
+    address.attemptVerification.mockImplementation(async () => {
+      address.verification.status = 'verified';
+      return address;
+    });
+    const details = await renderAccount(makeUser({ primaryEmailAddress: address }), true);
+
+    expect(screen.getByText('Not verified yet')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify email' }));
+    expect(await screen.findByText('We sent a 6-digit code to marina@example.com.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(await screen.findByText('Email verified')).toBeInTheDocument();
+    expect(address.prepareVerification).toHaveBeenCalledWith({ strategy: 'email_code' });
+    expect(address.attemptVerification).toHaveBeenCalledWith({ code: '123456' });
+    expect(details.reload).toHaveBeenCalled();
+    expect(await screen.findByText('Verified')).toBeInTheDocument();
+  });
+
+  it('keeps the code form open when the code is rejected', async () => {
+    const address = makeEmailAddress('unverified', {
+      attemptVerification: jest.fn().mockResolvedValue({ verification: { status: 'failed' } }),
+    });
+    const details = await renderAccount(makeUser({ primaryEmailAddress: address }), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify email' }));
+    fireEvent.change(await screen.findByLabelText('Verification code'), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(await screen.findByText('That verification code is not valid.')).toBeInTheDocument();
+    expect(details.reload).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Verification code')).toBeInTheDocument();
+  });
+
+  it('surfaces the Clerk message when the code cannot be sent', async () => {
+    const address = makeEmailAddress('unverified', {
+      prepareVerification: jest.fn().mockRejectedValue({ errors: [{ longMessage: 'Too many requests.' }] }),
+    });
+    await renderAccount(makeUser({ primaryEmailAddress: address }), true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify email' }));
+
+    expect(await screen.findByText('Too many requests.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verify email' })).toBeInTheDocument();
+  });
+
+  it('leaves the verify control off where it is not asked for', async () => {
+    await renderAccount(makeUser({ primaryEmailAddress: makeEmailAddress('unverified') }));
+
+    expect(screen.queryByRole('button', { name: 'Verify email' })).not.toBeInTheDocument();
   });
 
   it('changes the password with the current one', async () => {

@@ -41,13 +41,15 @@ const sessionMeta = (session: ClerkSession): string => {
 type AccountSettingsProps = {
   /** Shown until Clerk hands back the signed-in user, so the card is never blank */
   fallbackEmail?: string;
+  /** Offers a one-time-code check for the sign-in email. Only the admin account page opts in. */
+  allowEmailVerification?: boolean;
 };
 
 /**
  * The sign-in side of settings: which email signs you in, the password, and the devices that are
  * signed in. Everything here is Clerk's, so the email itself is shown but not edited here.
  */
-export default function AccountSettings({ fallbackEmail }: AccountSettingsProps) {
+export default function AccountSettings({ fallbackEmail, allowEmailVerification = false }: AccountSettingsProps) {
   const { user } = useUser();
   const { signOut, session } = useClerk();
   const { showToast } = useToast();
@@ -65,10 +67,17 @@ export default function AccountSettings({ fallbackEmail }: AccountSettingsProps)
   const [busySession, setBusySession] = useState<string | null>(null);
   const [signingOutOthers, setSigningOutOthers] = useState(false);
 
+  const [verifyingEmail, setVerifyingEmail] = useState<'send' | 'verify' | null>(null);
+  const [codeSent, setCodeSent] = useState(false);
+  const [emailCode, setEmailCode] = useState('');
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
   const currentSessionId = session?.id;
   const passwordEnabled = user?.passwordEnabled ?? false;
-  const email = user?.primaryEmailAddress?.emailAddress ?? fallbackEmail ?? '';
-  const emailVerified = user?.primaryEmailAddress?.verification?.status === 'verified';
+  const primaryEmail = user?.primaryEmailAddress ?? null;
+  const email = primaryEmail?.emailAddress ?? fallbackEmail ?? '';
+  const emailVerified = primaryEmail?.verification?.status === 'verified';
 
   const loadSessions = useCallback(async () => {
     if (!user) return;
@@ -159,6 +168,48 @@ export default function AccountSettings({ fallbackEmail }: AccountSettingsProps)
     }
   };
 
+  const sendEmailCode = async () => {
+    if (!primaryEmail) return;
+
+    setVerifyError(null);
+    setVerifyingEmail('send');
+    try {
+      await primaryEmail.prepareVerification({ strategy: 'email_code' });
+      setCodeSent(true);
+      setVerifyNotice(`We sent a 6-digit code to ${primaryEmail.emailAddress}.`);
+    } catch (error) {
+      setVerifyError(clerkMessage(error, 'Could not send the code. Please try again.'));
+    } finally {
+      setVerifyingEmail(null);
+    }
+  };
+
+  const verifyEmail = async () => {
+    if (!primaryEmail || !user) return;
+
+    setVerifyError(null);
+    setVerifyingEmail('verify');
+    try {
+      const result = await primaryEmail.attemptVerification({ code: emailCode.trim() });
+
+      if (result.verification?.status !== 'verified') {
+        setVerifyError('That verification code is not valid.');
+        return;
+      }
+
+      // the badge reads Clerk's resource, so reload it after the address is proven
+      await user.reload();
+      setCodeSent(false);
+      setEmailCode('');
+      setVerifyNotice(null);
+      showToast('Email verified', 'success');
+    } catch (error) {
+      setVerifyError(clerkMessage(error, 'That verification code is not valid.'));
+    } finally {
+      setVerifyingEmail(null);
+    }
+  };
+
   const othersCount = sessions.filter((item) => item.id !== currentSessionId).length;
 
   return (
@@ -192,6 +243,69 @@ export default function AccountSettings({ fallbackEmail }: AccountSettingsProps)
             )}
           </span>
         </div>
+
+        {allowEmailVerification && primaryEmail && !emailVerified && (
+          <div className={styles.verify}>
+            {codeSent ? (
+              <>
+                <p className={styles.verifyNotice} role="status">
+                  {verifyNotice}
+                </p>
+                <div className={styles.verifyControls}>
+                  <label className={styles.verifyField}>
+                    <span className={styles.verifyLabel}>Verification code</span>
+                    <input
+                      className={styles.verifyInput}
+                      value={emailCode}
+                      onChange={(event) => setEmailCode(event.target.value)}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      aria-label="Verification code"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className={styles.buttonPrimary}
+                    onClick={() => void verifyEmail()}
+                    disabled={verifyingEmail === 'verify' || !emailCode.trim()}
+                  >
+                    {verifyingEmail === 'verify' ? 'Verifying…' : 'Verify'}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => void sendEmailCode()}
+                    disabled={verifyingEmail === 'send'}
+                  >
+                    {verifyingEmail === 'send' ? 'Sending…' : 'Send a new code'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className={styles.cardHint}>
+                  We&apos;ll email a one-time code to this address to prove it&apos;s yours.
+                </p>
+                <div className={styles.verifyControls}>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    onClick={() => void sendEmailCode()}
+                    disabled={verifyingEmail === 'send'}
+                  >
+                    {verifyingEmail === 'send' ? 'Sending…' : 'Verify email'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {verifyError && (
+              <p className={styles.verifyError} role="alert">
+                {verifyError}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       <section className={styles.card} aria-labelledby="account-password-title">
