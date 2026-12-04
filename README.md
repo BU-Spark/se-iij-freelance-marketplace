@@ -203,6 +203,11 @@ The admin sidebar shows who is signed in, using the name and sign-in email Clerk
 their password, review the devices that are signed in, and sign out. Password and session
 controls are Clerk's, so they work the same as the app's settings pages.
 
+An unverified sign-in email shows a **Verify email** button. Clerk emails a one-time code to
+the address, and entering it turns the badge to **Verified** (the same code strategy onboarding
+uses for work emails). Verification is self-serve: the admin area stays available while the
+address is unverified, and the placeholder address from `seed:admin` cannot receive the code.
+
 A name change is written to Clerk first, then
 [`PATCH /api/admin/me`](./app/api/admin/me/route.ts) updates `users.first_name` and
 `users.last_name` so the Accounts tab stays in step. The endpoint is admin-only and answers
