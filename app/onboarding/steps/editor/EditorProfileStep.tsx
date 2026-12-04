@@ -241,7 +241,11 @@ export default function EditorProfileStep(p: EditorProfileStepProps) {
         </div>
       </Section>
 
-      <Section title="Organization" hint="Pick your newsroom, or add one that isn't listed." color="var(--c-amber)">
+      <Section
+        title="Organization"
+        hint="Pick your newsroom, or create the page for one that isn't listed."
+        color="var(--c-amber)"
+      >
         <OrgPicker
           orgs={p.orgs}
           selected={data.organizationId}

@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import Modal from '../Modal/Modal';
+import OrgDetailsFields from '../../organizations/signup/OrgDetailsFields';
 import styles from './OrgPicker.module.css';
 import type { OrgOption } from '../../types/onboarding.types';
+
 type OrgPickerProps = {
   orgs: OrgOption[];
   selected: string;
@@ -11,17 +14,7 @@ type OrgPickerProps = {
 };
 
 export default function OrgPicker({ orgs, selected, onSelect, onAdd }: OrgPickerProps) {
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [city, setCity] = useState('');
-
-  const save = () => {
-    if (!name.trim()) return;
-    onAdd({ id: `org-${Date.now()}`, name: name.trim(), city: city.trim() || '—' });
-    setName('');
-    setCity('');
-    setAdding(false);
-  };
+  const [creating, setCreating] = useState(false);
 
   return (
     <div className={styles.orgGrid}>
@@ -38,28 +31,25 @@ export default function OrgPicker({ orgs, selected, onSelect, onAdd }: OrgPicker
         </button>
       ))}
 
-      {adding ? (
-        <div className={`${styles.orgAdd} ${styles.fadeIn}`}>
-          <input autoFocus placeholder="Newsroom name" value={name} onChange={(e) => setName(e.target.value)} />
-          <input
-            placeholder="City"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-          />
-          <div className={styles.orgAddActions}>
-            <button type="button" onClick={() => setAdding(false)}>
-              Cancel
-            </button>
-            <button type="button" className={styles.miniPrimary} onClick={save}>
-              Add
-            </button>
+      <button type="button" className={styles.orgNew} onClick={() => setCreating(true)}>
+        <span>＋</span> Create a new organization page
+      </button>
+
+      {creating && (
+        <Modal
+          title="Create your organization page"
+          subtitle="Tell freelancers who you are, what you cover and how to work with you."
+          onClose={() => setCreating(false)}
+        >
+          <div className={styles.dialog}>
+            <OrgDetailsFields
+              onPosted={(organization) => {
+                onAdd(organization);
+                setCreating(false);
+              }}
+            />
           </div>
-        </div>
-      ) : (
-        <button type="button" className={styles.orgNew} onClick={() => setAdding(true)}>
-          <span>＋</span> Add new organization
-        </button>
+        </Modal>
       )}
     </div>
   );

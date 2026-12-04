@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { saveOrganizationPage } from '../../../lib/organizationPages';
+import { listOrganizationPages, saveOrganizationPage } from '../../../lib/organizationPages';
 import { REACH_LABEL, type OrgReach } from '../../dashboard/freelancer/organizations/constants';
 import type { OrgDetails } from '../../organizations/signup/orgSignup';
 import { validateOrgDetails } from '../../organizations/signup/orgSignup.validation';
@@ -29,6 +29,25 @@ function readDetails(body: unknown): OrgDetails | null {
   if (!beats.every((beat) => typeof beat === 'string' && beat.trim() && beat.length <= MAX_BEAT_LENGTH)) return null;
 
   return { ...text, reach: reach as OrgReach, beats: beats as string[] };
+}
+
+/** Every posted newsroom page, for people picking one during onboarding or browsing organizations */
+export async function GET() {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return NextResponse.json({ error: 'Log in to see organizations.' }, { status: 401 });
+  }
+
+  try {
+    const organizations = await listOrganizationPages();
+    return NextResponse.json({
+      organizations: organizations.map(({ id, name, city }) => ({ id, name, city })),
+    });
+  } catch (error) {
+    console.error('Failed to load organizations.', error);
+    return NextResponse.json({ error: 'Unable to load organizations right now.' }, { status: 500 });
+  }
 }
 
 /** Posts the signed-in person's newsroom page so freelancers can read it */

@@ -54,6 +54,13 @@ const stepTitle = (step: Step): string => {
 
 const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
+/** One row from GET /api/organizations, narrowed so a malformed body cannot reach the picker */
+const isOrgOption = (value: unknown): value is OrgOption => {
+  if (!value || typeof value !== 'object') return false;
+  const org = value as Record<string, unknown>;
+  return typeof org.id === 'string' && typeof org.name === 'string' && typeof org.city === 'string';
+};
+
 export default function OnboardingPage() {
   const [roles, setRoles] = useState<OnboardingRole[]>([]);
   /** Roles already on the saved profile when a flow is seeded to add another one */
@@ -100,6 +107,41 @@ export default function OnboardingPage() {
     };
 
     void loadBeats();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Newsrooms posted through organization signup join the built-in samples, so an editor can pick
+  // the page they just created. The samples keep the picker usable if the endpoint cannot be read.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadOrgs = async () => {
+      try {
+        const response = await fetch('/api/organizations');
+        if (!response.ok) return;
+
+        const body: unknown = await response.json();
+        if (!body || typeof body !== 'object' || !('organizations' in body) || !Array.isArray(body.organizations))
+          return;
+
+        const posted = body.organizations.filter(isOrgOption);
+        if (cancelled) return;
+
+        // Keep a page created while this list was loading, and never show the same newsroom twice
+        setOrgs((current) => {
+          const merged = new Map<string, OrgOption>(posted.map((org) => [org.id, org]));
+          for (const org of [...current, ...DEFAULT_ORGS]) if (!merged.has(org.id)) merged.set(org.id, org);
+          return [...merged.values()];
+        });
+      } catch {
+        // leave the built-in list in place
+      }
+    };
+
+    void loadOrgs();
 
     return () => {
       cancelled = true;

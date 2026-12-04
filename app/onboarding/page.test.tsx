@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import OnboardingPage from './page';
 import { loadProfile } from '../hooks';
 
@@ -336,12 +336,54 @@ describe('Onboarding page', () => {
       expect(screen.getByRole('heading', { level: 1, name: /welcome aboard/i })).toBeInTheDocument();
     });
 
-    it('lets the editor add a new organization', () => {
-      fireEvent.click(screen.getByRole('button', { name: /add new organization/i }));
-      fireEvent.change(screen.getByPlaceholderText(/newsroom name/i), { target: { value: 'Harbor Gazette' } });
-      fireEvent.change(screen.getByPlaceholderText(/city/i), { target: { value: 'Boston' } });
-      fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
-      expect(screen.getByRole('button', { name: /harbor gazette/i })).toBeInTheDocument();
+    it('creates a new organization page in a dialog', async () => {
+      (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+        if (url === '/api/organizations') {
+          return {
+            ok: true,
+            json: async () => ({ organization: { id: 'harbor', name: 'Harbor Gazette', city: 'Boston' } }),
+          };
+        }
+
+        return { ok: true, json: async () => ({ saved: true, roles: ['editor'] }) };
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /create a new organization page/i }));
+
+      const dialog = await screen.findByRole('dialog', { name: /create your organization page/i });
+      fireEvent.change(within(dialog).getByLabelText(/^organization name/i), {
+        target: { value: 'Harbor Gazette' },
+      });
+      fireEvent.change(within(dialog).getByLabelText(/^website/i), { target: { value: 'harborgazette.com' } });
+      fireEvent.change(within(dialog).getByLabelText(/^city/i), { target: { value: 'Boston' } });
+      fireEvent.change(within(dialog).getByLabelText(/^tagline/i), { target: { value: 'Local news' } });
+      fireEvent.change(within(dialog).getByLabelText(/^about/i), { target: { value: 'A local newsroom.' } });
+      fireEvent.focus(within(dialog).getByRole('combobox', { name: /beats/i }));
+      fireEvent.click(within(dialog).getByRole('option', { name: 'Tech' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: /create organization page/i }));
+
+      expect(await screen.findByRole('button', { name: /harbor gazette/i })).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('offers the newsrooms posted through organization signup', async () => {
+      (global.fetch as jest.Mock).mockImplementation(async (url: string) =>
+        url === '/api/organizations'
+          ? {
+              ok: true,
+              json: async () => ({
+                organizations: [{ id: 'org-9', name: 'Harbor Gazette', city: 'Boston' }],
+              }),
+            }
+          : { ok: true, json: async () => ({ saved: true, roles: ['editor'] }) }
+      );
+
+      cleanup();
+      render(<OnboardingPage />);
+      startAs(/i'm an editor/i);
+
+      expect(await screen.findByRole('button', { name: /harbor gazette/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /the meridian post/i })).toBeInTheDocument();
     });
 
     it('reaches the success screen with valid details', async () => {
