@@ -606,6 +606,21 @@
 }
 
 /* ------------------------------------------------------------------ */
+/*  Homepage: the welcome copy, edited with the shared Field rows      */
+/* ------------------------------------------------------------------ */
+
+.homepageForm {
+  display: grid;
+  gap: 18px;
+  max-width: 640px;
+}
+
+/* the one button sits on the left, under the fields */
+.homepageForm .action {
+  justify-self: start;
+}
+
+/* ------------------------------------------------------------------ */
 /*  Overview: the numbers the team checks first                        */
 /* ------------------------------------------------------------------ */
 
