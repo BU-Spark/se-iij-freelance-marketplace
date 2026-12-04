@@ -35,7 +35,10 @@ export default function OrganizationPanel({ org, onClose }: OrganizationPanelPro
             ...(org.founded ? [{ label: 'Founded', value: org.founded }] : []),
             ...(org.staffSize ? [{ label: 'Staff', value: org.staffSize }] : []),
             { label: 'Rate', value: org.rate },
-            { label: 'Open work', value: `${org.openAssignments} open assignments` },
+            {
+              label: 'Open work',
+              value: `${org.openAssignments} open ${org.openAssignments === 1 ? 'assignment' : 'assignments'}`,
+            },
           ]}
         />
 
