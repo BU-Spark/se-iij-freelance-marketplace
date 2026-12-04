@@ -9,6 +9,8 @@ import useLocalStorage from '../../hooks/useLocalStorage';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { DeskAssignment, DeskFilter, RosterMember } from '../../types/dashboard.types';
 import { filterAssignments } from '../../utils/dashboard.utils';
+import { isSampleAssignment } from '../sampleAssignments';
+import { SAMPLE_CANDIDATES } from '../sampleCandidates';
 import styles from '../dashboard.module.css';
 
 const FILTERS: SegmentOption<DeskFilter>[] = [
@@ -56,24 +58,34 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
   const visible = filterAssignments(items, filter);
   const filterLabel = FILTERS.find((f) => f.value === filter)?.label.toLowerCase();
   const reviewing = items.find((a) => a.id === reviewingId);
-  const nameOf = (id?: string) => roster.find((m) => m.id === id)?.name;
+  // the sample candidates only ever match sample assignments
+  const people = [...roster, ...SAMPLE_CANDIDATES];
+  const nameOf = (id?: string) => people.find((m) => m.id === id)?.name;
 
   // save the choice first: a failed request must not look like a successful assignment
   const assign = async (assignmentId: string, memberId: string) => {
     try {
-      const response = await fetch(`/api/assignments/${assignmentId}/assign`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId }),
-      });
+      // a sample has nothing to save, so it only changes on this page
+      if (!isSampleAssignment(assignmentId)) {
+        const response = await fetch(`/api/assignments/${assignmentId}/assign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId }),
+        });
 
-      if (!response.ok) throw new Error('assign failed');
+        if (!response.ok) throw new Error('assign failed');
+      }
 
       setItems((list) =>
         list.map((a) => (a.id === assignmentId ? { ...a, status: 'assigned', assignedToId: memberId } : a))
       );
       setReviewingId(undefined);
-      showToast('Assigned. The freelancer now sees it on their desk.', 'success');
+      showToast(
+        isSampleAssignment(assignmentId)
+          ? 'Assigned. This is a sample, so it resets on reload.'
+          : 'Assigned. The freelancer now sees it on their desk.',
+        'success'
+      );
     } catch {
       // leave the popup open so the editor can try again or pick someone else
       showToast('Could not assign this freelancer. Please try again.', 'error');
@@ -145,7 +157,7 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
       {reviewing && (
         <ReviewCandidates
           assignment={reviewing}
-          roster={roster}
+          roster={people}
           onAssign={(memberId) => assign(reviewing.id, memberId)}
           onClose={() => setReviewingId(undefined)}
         />

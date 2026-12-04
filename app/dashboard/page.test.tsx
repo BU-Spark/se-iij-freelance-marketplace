@@ -4,6 +4,7 @@ import type { Assignment } from '../types/assignments.types';
 import { SAMPLE_ROSTER as ROSTER } from '../../test/fixtures/roster';
 import { countAssignmentsByStatus, getAssignment, listDeskAssignments } from '../../lib/assignments';
 import { loadEditorRoster } from '../../lib/roster';
+import { listSampleDeskTasks } from './sampleAssignments';
 
 // No real browser URL in tests; pretend there's no "?new=assignment"
 jest.mock('next/navigation', () => ({
@@ -22,6 +23,11 @@ jest.mock('../../lib/assignments', () => ({
   loadAssignmentViewer: jest.fn(async () => viewer),
 }));
 jest.mock('../../lib/roster', () => ({ loadEditorRoster: jest.fn() }));
+// the temporary samples are left out unless a test asks for them, so the rest read the database alone
+jest.mock('./sampleAssignments', () => ({
+  ...jest.requireActual('./sampleAssignments'),
+  listSampleDeskTasks: jest.fn(() => []),
+}));
 
 const viewer = { userId: 'user-1', roles: ['editor'], organizationId: 'org-1' };
 
@@ -89,6 +95,21 @@ describe('Dashboard', () => {
     expect(within(counts).getByText('1 open')).toBeInTheDocument();
     expect(within(counts).getByText('1 pending')).toBeInTheDocument();
     expect(within(counts).getByText('1 assigned')).toBeInTheDocument();
+  });
+
+  it('lists the sample assignments with the real ones and counts them', async () => {
+    const { listSampleDeskTasks: actual } = jest.requireActual('./sampleAssignments');
+    (listSampleDeskTasks as jest.Mock).mockReturnValueOnce(actual());
+    listDeskAssignmentsMock.mockResolvedValue({ items: [postedAssignment], nextCursor: null });
+    countsMock.mockResolvedValue({ open: 1, invited: 0, assigned: 0 });
+
+    await renderDashboard();
+
+    const counts = screen.getByRole('list', { name: /assignment counts/i });
+    expect(within(counts).getByText('4 open')).toBeInTheDocument();
+    expect(within(counts).getByText('1 pending')).toBeInTheDocument();
+    expect(within(counts).getByText('2 assigned')).toBeInTheDocument();
+    expect(screen.getByText('Assigned to Andre Whitfield')).toBeInTheDocument();
   });
 
   it('offers Load more when the server has another page', async () => {
