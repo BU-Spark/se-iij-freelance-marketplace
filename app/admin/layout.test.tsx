@@ -56,12 +56,16 @@ describe('AdminLayout', () => {
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
   });
 
-  it('shows who is signed in', async () => {
+  it('shows who is signed in and points at their account', async () => {
     await renderLayout();
 
     const sidebar = screen.getByRole('complementary');
     expect(within(sidebar).getByText('Joe Lam')).toBeInTheDocument();
     expect(within(sidebar).getByText('joeulam345@gmail.com')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Open your account settings' })).toHaveAttribute(
+      'href',
+      '/admin/account'
+    );
   });
 
   it('keeps a nested route under its own section', async () => {

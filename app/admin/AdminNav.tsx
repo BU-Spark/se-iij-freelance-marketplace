@@ -18,6 +18,11 @@ export const ADMIN_TABS = [
     description: 'Change the welcome copy on the public homepage.',
   },
   { label: 'Accounts', href: '/admin/accounts', description: 'Find people and suspend or reactivate them.' },
+  {
+    label: 'My account',
+    href: '/admin/account',
+    description: 'Your name, and the details you sign in with.',
+  },
 ];
 
 export type SignedInIdentity = { name: string; email: string };
@@ -83,7 +88,7 @@ export function AdminIdentity({ identity }: { identity: SignedInIdentity }) {
       .join('') || 'A';
 
   return (
-    <div className={styles.identity}>
+    <Link href="/admin/account" className={styles.identity} aria-label="Open your account settings">
       <span className={styles.identityInitials} aria-hidden="true">
         {initials}
       </span>
@@ -91,7 +96,7 @@ export function AdminIdentity({ identity }: { identity: SignedInIdentity }) {
         <span className={styles.identityName}>{identity.name}</span>
         {identity.email && <span className={styles.identityEmail}>{identity.email}</span>}
       </span>
-    </div>
+    </Link>
   );
 }
 

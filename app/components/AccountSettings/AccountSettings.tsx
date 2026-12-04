@@ -13,7 +13,7 @@ type ClerkSession = Awaited<ReturnType<ClerkUser['getSessions']>>[number];
 const LAST_ACTIVE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
 /** Clerk throws `{ errors: [{ longMessage }] }`; anything else falls back to the plain message */
-const clerkMessage = (error: unknown, fallback: string): string => {
+export const clerkMessage = (error: unknown, fallback: string): string => {
   if (error && typeof error === 'object' && 'errors' in error) {
     const errors = (error as { errors?: { longMessage?: string; message?: string }[] }).errors;
     const first = errors?.[0];
