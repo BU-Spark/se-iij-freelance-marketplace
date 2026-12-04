@@ -1,8 +1,16 @@
+import { ORGANIZATIONS } from './freelancer/organizations/constants';
 import { findSampleAssignment, isSampleAssignment, listSampleTasks } from './sampleAssignments';
 
 describe('sample assignments', () => {
   const now = new Date(2030, 0, 1, 9, 0);
   const tasks = listSampleTasks('user-1', now);
+
+  it('gives each newsroom as many open samples as its card says', () => {
+    ORGANIZATIONS.forEach((org) => {
+      const open = tasks.filter((task) => task.organizationId === org.id && task.status === 'open');
+      expect(open).toHaveLength(org.openAssignments);
+    });
+  });
 
   it('names the newsroom on the card and links to the freelancer drawer', () => {
     expect(tasks[0].contact.desk).toBe('The Meridian Post');
@@ -11,6 +19,16 @@ describe('sample assignments', () => {
 
   it('keeps every deadline in the future', () => {
     tasks.forEach((task) => expect(task.deadline!.getTime()).toBeGreaterThan(now.getTime()));
+  });
+
+  it('addresses invited and in-progress samples to the freelancer looking', () => {
+    const invited = tasks.filter((task) => task.status === 'invited');
+    const assigned = tasks.filter((task) => task.status === 'assigned');
+
+    expect(invited).toHaveLength(1);
+    expect(invited[0].invitedIds).toEqual(['user-1']);
+    expect(assigned).toHaveLength(2);
+    assigned.forEach((task) => expect(task.assignedToId).toBe('user-1'));
   });
 
   it('finds a sample for the drawer by id and nothing else', () => {
