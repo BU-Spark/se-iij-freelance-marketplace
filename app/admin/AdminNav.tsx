@@ -20,6 +20,8 @@ export const ADMIN_TABS = [
   { label: 'Accounts', href: '/admin/accounts', description: 'Find people and suspend or reactivate them.' },
 ];
 
+export type SignedInIdentity = { name: string; email: string };
+
 /**
  * The section a nested route belongs to. Longest match first, so /admin/inbox/appeal-1 stays under
  * Inbox instead of being swallowed by Overview, which prefixes every admin path.
@@ -67,6 +69,29 @@ export function AdminNavLinks({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </ul>
     </nav>
+  );
+}
+
+/** Who is signed in, with a way through to their account settings */
+export function AdminIdentity({ identity }: { identity: SignedInIdentity }) {
+  const initials =
+    identity.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join('') || 'A';
+
+  return (
+    <div className={styles.identity}>
+      <span className={styles.identityInitials} aria-hidden="true">
+        {initials}
+      </span>
+      <span className={styles.identityText}>
+        <span className={styles.identityName}>{identity.name}</span>
+        {identity.email && <span className={styles.identityEmail}>{identity.email}</span>}
+      </span>
+    </div>
   );
 }
 
