@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "db:migrate": "node scripts/migrate.mjs",
+    "seed:admin": "node scripts/seed-admin.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --fix",
@@ -26,6 +27,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@clerk/backend": "3.25.0",
     "@eslint/compat": "^1.4.0",
     "@eslint/eslintrc": "^3.3.1",
     "@eslint/js": "^9.37.0",

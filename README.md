@@ -161,6 +161,41 @@ profile step. `users.roles` holds the set, with one row per role in `editors` an
 idempotent, so re-running `npm run db:migrate` migrates a `users.role` column into
 `users.roles` on an existing database.
 
+### Seeding a dev admin account
+
+Admins are Clerk identities whose `publicMetadata` lists `admin`, and they skip onboarding.
+`seed:admin` pre-creates one with a placeholder email, so you do not have to click through
+the Clerk Dashboard:
+
+```bash
+npm run seed:admin
+```
+
+The script uses the Clerk Backend API to create a **reserved** address (`admin@example.com`
+by default), a generated password (printed once), and `publicMetadata: { role: 'admin' }`.
+A reserved address is unverified but can still sign in, and nobody else can claim it. This
+is not an invitation email — the account exists immediately.
+
+Run `npm run db:migrate` first so the script can add the matching `users` row. Without
+`DATABASE_URL` the row is skipped; the admin layout adds it on the first visit anyway.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SEED_ADMIN_EMAIL` | `admin@example.com` | Placeholder address; replace it with the real one later |
+| `SEED_ADMIN_FIRST_NAME` | `Story` | |
+| `SEED_ADMIN_LAST_NAME` | `Match Admin` | |
+
+Useful flags:
+
+- `--dry-run` prints the resolved account without calling Clerk or Postgres.
+- `--force` resets the password and admin metadata when the address already exists.
+
+The script refuses `sk_live_…` keys and `+clerk_test@` addresses.
+
+`example.com` cannot receive mail. If Clerk's Device Trust asks for an email code on the
+first password sign-in from a new device, that code cannot arrive — seed an address you can
+read, or turn Device Trust off for the development instance.
+
 ### Migrations in CI
 
 [`db/schema.sql`](./db/schema.sql) is checked by the pipeline in
