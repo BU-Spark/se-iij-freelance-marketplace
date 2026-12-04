@@ -16,6 +16,7 @@
     --blue: #2563eb;
     --green: #2e7d32;
     --amber: #a35f00;
+    --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
   }
 
   html {
@@ -33,13 +34,15 @@
   body {
     margin: 0;
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-family: var(--font-sans);
     font-size: 10.5pt;
-    line-height: 1.42;
+    line-height: 1.45;
   }
 
   h1, h2, h3 {
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.01em;
     color: var(--navy);
     margin: 0;
   }
@@ -53,7 +56,7 @@
     min-height: 220mm;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     break-after: page;
   }
 
@@ -74,8 +77,9 @@
 
   .cover h1 {
     color: #ffffff;
-    font-size: 34pt;
-    line-height: 1.12;
+    font-size: 33pt;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     margin-bottom: 16px;
   }
 
@@ -106,7 +110,11 @@
   .cover-contents {
     border-top: 1px solid var(--line);
     padding-top: 14px;
-    margin-top: 20px;
+    margin-top: 36px;
+  }
+
+  .cover-footer {
+    margin-top: auto;
   }
 
   .cover-contents-label {
@@ -189,12 +197,12 @@
   }
 
   h2 {
-    font-size: 21pt;
+    font-size: 20pt;
     line-height: 1.2;
   }
 
   h3 {
-    font-size: 12.5pt;
+    font-size: 12pt;
     margin: 14px 0 5px;
     break-after: avoid;
   }
@@ -328,7 +336,7 @@
     </ol>
   </div>
 
-  <div>
+  <div class="cover-footer">
     <div class="cover-meta">
       <div>
         <strong>Prepared for</strong>
