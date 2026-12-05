@@ -15,6 +15,7 @@ type ApplicantRow = {
   samples: string[] | null;
   rate: string;
   proposal: string;
+  reasons: string[] | null;
   at: Date;
 };
 
@@ -76,7 +77,7 @@ const NAME = `TRIM(u.first_name || ' ' || u.last_name) AS name`;
 /* `scope` is one of the two fixed clauses below, never anything a caller typed */
 const applicationsWhere = (scope: string) => `
   SELECT a.id AS assignment_id, a.title, x.freelancer_user_id, ${NAME},
-         'applied' AS kind, x.note, x.samples, x.rate, '' AS proposal, x.updated_at AS at
+         'applied' AS kind, x.note, x.samples, x.rate, '' AS proposal, '{}'::text[] AS reasons, x.updated_at AS at
     FROM assignment_applications x
     JOIN assignments a ON a.id = x.assignment_id
     JOIN users u ON u.id = x.freelancer_user_id
@@ -84,16 +85,16 @@ const applicationsWhere = (scope: string) => `
 
 const answersWhere = (scope: string) => `
   SELECT a.id AS assignment_id, a.title, x.freelancer_user_id, ${NAME},
-         x.kind, '' AS note, '{}'::text[] AS samples, '' AS rate, x.proposal, x.answered_at AS at
+         x.kind, x.note, '{}'::text[] AS samples, '' AS rate, x.proposal, x.reasons, x.answered_at AS at
     FROM assignment_responses x
     JOIN assignments a ON a.id = x.assignment_id
     JOIN users u ON u.id = x.freelancer_user_id
-   WHERE ${scope} AND x.kind <> 'declined' AND x.freelancer_user_id <> a.created_by_user_id`;
+   WHERE ${scope} AND x.freelancer_user_id <> a.created_by_user_id`;
 
 /** 42P01 = the table is not there yet, on a database that has not been migrated */
 const isMissingTable = (error: unknown) => (error as { code?: string }).code === '42P01';
 
-/** Applications and positive answers together, newest first */
+/** Applications and task card answers together, newest first */
 async function loadRows(scope: string, id: string): Promise<ApplicantRow[]> {
   const [applications, answers] = await Promise.all([
     db.query<ApplicantRow>(applicationsWhere(scope), [id]).catch((error) => {
@@ -107,7 +108,7 @@ async function loadRows(scope: string, id: string): Promise<ApplicantRow[]> {
   return [...applications.rows, ...answers.rows].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
-/** Everyone who put themselves forward for one assignment. Callers check the reader wrote it. */
+/** Everyone who responded to one assignment. Callers check the reader wrote it. */
 export async function listApplicants(assignmentId: string): Promise<Applicant[]> {
   if (!UUID_PATTERN.test(assignmentId)) return [];
 
@@ -119,11 +120,12 @@ export async function listApplicants(assignmentId: string): Promise<Applicant[]>
     samples: row.samples ?? [],
     rate: row.rate,
     proposal: row.proposal,
+    reasons: row.reasons ?? [],
     at: new Date(row.at).toISOString(),
   }));
 }
 
-/** Applicants across every assignment this editor posted */
+/** Responses across every assignment this editor posted */
 export async function listApplicantUpdates(editorUserId: string): Promise<ApplicantUpdate[]> {
   if (!UUID_PATTERN.test(editorUserId)) return [];
 

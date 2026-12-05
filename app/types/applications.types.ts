@@ -10,20 +10,22 @@ export type Application = {
 
 export type ApplicationInput = Pick<Application, 'note' | 'samples' | 'rate'>;
 
-/** How a freelancer put themselves forward: a full application, or an answer on the task card */
-export type ApplicantKind = 'applied' | 'interested' | 'negotiating';
+/** How a freelancer responded: a full application, or an answer on the task card */
+export type ApplicantKind = 'applied' | 'interested' | 'negotiating' | 'declined';
 
-/** One person who put themselves forward, as the assignment's author reads it */
+/** One person who responded, as the assignment's author reads it */
 export type Applicant = ApplicationInput & {
   freelancerId: string;
   name: string;
   kind: ApplicantKind;
   /** the changes they proposed, for a negotiating answer */
   proposal: string;
+  /** why they passed, for a declined answer; their feedback is in `note` */
+  reasons: string[];
   at: string;
 };
 
-/** An applicant on one of the editor's assignments, for the inbox */
+/** A response to one of the editor's assignments, for the inbox */
 export type ApplicantUpdate = Pick<Applicant, 'freelancerId' | 'name' | 'kind' | 'at'> & {
   assignmentId: string;
   title: string;
