@@ -14,7 +14,8 @@ import EditorProfileStep from './steps/editor/EditorProfileStep';
 import EditorPreferencesStep from './steps/editor/EditorPreferencesStep';
 import FreelancerProfileStep from './steps/freelancer/FreelancerProfileStep';
 import FreelancerPreferencesStep from './steps/freelancer/FreelancerPreferencesStep';
-import { detectTimezone, toProfile } from '../utils/profile.utils';
+import { detectTimezone } from '../utils/date.utils';
+import { toProfile } from '../utils/profile.utils';
 import { loadProfile } from '../hooks';
 import { readJson } from '../utils/api.utils';
 

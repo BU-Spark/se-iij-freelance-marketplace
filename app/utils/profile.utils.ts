@@ -1,5 +1,6 @@
 import { Role } from '../types/user.types';
 import { isFreeNow } from './availability.utils';
+import { FALLBACK_TIMEZONE } from './date.utils';
 import type { Availability, Weekday } from '../types/availability.types';
 import type { RateUnit } from '../types/dashboard.types';
 import type {
@@ -369,17 +370,6 @@ export function cleanFreelancerFacts(facts: Record<string, unknown>): CleanRole 
 const ROLE_FOR: Record<OnboardingRole, Role> = {
   editor: Role.EDITOR,
   freelancer: Role.FREELANCER,
-};
-
-const FALLBACK_TIMEZONE = 'UTC';
-
-/** The browser timezone, falling back to UTC when Intl is unavailable */
-export const detectTimezone = (): string => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TIMEZONE;
-  } catch {
-    return FALLBACK_TIMEZONE;
-  }
 };
 
 /** Turns the amount + unit pair into the single string the freelancer record stores */
