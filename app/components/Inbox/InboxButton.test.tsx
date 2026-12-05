@@ -4,6 +4,7 @@ import InboxButton from './InboxButton';
 import type { Inbox } from '../../hooks/useInbox';
 
 const markRead = jest.fn();
+const refresh = jest.fn();
 
 const ITEMS: Inbox['items'] = [
   { key: 'a', kind: 'assignment', title: 'New assignment posted', href: '#update', unread: true },
@@ -15,6 +16,7 @@ const inboxWith = (items: Inbox['items'], loading = false): Inbox => ({
   loading,
   unreadCount: items.filter((item) => item.unread).length,
   markRead,
+  refresh,
 });
 
 const open = async (inbox = inboxWith(ITEMS)) => {
@@ -28,6 +30,11 @@ describe('InboxButton', () => {
   it('says how many updates are unread', () => {
     render(<InboxButton inbox={inboxWith(ITEMS)} />);
     expect(screen.getByRole('button', { name: 'Open inbox, 1 unread' })).toBeInTheDocument();
+  });
+
+  it('checks for new updates when it opens', async () => {
+    await open();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('lists the updates and can narrow them to unread ones', async () => {

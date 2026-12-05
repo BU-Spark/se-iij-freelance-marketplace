@@ -17,7 +17,10 @@ export default function InboxButton({ inbox }: { inbox: Inbox }) {
       <button
         type="button"
         className={styles.button}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          inbox.refresh();
+        }}
         aria-label={unreadCount > 0 ? `Open inbox, ${unreadCount} unread` : 'Open inbox'}
         aria-expanded={open}
       >

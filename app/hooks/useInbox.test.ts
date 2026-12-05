@@ -52,6 +52,20 @@ describe('useInbox', () => {
     });
   });
 
+  it('checks again as soon as it is asked to', async () => {
+    const { result } = renderHook(() => useInbox('editor', 'u-1'));
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+
+    const applicant = { assignmentId: 'a-1', title: 'City hall', freelancerId: 'f-2', name: 'Sam', kind: 'applied' };
+    fetchMock.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => ({ items: url === '/api/applications' ? [{ ...applicant, at: '2026-12-01T10:00:00Z' }] : [] }),
+    }));
+    act(() => result.current.refresh());
+
+    await waitFor(() => expect(result.current.items[0]?.title).toBe('Sam applied to “City hall”'));
+  });
+
   it('remembers what was read for this account', async () => {
     const first = renderHook(() => useInbox('freelancer', 'u-1'));
     await waitFor(() => expect(first.result.current.unreadCount).toBe(1));
