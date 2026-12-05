@@ -2,13 +2,12 @@ import { NextResponse } from 'next/server';
 import { listApplicants } from '../../../../../lib/applications';
 import { canEditAssignment, getAssignment, loadAssignmentViewer } from '../../../../../lib/assignments';
 import { getActingUserId } from '../../../../../lib/viewAs';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
 
-type RouteContext = { params: Promise<{ id: string }> };
-
 /** Who responded to an assignment. Only the editor who posted it may read this. */
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(_request: Request, { params }: IdRouteContext) {
   const userId = await getActingUserId();
   if (!userId) return NextResponse.json({ error: 'You must be signed in to see applicants.' }, { status: 401 });
 

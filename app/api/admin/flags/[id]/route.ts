@@ -3,10 +3,9 @@ import { setFlagStatus } from '../../../../../lib/flags';
 import { requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
 import type { FlagStatus } from '../../../../types/admin.types';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 const STATUSES: FlagStatus[] = ['open', 'reviewing', 'resolved', 'dismissed'];
 
@@ -17,7 +16,7 @@ const isStatus = (value: unknown): value is FlagStatus =>
  * Moves a flag along the team's queue. Middleware guards the /admin pages, not /api, so the team
  * check lives here and fails closed.
  */
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam({
     signedOut: 'You must be signed in to change a flag.',
     forbidden: 'Only the Story Match team can change flags.',

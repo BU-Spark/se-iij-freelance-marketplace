@@ -1,12 +1,11 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { submitFlag } from '../../../lib/flags';
-import { isRecord } from '../../utils/validation.utils';
+import { isRecord, MAX_REPORT_REASON_LENGTH } from '../../utils/validation.utils';
 import type { FlagTarget } from '../../types/admin.types';
 
 export const runtime = 'nodejs';
 
-const MAX_REASON_LENGTH = 500;
 const TARGETS: FlagTarget[] = ['account', 'assignment', 'pitch'];
 
 const isTarget = (value: unknown): value is FlagTarget =>
@@ -48,9 +47,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Tell the team what is wrong.' }, { status: 400 });
   }
 
-  if (reason.trim().length > MAX_REASON_LENGTH) {
+  if (reason.trim().length > MAX_REPORT_REASON_LENGTH) {
     return NextResponse.json(
-      { error: `Keep your report to ${MAX_REASON_LENGTH} characters or fewer.` },
+      { error: `Keep your report to ${MAX_REPORT_REASON_LENGTH} characters or fewer.` },
       { status: 400 }
     );
   }

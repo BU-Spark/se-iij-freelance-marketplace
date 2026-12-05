@@ -13,6 +13,9 @@ export const isUuid = (value: unknown): value is string => typeof value === 'str
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Longest report reason the report dialog and the flags route accept */
+export const MAX_REPORT_REASON_LENGTH = 500;
+
 export const isValidEmail = (email: string) => EMAIL_PATTERN.test(email);
 
 /** Consumer inboxes don't prove a newsroom; Clerk has no opinion, so the app draws the line */
