@@ -4,16 +4,13 @@ import { requireTeam } from '../../../../../../lib/apiGuards';
 import { VIEW_AS_COOKIE, VIEW_AS_TTL_SECONDS, signViewAsCookie } from '../../../../../../lib/viewAs';
 import { recordViewAsStart } from '../../../../../../lib/viewAsAudit';
 import type { ProfileRole } from '../../../../../types/profile.types';
+import type { IdRouteContext } from '../../../../../types/route.types';
+import { workspaceHome } from '../../../../../utils/workspace.utils';
 
 export const runtime = 'nodejs';
 
-type RouteContext = { params: Promise<{ id: string }> };
-
 const displayName = (account: { first_name: string; last_name: string; email: string }) =>
   `${account.first_name} ${account.last_name}`.trim() || account.email;
-
-/** The workspace a person belongs in */
-const workspaceFor = (role: ProfileRole) => (role === 'editor' ? '/dashboard' : '/dashboard/freelancer');
 
 const isProfileRole = (value: unknown): value is ProfileRole => value === 'editor' || value === 'freelancer';
 
@@ -36,7 +33,7 @@ const requestedRole = async (request: Request): Promise<unknown> => {
  * /api, so the team check lives here and fails closed: if Clerk cannot say who is calling, nobody
  * gets a cookie.
  */
-export async function POST(request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam({
     signedOut: 'You must be signed in to view an account.',
     forbidden: 'Only the Story Match team can view an account.',
@@ -95,7 +92,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: 'Viewing as another person is not configured.' }, { status: 500 });
     }
 
-    const response = NextResponse.json({ redirectTo: workspaceFor(role), viewingAs: { name, role } });
+    const response = NextResponse.json({ redirectTo: workspaceHome([role]), viewingAs: { name, role } });
     response.cookies.set(VIEW_AS_COOKIE, cookie, {
       httpOnly: true,
       sameSite: 'lax',

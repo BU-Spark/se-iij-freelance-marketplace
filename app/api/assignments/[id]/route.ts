@@ -4,13 +4,12 @@ import { db } from '../../../../lib/db';
 import { canEditAssignment, deleteAssignment, getAssignment, loadAssignmentViewer } from '../../../../lib/assignments';
 import { combineLengthAndTime, parseAssignmentBody, validateAssignment } from '../../../utils/assignment.utils';
 import { isRecord } from '../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../types/route.types';
 
 export const runtime = 'nodejs';
 
-type RouteContext = { params: Promise<{ id: string }> };
-
 /** Deletes an assignment. Only the editor who posted it may do this; a freelancer never may. */
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(_request: Request, { params }: IdRouteContext) {
   const { userId } = await auth();
 
   if (!userId) {
@@ -39,7 +38,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
 }
 
 /** Updates an assignment. Only the editor who posted it may do this; a freelancer never may. */
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: IdRouteContext) {
   const { userId } = await auth();
 
   if (!userId) {

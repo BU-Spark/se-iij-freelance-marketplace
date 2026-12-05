@@ -8,17 +8,16 @@ import {
   getAssignment,
   loadAssignmentViewer,
 } from '../../../../../lib/assignments';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 /**
  * Assigns a freelancer to an assignment. Only the editor who posted it may do this, and only
  * freelancers who finished onboarding can be picked — the body never decides either.
  * Roster membership is not checked: saving someone is a favorite, not a gate on assignment work.
  */
-export async function POST(request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: IdRouteContext) {
   const { userId } = await auth();
 
   if (!userId) {
