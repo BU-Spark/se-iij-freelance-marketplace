@@ -1,29 +1,18 @@
 import type { PoolClient } from 'pg';
 import { isoString } from '../app/utils/formatters.utils';
 import { db } from './db';
+import { FREELANCER_COLUMNS } from './freelancerColumns';
+import { userIdFor } from './users';
 import { sendRosterInvitation } from './invitations';
 import type { RosterInviteStatus, RosterMember } from '../app/types/dashboard.types';
 import { toContactMember, toRosterMember, type RosterContactRow, type RosterRow } from '../app/utils/roster.utils';
-
-/** The freelancer columns both roster queries return */
-const ROSTER_COLUMNS = `
-    u.id,
-    u.first_name,
-    u.last_name,
-    u.available_now,
-    u.available_until,
-    f.location,
-    f.beats,
-    f.beat_tags,
-    f.work_mediums,
-    f.availability`;
 
 /**
  * Every freelancer who has finished onboarding, with the answers the roster card shows.
  * The roles check matters because a role row outlives the role being unticked.
  */
 const SELECT_FREELANCERS = `
-  SELECT${ROSTER_COLUMNS}
+  SELECT${FREELANCER_COLUMNS}
   FROM users u
   JOIN freelancers f ON f.user_id = u.id
   WHERE 'freelancer' = ANY(u.roles)
@@ -47,7 +36,7 @@ type EditorRosterRow = RosterRow & {
  * result so the page can offer the rest as people still to save.
  */
 const SELECT_EDITOR_ROSTER = `
-  SELECT${ROSTER_COLUMNS},
+  SELECT${FREELANCER_COLUMNS},
     r.invited_at,
     r.status,
     r.notified
@@ -76,12 +65,6 @@ export type EditorRoster = {
   /** email addresses saved before that person had an account */
   contacts: RosterMember[];
 };
-
-/** The signed-in person's own `users` id; null before onboarding has written their row */
-async function userIdFor(clerkId: string): Promise<string | null> {
-  const { rows } = await db.query<{ id: string }>('SELECT id FROM users WHERE clerk_id = $1', [clerkId]);
-  return rows[0]?.id ?? null;
-}
 
 /**
  * Whose roster? The signed-in editor's, split into the people they have saved, the people who
