@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { lockScroll } from '../../utils/scrollLock.utils';
+import { useId, useRef, type ReactNode } from 'react';
+import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import styles from './Modal.module.css';
 
 type ModalProps = {
@@ -19,31 +19,8 @@ type ModalProps = {
 export default function Modal({ title, onClose, eyebrow, subtitle, footer, children }: ModalProps) {
   const titleId = useId(); // a unique id, so screen readers know which heading names the popup
   const boxRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
 
-  // Escape should always call the newest handler, but must not restart the mount effect (which
-  // would steal focus from a field the dialog is collecting, e.g. a report reason)
-  useEffect(() => {
-    closeRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    // remember what was focused (e.g. the button that opened this), to give focus back on close
-    const opener = document.activeElement as HTMLElement | null;
-    boxRef.current?.focus();
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeRef.current();
-    };
-    document.addEventListener('keydown', onKey);
-    const unlockScroll = lockScroll();
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      unlockScroll();
-      opener?.focus();
-    };
-  }, []);
+  useDialogBehavior(boxRef, { onEscape: onClose });
 
   return (
     <div className={styles.overlay}>
