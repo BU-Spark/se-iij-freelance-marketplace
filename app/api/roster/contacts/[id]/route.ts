@@ -1,35 +1,28 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { loadProfileRoles } from '../../../../../lib/profile';
+import { requireProfileRole } from '../../../../../lib/apiGuards';
 import { removeRosterContact } from '../../../../../lib/roster';
+import { UUID_PATTERN } from '../../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** Takes one email-only invitation off the signed-in editor's roster. */
 export async function DELETE(_request: Request, { params }: RouteContext) {
-  const { userId } = await auth();
+  const guard = await requireProfileRole('editor', {
+    signedOut: 'You must be signed in to change your roster.',
+    forbidden: 'Only editors have a roster.',
+    failure: 'Could not check whether this person has a roster.',
+    lookupFailure: { error: 'Unable to change your roster right now.', status: 500 },
+  });
+  if (!guard.allowed) return guard.response;
 
-  if (!userId) {
-    return NextResponse.json({ error: 'You must be signed in to change your roster.' }, { status: 401 });
-  }
+  const userId = guard.userId;
 
   const { id } = await params;
 
-  if (!UUID.test(id)) {
+  if (!UUID_PATTERN.test(id)) {
     return NextResponse.json({ error: 'That invitation is not valid.' }, { status: 400 });
-  }
-
-  try {
-    if (!(await loadProfileRoles(userId)).includes('editor')) {
-      return NextResponse.json({ error: 'Only editors have a roster.' }, { status: 403 });
-    }
-  } catch (error) {
-    console.error('Could not check whether this person has a roster.', error);
-    return NextResponse.json({ error: 'Unable to change your roster right now.' }, { status: 500 });
   }
 
   try {
