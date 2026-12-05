@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin features — Story Match</title>
+<style>
+  :root {
+    --navy: #1b3a6b;
+    --navy-deep: #0f2347;
+    --ink: #111827;
+    --muted: #5b6475;
+    --line: #e3e7ee;
+    --bg: #f7f9fc;
+    --mist: #eef2f8;
+    --blue: #2563eb;
+    --green: #2e7d32;
+    --amber: #a35f00;
+    --font-sans: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  }
+
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    size: Letter;
+    margin: 16mm 16mm 18mm;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--navy);
+    margin: 0;
+  }
+
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 10px; padding-left: 18px; break-inside: avoid; }
+  li { margin-bottom: 3px; }
+  strong { color: var(--ink); }
+
+  .cover {
+    min-height: 220mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    break-after: page;
+  }
+
+  .cover-band {
+    background: var(--navy);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 30px 30px 26px;
+  }
+
+  .cover-eyebrow {
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #c8d6ec;
+    margin-bottom: 22px;
+  }
+
+  .cover h1 {
+    color: #ffffff;
+    font-size: 33pt;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    margin-bottom: 16px;
+  }
+
+  .cover-sub {
+    color: #dbe5f4;
+    font-size: 12pt;
+    line-height: 1.5;
+    max-width: 155mm;
+    margin: 0;
+  }
+
+  .rainbow {
+    height: 6px;
+    border-radius: 99px;
+    margin: 18px 0 0;
+    background: linear-gradient(90deg, #4cbb47, #4fa3e0, #7c6fd6, #f5c842, #ef6c2b, #e5395b);
+  }
+
+  .cover-note {
+    max-width: 150mm;
+    color: var(--muted);
+    font-size: 10.5pt;
+    border-left: 3px solid var(--line);
+    padding-left: 12px;
+    margin-top: 26px;
+  }
+
+  .cover-contents {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    margin-top: 36px;
+  }
+
+  .cover-footer {
+    margin-top: auto;
+  }
+
+  .cover-contents-label {
+    font-size: 8.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .cover-contents ol {
+    columns: 2;
+    column-gap: 34px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cover-contents li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 6px;
+    break-inside: avoid;
+    font-size: 10pt;
+  }
+
+  .cover-contents li span {
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 8.8pt;
+    min-width: 18px;
+  }
+
+  .cover-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    color: var(--muted);
+    font-size: 9.5pt;
+  }
+
+  .cover-meta strong {
+    display: block;
+    color: var(--ink);
+    font-size: 10pt;
+    margin-bottom: 2px;
+  }
+
+  .section {
+    margin-top: 26px;
+  }
+
+  .page-break {
+    break-before: page;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    break-after: avoid;
+  }
+
+  .section-head .num {
+    flex: 0 0 auto;
+    display: inline-block;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 9.5pt;
+    font-weight: 700;
+    line-height: 1;
+    padding: 6px 9px;
+    border-radius: 6px;
+  }
+
+  h2 {
+    font-size: 20pt;
+    line-height: 1.2;
+  }
+
+  h3 {
+    font-size: 12pt;
+    margin: 14px 0 5px;
+    break-after: avoid;
+  }
+
+  .lede {
+    color: var(--muted);
+    font-size: 11pt;
+    margin-bottom: 12px;
+    break-after: avoid;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px;
+    font-size: 9.6pt;
+  }
+
+  th, td {
+    border: 1px solid var(--line);
+    padding: 6px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--mist);
+    color: var(--navy-deep);
+    font-size: 9pt;
+    letter-spacing: 0.02em;
+  }
+
+  tbody tr { break-inside: avoid; }
+  td strong { white-space: nowrap; }
+
+  .pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 8.6pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pill.new { background: #e8f0ff; color: #1d4ed8; }
+  .pill.review { background: #fff2d9; color: var(--amber); }
+  .pill.resolved { background: #e8f5e9; color: var(--green); }
+  .pill.dismissed { background: #eceff4; color: #475569; }
+
+  .preview {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: var(--bg);
+    margin: 8px 0 10px;
+    break-inside: avoid;
+  }
+
+  .preview .eyebrow-line {
+    font-size: 8.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .preview .headline {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19pt;
+    line-height: 1.1;
+    color: var(--navy);
+    margin: 0 0 7px;
+  }
+
+  .preview .headline span { color: var(--blue); }
+
+  .preview .blurb {
+    font-size: 9.5pt;
+    color: var(--muted);
+    margin: 0;
+    max-width: 130mm;
+  }
+
+  .keep {
+    break-inside: avoid;
+  }
+
+  .small {
+    font-size: 9pt;
+    color: var(--muted);
+  }
+
+  .quick-ref { font-size: 9.1pt; break-inside: auto; }
+  .quick-ref th, .quick-ref td { padding: 4px 7px; }
+
+  .end-note {
+    border-top: 1px solid var(--line);
+    margin-top: 16px;
+    padding-top: 10px;
+    font-size: 8.8pt;
+    color: var(--muted);
+    break-inside: avoid;
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div>
+    <div class="cover-band">
+      <div class="cover-eyebrow">Story Match &middot; Admin Guide</div>
+      <h1>Admin features</h1>
+      <p class="cover-sub">The tabs, actions, and limits of the Story Match admin area.</p>
+      <div class="rainbow" aria-hidden="true"></div>
+    </div>
+    <p class="cover-note">This guide covers the six admin tabs: what each one shows, the actions available, and the rules that apply.</p>
+  </div>
+
+  <div class="cover-contents">
+    <p class="cover-contents-label">Contents</p>
+    <ol>
+      <li><span>00</span> Admin access and overview</li>
+      <li><span>01</span> Inbox: appeals</li>
+      <li><span>02</span> Inbox: flags</li>
+      <li><span>03</span> Accounts</li>
+      <li><span>04</span> View as a user</li>
+      <li><span>05</span> Beats</li>
+      <li><span>06</span> Homepage</li>
+      <li><span>07</span> My account</li>
+      <li><span>08</span> Quick reference</li>
+    </ol>
+  </div>
+
+  <div class="cover-footer">
+    <div class="cover-meta">
+      <div>
+        <strong>Prepared for</strong>
+        The Story Match client team
+      </div>
+      <div>
+        <strong>Date</strong>
+        December 2026
+      </div>
+      <div>
+        <strong>Scope</strong>
+        The admin area
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">00</span>
+    <h2>Admin access and overview</h2>
+  </div>
+
+  <p class="lede">Admin is a permission on a sign-in account, separate from the marketplace roles of freelancer and editor.</p>
+
+  <p>Admins skip onboarding and are sent to the admin area after signing in. Signed-in members who open an admin URL are sent to their dashboard; signed-out visitors are sent to log in.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:17%">Tab</th>
+        <th style="width:43%">What it shows</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Overview</strong></td>
+        <td>Counts for appeals, flags, and suspended accounts.</td>
+        <td>Open the Inbox or Accounts.</td>
+      </tr>
+      <tr>
+        <td><strong>Inbox</strong></td>
+        <td>Appeals and flags, newest first.</td>
+        <td>Review, resolve, dismiss, reopen, reactivate.</td>
+      </tr>
+      <tr>
+        <td><strong>Beats</strong></td>
+        <td>The beats offered during onboarding.</td>
+        <td>Add, remove, reorder.</td>
+      </tr>
+      <tr>
+        <td><strong>Homepage</strong></td>
+        <td>The public homepage hero copy.</td>
+        <td>Edit and save four fields.</td>
+      </tr>
+      <tr>
+        <td><strong>Accounts</strong></td>
+        <td>Everyone who has joined.</td>
+        <td>Search, filter, suspend, reactivate, view as.</td>
+      </tr>
+      <tr>
+        <td><strong>My account</strong></td>
+        <td>The admin&rsquo;s own sign-in details.</td>
+        <td>Name, email verification, password, devices.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Overview</h3>
+  <p>The Overview shows three counts. Each count opens the list behind it.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:28%">Count</th>
+        <th style="width:47%">What it counts</th>
+        <th>Opens</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Appeals waiting</strong></td>
+        <td>Appeals with status open or in review.</td>
+        <td>Inbox</td>
+      </tr>
+      <tr>
+        <td><strong>Flags to look at</strong></td>
+        <td>Flags with status New or In review.</td>
+        <td>Inbox</td>
+      </tr>
+      <tr>
+        <td><strong>Suspended accounts</strong></td>
+        <td>Accounts with a suspension on record.</td>
+        <td>Accounts</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Counts are recalculated each time the page loads. If a count cannot be read, it shows a dash and &ldquo;Couldn&rsquo;t load this. Reload the page.&rdquo; The other counts still load.</p>
+
+  <h3>Limits</h3>
+  <p>Admins cannot edit or delete another person&rsquo;s content or account, send email to members, or view or set a member&rsquo;s password. Suspension is the access control.</p>
+</div>
+
+<div class="section page-break">
+  <div class="section-head">
+    <span class="num">01</span>
+    <h2>Inbox: appeals</h2>
+  </div>
+
+  <p class="lede">An appeal asks the team to review a suspension. Appeals and flags share the Inbox, newest first.</p>
+
+  <h3>Submitting an appeal</h3>
+  <p>A suspended person can open the appeal form from the sign-in page. They enter the email on the account and a message of up to 2,000 characters.</p>
+  <ul>
+    <li>The form returns the same confirmation whether or not the email belongs to a suspended account. If it does not belong to a suspended account, no appeal is created.</li>
+    <li>A person can have one appeal open or in review at a time. A second submission is not stored.</li>
+    <li>The appeal card includes the suspension reason recorded on the account.</li>
+  </ul>
+
+  <h3>Appeal card</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:32%"><strong>Person</strong></td><td>The person&rsquo;s name and account email.</td></tr>
+      <tr><td><strong>What they said</strong></td><td>The message submitted with the appeal.</td></tr>
+      <tr><td><strong>Suspension reason</strong></td><td>The reason recorded when the account was suspended, if one was recorded.</td></tr>
+      <tr><td><strong>Received</strong></td><td>How long ago the appeal arrived.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Actions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:28%">Action</th>
+        <th>Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Reactivate account</strong></td>
+        <td>Lifts the suspension, lets the person sign in, and closes the appeal. Reactivating from Accounts also closes any appeals that are waiting.</td>
+      </tr>
+      <tr>
+        <td><strong>Decline appeal</strong></td>
+        <td>Keeps the suspension and removes the request from the queue.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Appeals appear under <strong>To do</strong> while they wait. There is no Done list for appeals; reactivating or declining removes the request.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">02</span>
+    <h2>Inbox: flags</h2>
+  </div>
+
+  <p class="lede">A flag is a report about an account, an assignment, or a pitch.</p>
+
+  <div class="keep">
+    <h3>Where flags are raised</h3>
+    <p>The flag appears on talent, roster, and editor cards; on assignment cards and assignment pages; and on pitches in an editor&rsquo;s inbox. The reporter must be signed in and onboarded, and writes a reason of up to 500 characters.</p>
+    <ul>
+      <li>A person cannot flag their own content.</li>
+      <li>If the same person flags the same target while a report is open or in review, the new report is acknowledged but not stored.</li>
+      <li>The queue uses the name or title stored in the database, not text from the reporter.</li>
+    </ul>
+  </div>
+
+  <h3>Flag card</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:28%"><strong>Type</strong></td><td>Account, assignment, or pitch.</td></tr>
+      <tr><td><strong>Target</strong></td><td>The person&rsquo;s name, the assignment title, or the pitch heading.</td></tr>
+      <tr><td><strong>Reporter</strong></td><td>The name of the person who raised the flag.</td></tr>
+      <tr><td><strong>Reason</strong></td><td>The text the reporter submitted.</td></tr>
+      <tr><td><strong>Received</strong></td><td>How long ago the report arrived.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Statuses and actions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:17%">Status</th>
+        <th style="width:33%">Meaning</th>
+        <th>Available actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="pill new">New</span></td>
+        <td>Not reviewed.</td>
+        <td><strong>Mark in review</strong>, <strong>Dismiss</strong>, <strong>Resolve</strong>.</td>
+      </tr>
+      <tr>
+        <td><span class="pill review">In review</span></td>
+        <td>Being reviewed.</td>
+        <td><strong>Dismiss</strong>, <strong>Resolve</strong>.</td>
+      </tr>
+      <tr>
+        <td><span class="pill resolved">Resolved</span></td>
+        <td>Action taken. Listed under Done.</td>
+        <td><strong>Change to dismissed</strong>, <strong>Reopen</strong>.</td>
+      </tr>
+      <tr>
+        <td><span class="pill dismissed">Dismissed</span></td>
+        <td>No action needed. Listed under Done.</td>
+        <td><strong>Change to resolved</strong>, <strong>Reopen</strong>.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p><strong>Reopen</strong> returns a flag to In review.</p>
+
+  <h3>Lists and filters</h3>
+  <p><strong>To do</strong> shows New and In review flags. <strong>Done</strong> shows Resolved and Dismissed flags. The type filters (All, Appeals, Pitches, Accounts, Assignments) narrow either list. The Inbox displays the 200 most recent flags.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">03</span>
+    <h2>Accounts</h2>
+  </div>
+
+  <p class="lede">Accounts lists everyone who has joined. Use it to find a person, suspend sign-in, or reactivate an account.</p>
+
+  <h3>Search and filters</h3>
+  <ul>
+    <li>Search matches name or email.</li>
+    <li><strong>Active</strong> and <strong>Suspended</strong> filter by sign-in status. Each tab shows a count.</li>
+    <li><strong>Everyone</strong>, <strong>Freelancers</strong>, and <strong>Editors</strong> filter by role. A person with both roles appears under both.</li>
+    <li>The list is newest first and shows 50 people at a time. The header reads &ldquo;Showing 50 of N&rdquo;.</li>
+  </ul>
+
+  <h3>Row details</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:30%"><strong>Name and roles</strong></td><td>The person&rsquo;s name and their roles.</td></tr>
+      <tr><td><strong>Email</strong></td><td>The account email.</td></tr>
+      <tr><td><strong>Status</strong></td><td>Active or Suspended.</td></tr>
+      <tr><td><strong>Suspension reason</strong></td><td>The reason recorded when the account was suspended.</td></tr>
+      <tr><td><strong>Joined</strong></td><td>The month and year the person joined.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Suspending an account</h3>
+  <p>Select <strong>Suspend</strong>, enter a reason of up to 500 characters, then choose <strong>Suspend account</strong>. The account is blocked from signing in and the reason is stored.</p>
+  <p>An admin cannot suspend their own account. If saving the reason fails after sign-in is blocked, the block is removed.</p>
+
+  <h3>Reactivating an account</h3>
+  <p>Select <strong>Reactivate</strong>. Sign-in is restored, the suspension reason is cleared, and any open appeal is closed.</p>
+
+  <p>There is no delete-account action. Suspension stops sign-in; it does not remove the account or its content.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">04</span>
+    <h2>View as a user</h2>
+  </div>
+
+  <p class="lede">An admin can open a read-only view of a freelancer&rsquo;s or editor&rsquo;s workspace.</p>
+
+  <h3>Starting a view</h3>
+  <p>Each Accounts row has <strong>View as freelancer</strong>, <strong>View as editor</strong>, or both, depending on the person&rsquo;s roles. The view opens that person&rsquo;s workspace with a banner: &ldquo;Read only. You are viewing the app as [name] &middot; [role]. Changes are turned off.&rdquo; Use <strong>Exit view</strong> to return to Accounts.</p>
+
+  <h3>Restrictions</h3>
+  <ul>
+    <li>Changes submitted through the app are blocked, except the team&rsquo;s own admin actions.</li>
+    <li>Create actions are hidden.</li>
+    <li>The pitch composer and personal security settings are unavailable.</li>
+    <li>Admin pages remain available.</li>
+  </ul>
+
+  <div class="keep">
+    <h3>Limits</h3>
+    <table>
+      <tbody>
+        <tr><td style="width:24%"><strong>Duration</strong></td><td>30 minutes, after which the view ends.</td></tr>
+        <tr><td><strong>Binding</strong></td><td>The signed cookie is tied to the admin who started it and does not work in another browser.</td></tr>
+        <tr><td><strong>Permission loss</strong></td><td>If the admin permission is removed, the view is rejected and the cookie is cleared the next time that user opens a dashboard page.</td></tr>
+        <tr><td><strong>Audit</strong></td><td>Starting a view records the admin, the person, the workspace, and the start time. <strong>Exit view</strong> records the end time.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>If the <strong>View as</strong> button reports that viewing is not configured, the deployment is missing the signing secret.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">05</span>
+    <h2>Beats</h2>
+  </div>
+
+  <p class="lede">Beats are the subject areas freelancers select during onboarding. The list is stored in the database and shown in its saved order.</p>
+
+  <h3>Add a beat</h3>
+  <p>Enter a name of up to 60 characters and choose <strong>Add beat</strong>. New beats go to the end. Names are compared case-insensitively, so an existing beat is not added twice.</p>
+
+  <h3>Remove a beat</h3>
+  <p>Choose <strong>Remove</strong>. The beat stops appearing in onboarding. Profiles that already selected it keep the name.</p>
+
+  <h3>Reorder</h3>
+  <p>The up and down buttons move a beat one position. The full list is locked and renumbered in one transaction, so simultaneous moves cannot create duplicate positions. This order is what onboarding shows.</p>
+
+  <p><strong>Other/Not listed here</strong> is offered during onboarding and is not part of the managed list. Changes appear on the next visit to onboarding.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">06</span>
+    <h2>Homepage</h2>
+  </div>
+
+  <p class="lede">The public homepage hero copy is stored in the database and can be edited without a release.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:22%">Field</th>
+        <th style="width:44%">Where it appears</th>
+        <th>Rule</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Eyebrow</strong></td><td>Small line above the headline.</td><td>Optional; blank hides it.</td></tr>
+      <tr><td><strong>Headline</strong></td><td>First headline line.</td><td>Required.</td></tr>
+      <tr><td><strong>Highlighted line</strong></td><td>Second headline line, shown in the brand highlight.</td><td>Required.</td></tr>
+      <tr><td><strong>Blurb</strong></td><td>Paragraph under the headline.</td><td>Required.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Values are trimmed before saving. The headline, highlighted line, and blurb cannot be blank. There is no character limit. <strong>Save copy</strong> updates the public page on the next load.</p>
+
+  <p>If the saved copy cannot be read, the homepage uses its built-in text.</p>
+
+  <h3>Built-in copy</h3>
+  <div class="preview">
+    <p class="eyebrow-line">The freelance assignment desk</p>
+    <p class="headline">Welcome to <span>StoryMatch</span></p>
+    <p class="blurb">Where newsroom editors meet the independent journalists who can take the work. Set up your profile in under two minutes.</p>
+  </div>
+  <p class="small">The built-in copy the site shipped with.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">07</span>
+    <h2>My account</h2>
+  </div>
+
+  <p class="lede">My account contains the admin&rsquo;s own name, sign-in email, password, and sessions.</p>
+
+  <h3>Name</h3>
+  <p>Enter a first and last name and choose <strong>Save name</strong>. The name is updated in the sign-in profile and the account record.</p>
+
+  <h3>Sign-in email</h3>
+  <p>The email is shown with a <strong>Verified</strong> or <strong>Not verified</strong> badge. For an unverified address, <strong>Verify email</strong> sends a one-time code; enter the code to verify. The admin area remains available while the address is unverified.</p>
+
+  <h3>Password</h3>
+  <p>Choose <strong>Change password</strong>, or <strong>Set a password</strong> if the account uses another sign-in method. The new password must be at least 8 characters and entered twice. <strong>Sign out of my other devices</strong> is selected by default. Choose <strong>Save password</strong>.</p>
+
+  <h3>Sessions</h3>
+  <p>The list shows signed-in devices, including the current one. <strong>Sign out other devices</strong> ends all other sessions. Each device also has its own <strong>Sign out</strong> button.</p>
+
+  <h3>Sign out</h3>
+  <p><strong>Sign out</strong> in the sidebar ends the admin session and returns to the homepage.</p>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <span class="num">08</span>
+    <h2>Quick reference</h2>
+  </div>
+
+  <p class="lede">The labels below match the admin screens.</p>
+
+  <table class="quick-ref">
+    <thead>
+      <tr>
+        <th style="width:31%">Button or label</th>
+        <th style="width:19%">Where</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Mark in review</strong></td><td>Inbox</td><td>Moves a New flag to In review.</td></tr>
+      <tr><td><strong>Resolve</strong></td><td>Inbox</td><td>Closes a flag as handled; moves it to Done.</td></tr>
+      <tr><td><strong>Dismiss</strong></td><td>Inbox</td><td>Closes a flag with no action; moves it to Done.</td></tr>
+      <tr><td><strong>Change to dismissed</strong> / <strong>Change to resolved</strong></td><td>Inbox &rarr; Done</td><td>Switches the decision.</td></tr>
+      <tr><td><strong>Reopen</strong></td><td>Inbox &rarr; Done</td><td>Returns a flag to In review.</td></tr>
+      <tr><td><strong>Decline appeal</strong></td><td>Inbox</td><td>Keeps the suspension and removes the request.</td></tr>
+      <tr><td><strong>Reactivate account</strong></td><td>Inbox</td><td>Lifts the suspension and closes the appeal.</td></tr>
+      <tr><td><strong>Suspend</strong> / <strong>Suspend account</strong></td><td>Accounts</td><td>Opens the reason form, then blocks sign-in and stores the reason.</td></tr>
+      <tr><td><strong>Reactivate</strong></td><td>Accounts</td><td>Restores sign-in, clears the reason, and closes open appeals.</td></tr>
+      <tr><td><strong>View as freelancer</strong> / <strong>View as editor</strong></td><td>Accounts</td><td>Opens a read-only workspace.</td></tr>
+      <tr><td><strong>Exit view</strong></td><td>Banner</td><td>Ends the view and returns to Accounts.</td></tr>
+      <tr><td><strong>Add beat</strong></td><td>Beats</td><td>Adds the name to the end of the onboarding list.</td></tr>
+      <tr><td><strong>&uarr;</strong> / <strong>&darr;</strong></td><td>Beats</td><td>Moves a beat one position.</td></tr>
+      <tr><td><strong>Remove</strong></td><td>Beats</td><td>Stops offering the beat.</td></tr>
+      <tr><td><strong>Save copy</strong></td><td>Homepage</td><td>Saves the hero copy.</td></tr>
+      <tr><td><strong>Verify email</strong></td><td>My account</td><td>Sends a one-time code.</td></tr>
+      <tr><td><strong>Change password</strong> / <strong>Set a password</strong></td><td>My account</td><td>Opens the password form.</td></tr>
+      <tr><td><strong>Sign out other devices</strong></td><td>My account</td><td>Ends other sessions.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="end-note">
+    This guide covers the admin area as shipped in December 2026. It does not cover member onboarding or the rest of the public site.
+  </div>
+</div>
+
+</body>
+</html>
