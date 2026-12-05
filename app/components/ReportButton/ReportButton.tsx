@@ -4,10 +4,9 @@ import { useState } from 'react';
 import Modal from '../Modal/Modal';
 import { useToast } from '../Toast/ToastProvider';
 import type { FlagTarget } from '../../types/admin.types';
+import { MAX_REPORT_REASON_LENGTH } from '../../utils/validation.utils';
 import styles from './ReportButton.module.css';
 import { readJson, errorMessage } from '../../utils/api.utils';
-
-const MAX_REASON_LENGTH = 500;
 
 const TARGET_NAME: Record<FlagTarget, string> = {
   account: 'account',
@@ -106,7 +105,7 @@ export default function ReportButton({ targetType, targetId, targetLabel, compac
           footer={
             <>
               <span className={styles.counter}>
-                {reason.trim().length}/{MAX_REASON_LENGTH}
+                {reason.trim().length}/{MAX_REPORT_REASON_LENGTH}
               </span>
               <div className={styles.actions}>
                 <button type="button" className={styles.secondary} onClick={close} disabled={saving}>
@@ -125,7 +124,7 @@ export default function ReportButton({ targetType, targetId, targetLabel, compac
               <textarea
                 className={styles.textarea}
                 value={reason}
-                maxLength={MAX_REASON_LENGTH}
+                maxLength={MAX_REPORT_REASON_LENGTH}
                 placeholder="Describe the problem, for example impersonation, spam, or pay that does not match the listing."
                 onChange={(event) => setReason(event.target.value)}
               />
