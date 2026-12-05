@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Who put themselves forward for an assignment. Only the editor who posted it may read this. */
+/** Who responded to an assignment. Only the editor who posted it may read this. */
 export async function GET(_request: Request, { params }: RouteContext) {
   const userId = await getActingUserId();
   if (!userId) return NextResponse.json({ error: 'You must be signed in to see applicants.' }, { status: 401 });
