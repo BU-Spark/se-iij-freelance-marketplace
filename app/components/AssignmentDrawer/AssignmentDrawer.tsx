@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Assignment } from '../../types/assignments.types';
-import { lockScroll } from '../../utils/scrollLock.utils';
+import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import ApplicantList from '../ApplicantList/ApplicantList';
 import AssignmentDetail from '../../dashboard/assignments/[id]/AssignmentDetail';
 import styles from '../NewAssignmentDrawer/NewAssignmentDrawer.module.css';
@@ -35,27 +35,12 @@ export default function AssignmentDrawer({
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // move keyboard focus into the drawer when it opens
-    panelRef.current?.focus();
-
-    // Escape closes the drawer
-    const onKey = (e: KeyboardEvent) => {
-      // a popup open inside the drawer takes Escape for itself
-      if (e.key === 'Escape' && !panelRef.current?.querySelector('[role="dialog"]')) {
-        router.push(closeHref, { scroll: false });
-      }
-    };
-    document.addEventListener('keydown', onKey);
-
-    // stop the page behind from scrolling while the drawer is open
-    const unlockScroll = lockScroll();
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      unlockScroll();
-    };
-  }, [router, closeHref]);
+  useDialogBehavior(panelRef, {
+    onEscape: () => router.push(closeHref, { scroll: false }),
+    // a popup open inside the drawer takes Escape for itself
+    canEscape: () => !panelRef.current?.querySelector('[role="dialog"]'),
+    restoreFocus: false,
+  });
 
   return (
     <>

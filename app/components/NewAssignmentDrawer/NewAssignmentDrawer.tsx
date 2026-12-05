@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from './NewAssignmentDrawer.module.css';
+import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import type { NewAssignment } from '../../types/assignments.types';
 import type { RosterMember } from '../../types/dashboard.types';
 import {
@@ -103,24 +104,10 @@ export default function NewAssignmentDrawer({ closeHref, roster }: NewAssignment
     }
   };
 
-  useEffect(() => {
-    // move keyboard focus into the drawer when it opens
-    panelRef.current?.focus();
-
-    // Escape closes the drawer
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') router.push(closeHref, { scroll: false });
-    };
-    document.addEventListener('keydown', onKey);
-
-    // stop the page behind from scrolling while the drawer is open
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [router, closeHref]);
+  useDialogBehavior(panelRef, {
+    onEscape: () => router.push(closeHref, { scroll: false }),
+    restoreFocus: false,
+  });
 
   return (
     <>
