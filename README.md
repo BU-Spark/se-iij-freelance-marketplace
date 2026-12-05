@@ -1,5 +1,11 @@
 This is a template for Spark! DS 519 projects. It has pre-configured eslint.config.mjs - ([`ESLint`](https://eslint.org/)) and .prettierrc - ([`Prettier`](https://prettier.io/)) to reflect industry standard development guidelines.
 
+## Architecture
+
+How the server code fits together — `middleware.ts`, the `app/api/**` route handlers, and the
+`lib/**` data-access modules — is mapped with diagrams in
+[`docs/architecture.md`](./docs/architecture.md).
+
 ## Setting Up Your Developer Experience
 
 To get the most out of ESLint and Prettier, It is recommended to make the changes to you IDE:
@@ -179,11 +185,11 @@ is not an invitation email — the account exists immediately.
 Run `npm run db:migrate` first so the script can add the matching `users` row. Without
 `DATABASE_URL` the row is skipped; the admin layout adds it on the first visit anyway.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `SEED_ADMIN_EMAIL` | `admin@example.com` | Placeholder address; replace it with the real one later |
-| `SEED_ADMIN_FIRST_NAME` | `Story` | |
-| `SEED_ADMIN_LAST_NAME` | `Match Admin` | |
+| Variable                | Default             | Purpose                                                 |
+| ----------------------- | ------------------- | ------------------------------------------------------- |
+| `SEED_ADMIN_EMAIL`      | `admin@example.com` | Placeholder address; replace it with the real one later |
+| `SEED_ADMIN_FIRST_NAME` | `Story`             |                                                         |
+| `SEED_ADMIN_LAST_NAME`  | `Match Admin`       |                                                         |
 
 Useful flags:
 
@@ -316,15 +322,15 @@ mention buried in a bio, and a word that starts a value outranks one found in th
 - **Assignments** (the freelancer directory, the task feed and the editor desk's assignment column)
   rank the list they already filtered with [`rankBy`](./app/utils/relevance.utils.ts), with recency
   or deadline as the tie-break. The desk's roster column ranks people the same way.
-- **The roster page** keeps its own order control: choosing **Relevance** under *Sort by* ranks the
+- **The roster page** keeps its own order control: choosing **Relevance** under _Sort by_ ranks the
   roster against its search box, so an editor can hunt through a long shortlist the same way.
-- **The freelancer task feed** has the same *Sort by* choice: **Relevance** (the default) leads with
+- **The freelancer task feed** has the same _Sort by_ choice: **Relevance** (the default) leads with
   the closest match and falls back to deadline, while **Deadline** keeps the due-soonest task first
   even while a search narrows the list.
 
 The weights live in `RELEVANCE_WEIGHTS` in
 [`app/utils/relevance.utils.ts`](./app/utils/relevance.utils.ts) and are interpolated into the SQL
-where ranking runs in the database, so the two cannot drift apart. Filters decide *which* rows match
+where ranking runs in the database, so the two cannot drift apart. Filters decide _which_ rows match
 exactly as before; only the order changes, and with no search text every list keeps its existing
 order.
 
@@ -391,11 +397,11 @@ railway variable set \
 The code reads the same names Railway's bucket credentials use, so any S3-compatible
 host works. Optional knobs:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `S3_PHOTO_PREFIX` | `photos` | Key prefix; objects live under `<prefix>/<clerk user id>/` |
-| `S3_PHOTO_URL_TTL_SECONDS` | `3600` | Lifetime of a signed GET URL |
-| `S3_FORCE_PATH_STYLE` | unset | Set to `true` for MinIO/LocalStack |
+| Variable                   | Default  | Purpose                                                    |
+| -------------------------- | -------- | ---------------------------------------------------------- |
+| `S3_PHOTO_PREFIX`          | `photos` | Key prefix; objects live under `<prefix>/<clerk user id>/` |
+| `S3_PHOTO_URL_TTL_SECONDS` | `3600`   | Lifetime of a signed GET URL                               |
+| `S3_FORCE_PATH_STYLE`      | unset    | Set to `true` for MinIO/LocalStack                         |
 
 Without `AWS_S3_BUCKET_NAME` photo storage reports itself as unconfigured and uploads
 are rejected, so the rest of the app keeps working. Run `npm run db:migrate` to add
@@ -414,7 +420,7 @@ acknowledged without being stored twice.
 
 Flags land in `/admin` beside account appeals. The team can mark one in review, resolve it or
 dismiss it, and every decision stays in the Done tab where it can be changed or reopened.
-[`PATCH /api/admin/flags/[id]`](<./app/api/admin/flags/[id]/route.ts>) is admin-only. Run
+[`PATCH /api/admin/flags/[id]`](./app/api/admin/flags/[id]/route.ts) is admin-only. Run
 `npm run db:migrate` to add the `content_flags` table.
 
 ## Rosters and favorites
