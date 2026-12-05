@@ -47,3 +47,13 @@ export function truncateString(str: string, maxLength: number): string {
 }
 
 // Add more utility functions as needed, e.g., for currency formatting, number calculations, etc.
+
+/**
+ * A database timestamp as an ISO string. `pg` returns `Date` for `timestamptz` but a string when the
+ * value was cast, so both shapes reach here.
+ * @param value The row value.
+ * @returns The same instant as an ISO 8601 string.
+ */
+export function isoString(value: string | Date): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}

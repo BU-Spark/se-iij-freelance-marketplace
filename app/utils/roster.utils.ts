@@ -1,6 +1,7 @@
 import type { AvailabilityStatus, HourWindow, RosterMember } from '../types/dashboard.types';
 import type { AvailabilityException, Weekday } from '../types/availability.types';
 import { addDays, dateKeyIn, dayOfWeek, freeUntilLabel, isFreeNow, sanitizeExceptions } from './availability.utils';
+import { isoString } from './formatters.utils';
 
 /** The availability blob as stored today: a weekly pattern, one working window, and dated overrides */
 export type RosterAvailability = {
@@ -212,7 +213,7 @@ export function toContactMember(row: RosterContactRow): RosterMember {
     note: 'Waiting for them to join StoryMatch',
     weekDays: WEEK.map(() => false),
     monthDays: Array(30).fill(false),
-    invitedAt: row.invited_at instanceof Date ? row.invited_at.toISOString() : new Date(row.invited_at).toISOString(),
+    invitedAt: isoString(row.invited_at),
     notified: row.notified,
     inviteStatus: row.notified ? 'pending' : 'accepted',
   };

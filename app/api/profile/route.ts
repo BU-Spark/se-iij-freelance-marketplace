@@ -12,13 +12,12 @@ import {
   validateBasic,
 } from '../../utils/profile.utils';
 import { parseAvailableUntil } from '../../utils/availability.utils';
+import { isRecord } from '../../utils/validation.utils';
 import type { AccountProfile, ProfileRole } from '../../types/profile.types';
 
 export const runtime = 'nodejs';
 
 const isRole = (value: unknown): value is ProfileRole => value === 'editor' || value === 'freelancer';
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The bucket is private, so the panel needs a signed URL rather than the stored key */
 async function signedPhotoUrl(key: string | null): Promise<string | undefined> {

@@ -8,7 +8,8 @@ import {
   listPitchesForFreelancer,
   loadPitchViewer,
 } from '../../../lib/pitches';
-import { hasErrors, isRecord } from '../../utils/assignment.utils';
+import { hasErrors } from '../../utils/assignment.utils';
+import { isRecord } from '../../utils/validation.utils';
 import { formatPitchCompensation, parsePitchDraft } from '../../utils/pitch.utils';
 import { pitchSlug, validatePitch } from '../../components/PitchForm/pitchForm.utils';
 

@@ -8,7 +8,7 @@ import {
   saveFeedback,
   setPitchStatus,
 } from '../../../../lib/pitches';
-import { isRecord } from '../../../utils/assignment.utils';
+import { isRecord } from '../../../utils/validation.utils';
 import { isPitchFeedback, isPitchStatus } from '../../../utils/pitch.utils';
 
 export const runtime = 'nodejs';
