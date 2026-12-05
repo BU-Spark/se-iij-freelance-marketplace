@@ -9,6 +9,7 @@ import type { FlagReport, FlagStatus, FlagTarget } from '../../types/admin.types
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type Kind = 'appeal' | FlagTarget;
 type Filter = 'all' | Kind;
@@ -94,8 +95,8 @@ export default function AdminInbox({
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        showToast(body?.error ?? 'Unable to update this flag right now.', 'error');
+        const body = (await readJson(response)) as { error?: string } | null;
+        showToast(errorMessage(body, 'Unable to update this flag right now.'), 'error');
         return;
       }
 
@@ -120,8 +121,8 @@ export default function AdminInbox({
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        showToast(body?.error ?? 'Unable to reactivate this account right now.', 'error');
+        const body = (await readJson(response)) as { error?: string } | null;
+        showToast(errorMessage(body, 'Unable to reactivate this account right now.'), 'error');
         return;
       }
 
@@ -147,8 +148,8 @@ export default function AdminInbox({
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        showToast(body?.error ?? 'Unable to decline this appeal right now.', 'error');
+        const body = (await readJson(response)) as { error?: string } | null;
+        showToast(errorMessage(body, 'Unable to decline this appeal right now.'), 'error');
         return;
       }
 
