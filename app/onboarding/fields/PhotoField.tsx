@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import styles from './PhotoField.module.css';
 import { PHOTO_ACCEPT, PHOTO_MAX_LABEL, photoFileProblem } from '../../utils/photo.utils';
 import type { ProfileData, ProfileUpdate } from '../../types/onboarding.types';
+import { readJson } from '../../utils/api.utils';
 
 type PhotoFieldProps = {
   data: ProfileData;
@@ -40,7 +41,7 @@ export default function PhotoField({ data, update }: PhotoFieldProps) {
       body.append('file', file);
 
       const response = await fetch('/api/uploads/photo', { method: 'POST', body });
-      const result: unknown = await response.json().catch(() => null);
+      const result: unknown = await readJson(response);
 
       if (!response.ok) throw new Error(errorMessage(result, UPLOAD_FAILED));
 

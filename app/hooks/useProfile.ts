@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { AccountProfile, BasicInfo, RoleDetails } from '../types/profile.types';
+import { errorMessage, readJson } from '../utils/api.utils';
 
 /**
  * One shared copy of the signed-in user's profile.
@@ -24,13 +25,8 @@ type ProfileRequest = (method: 'GET' | 'PATCH', body?: unknown) => Promise<Respo
 
 const FALLBACK_ERROR = 'Unable to save your profile right now.';
 
-const readError = async (response: Response): Promise<string> => {
-  const body: unknown = await response.json().catch(() => null);
-  if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
-    return body.error;
-  }
-  return FALLBACK_ERROR;
-};
+const readError = async (response: Response): Promise<string> =>
+  errorMessage(await readJson<{ error?: unknown }>(response), FALLBACK_ERROR);
 
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : FALLBACK_ERROR);
 

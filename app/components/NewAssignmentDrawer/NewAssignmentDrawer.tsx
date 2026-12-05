@@ -16,6 +16,7 @@ import {
 } from '../../utils/assignment.utils';
 import NewAssignmentForm from '../NewAssignmentForm/NewAssignmentForm';
 import InviteList from '../InviteList/InviteList';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type NewAssignmentDrawerProps = {
   /** Where to go when the drawer closes, e.g. "/dashboard" */
@@ -84,10 +85,10 @@ export default function NewAssignmentDrawer({ closeHref, roster }: NewAssignment
           deadline: toSave.deadline ? new Date(toSave.deadline).toISOString() : '',
         }),
       });
-      const payload = (await response.json().catch(() => null)) as CreateAssignmentResponse | null;
+      const payload = (await readJson(response)) as CreateAssignmentResponse | null;
 
       if (!response.ok) {
-        setFormError(payload?.error ?? 'Unable to create the assignment. Please try again.');
+        setFormError(errorMessage(payload, 'Unable to create the assignment. Please try again.'));
         setOnboardingRequired(payload?.code === 'onboarding_required');
         if (payload?.errors) setErrors(payload.errors);
         return;

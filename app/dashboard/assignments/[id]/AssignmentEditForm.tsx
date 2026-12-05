@@ -12,6 +12,7 @@ import {
   type AssignmentErrors,
 } from '../../../utils/assignment.utils';
 import styles from './assignmentDetail.module.css';
+import { readJson, errorMessage } from '../../../utils/api.utils';
 
 type AssignmentEditFormProps = {
   assignment: Assignment;
@@ -64,10 +65,10 @@ export default function AssignmentEditForm({ assignment: a, onCancel, onSaved }:
           deadline: draft.deadline ? new Date(draft.deadline).toISOString() : '',
         }),
       });
-      const payload = (await response.json().catch(() => null)) as SaveResponse | null;
+      const payload = (await readJson(response)) as SaveResponse | null;
 
       if (!response.ok) {
-        setFormError(payload?.error ?? 'Unable to save the assignment. Please try again.');
+        setFormError(errorMessage(payload, 'Unable to save the assignment. Please try again.'));
         if (payload?.errors) setErrors(payload.errors);
         return;
       }

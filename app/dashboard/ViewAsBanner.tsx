@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { ProfileRole } from '../types/profile.types';
 import styles from './layout.module.css';
+import { readJson, errorMessage } from '../utils/api.utils';
 
 const ROLE_LABEL: Record<ProfileRole, string> = { editor: 'Editor', freelancer: 'Freelancer' };
 
@@ -20,9 +21,9 @@ export default function ViewAsBanner({ name, role }: { name: string; role: Profi
 
     try {
       const response = await fetch('/api/admin/view-as', { method: 'DELETE' });
-      const body = (await response.json().catch(() => null)) as { redirectTo?: string; error?: string } | null;
+      const body = (await readJson(response)) as { redirectTo?: string; error?: string } | null;
 
-      if (!response.ok) throw new Error(body?.error ?? 'Unable to leave this view.');
+      if (!response.ok) throw new Error(errorMessage(body, 'Unable to leave this view.'));
 
       window.location.assign(body?.redirectTo ?? '/admin/accounts');
     } catch (error) {

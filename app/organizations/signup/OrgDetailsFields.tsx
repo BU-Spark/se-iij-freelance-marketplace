@@ -8,6 +8,7 @@ import { validateOrgDetails, type OrgDetailsErrors } from './orgSignup.validatio
 import OrgPagePreview from './OrgPagePreview';
 import auth from '../../login/login.module.css';
 import styles from './organizationSignup.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 const REACHES = Object.keys(REACH_LABEL) as OrgReach[];
 const POST_FAILED = 'Unable to post your organization right now. Please try again.';
@@ -55,12 +56,12 @@ export default function OrgDetailsFields({ onPosted, initial }: OrgDetailsFields
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setPostError(body?.error ?? POST_FAILED);
+        const body = (await readJson(response)) as { error?: string } | null;
+        setPostError(errorMessage(body, POST_FAILED));
         return;
       }
 
-      const body = (await response.json().catch(() => null)) as { organization?: PostedOrganization } | null;
+      const body = (await readJson(response)) as { organization?: PostedOrganization } | null;
       if (!body?.organization) {
         setPostError(POST_FAILED);
         return;

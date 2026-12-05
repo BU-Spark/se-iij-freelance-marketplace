@@ -5,6 +5,7 @@ import { FormEvent, useState } from 'react';
 import { Field, IIJLogo } from '../components';
 import { isValidEmail } from '../utils/validation.utils';
 import styles from './appeal.module.css';
+import { readJson, errorMessage } from '../utils/api.utils';
 
 type Errors = { email?: string; message?: string; form?: string };
 
@@ -46,8 +47,8 @@ export default function AppealPage() {
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        setErrors({ form: body?.error ?? 'Could not send your appeal. Please try again.' });
+        const body = (await readJson(response)) as { error?: string } | null;
+        setErrors({ form: errorMessage(body, 'Could not send your appeal. Please try again.') });
         return;
       }
 

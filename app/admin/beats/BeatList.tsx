@@ -6,6 +6,7 @@ import type { Beat } from '../../types/admin.types';
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 /** Ask the admin API to add a beat; the server owns ordering and the duplicate check */
 const saveBeat = async (name: string) => {
@@ -15,10 +16,10 @@ const saveBeat = async (name: string) => {
     body: JSON.stringify({ name }),
   });
 
-  const body = (await response.json().catch(() => null)) as { beat?: Beat; error?: string } | null;
+  const body = (await readJson(response)) as { beat?: Beat; error?: string } | null;
 
   if (!response.ok) {
-    throw new Error(body?.error ?? 'Unable to add this beat right now.');
+    throw new Error(errorMessage(body, 'Unable to add this beat right now.'));
   }
 
   return body?.beat ?? null;
@@ -27,10 +28,10 @@ const saveBeat = async (name: string) => {
 /** Ask the admin API to take a beat out of the onboarding picker */
 const deleteBeat = async (beat: Beat) => {
   const response = await fetch(`/api/admin/beats/${beat.id}`, { method: 'DELETE' });
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
+  const body = (await readJson(response)) as { error?: string } | null;
 
   if (!response.ok) {
-    throw new Error(body?.error ?? 'Unable to remove this beat right now.');
+    throw new Error(errorMessage(body, 'Unable to remove this beat right now.'));
   }
 };
 
@@ -42,10 +43,10 @@ const reorderBeats = async (beat: Beat, direction: 'up' | 'down') => {
     body: JSON.stringify({ direction }),
   });
 
-  const body = (await response.json().catch(() => null)) as { beats?: Beat[]; error?: string } | null;
+  const body = (await readJson(response)) as { beats?: Beat[]; error?: string } | null;
 
   if (!response.ok) {
-    throw new Error(body?.error ?? 'Unable to move this beat right now.');
+    throw new Error(errorMessage(body, 'Unable to move this beat right now.'));
   }
 
   return body?.beats ?? null;

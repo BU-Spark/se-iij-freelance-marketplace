@@ -21,6 +21,7 @@ import { rankBy } from '../../utils/relevance.utils';
 import { US_STATE_NAMES, matchesLocation, usStateOf } from '../../utils/location.utils';
 import { isValidEmail } from '../../utils/validation.utils';
 import styles from './roster.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type RosterBrowserProps = {
   /** whose favorites the hearts show */
@@ -225,13 +226,13 @@ export default function RosterBrowser({
           body: JSON.stringify({ freelancerIds: chosen.map((member) => member.id), notify: notifyOnAdd }),
         });
 
-        const body = (await response.json().catch(() => null)) as {
+        const body = (await readJson(response)) as {
           saved?: { freelancerId: string; invitedAt: string }[];
           error?: string;
         } | null;
 
         if (!response.ok) {
-          failure = body?.error ?? 'Could not add them to your roster right now.';
+          failure = errorMessage(body, 'Could not add them to your roster right now.');
         } else {
           const savedAt = new Map((body?.saved ?? []).map((row) => [row.freelancerId, row.invitedAt]));
           const added = chosen.map((member) => ({
@@ -255,14 +256,14 @@ export default function RosterBrowser({
           body: JSON.stringify({ email: address, notify: notifyOnAdd }),
         });
 
-        const body = (await response.json().catch(() => null)) as {
+        const body = (await readJson(response)) as {
           contact?: { id: string; email: string; invitedAt: string; notified: boolean };
           member?: { freelancerId: string; invitedAt: string; status: RosterInviteStatus; notified: boolean } | null;
           error?: string;
         } | null;
 
         if (!response.ok) {
-          failure = body?.error ?? 'Could not add that email right now.';
+          failure = errorMessage(body, 'Could not add that email right now.');
         } else if (body?.member) {
           const memberId = body.member.freelancerId;
           const existing =

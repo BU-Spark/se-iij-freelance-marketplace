@@ -7,6 +7,7 @@ import { formatCompensation } from '../../utils/assignment.utils';
 import ApplicationDialog, { formatDue } from './ApplicationDialog';
 import { emptyDraft, toDraft, type ApplicationDraft } from './application.utils';
 import styles from './ApplyPanel.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type ApplyPanelProps = {
   assignment: Assignment;
@@ -44,8 +45,8 @@ export default function ApplyPanel({ assignment, application = null }: ApplyPane
     setError('');
     try {
       const response = await fetch(url, init);
-      const body = (await response.json().catch(() => null)) as { application?: Application; error?: string } | null;
-      if (!response.ok) throw new Error(body?.error ?? fallback);
+      const body = (await readJson(response)) as { application?: Application; error?: string } | null;
+      if (!response.ok) throw new Error(errorMessage(body, fallback));
       return body ?? {};
     } catch (cause) {
       console.error(fallback, cause);
