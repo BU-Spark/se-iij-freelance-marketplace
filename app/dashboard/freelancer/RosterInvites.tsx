@@ -3,12 +3,10 @@
 import { useState } from 'react';
 import { useToast } from '../../components';
 import type { RosterInvite } from '../../../lib/roster';
+import { formatShortDate } from '../../utils/date.utils';
 import styles from './freelancer.module.css';
 
 type RosterInvitesProps = { invites: RosterInvite[] };
-
-const invitedOn = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /**
  * Editors who saved this freelancer to their roster. The favorite is already in place, so answering
@@ -77,7 +75,7 @@ export default function RosterInvites({ invites }: RosterInvitesProps) {
             <div className={styles.inviteWho}>
               <strong>{invite.editorName}</strong>
               <span>
-                {invite.organizationId ? `${invite.organizationId} · ` : ''}Saved {invitedOn(invite.invitedAt)}
+                {invite.organizationId ? `${invite.organizationId} · ` : ''}Saved {formatShortDate(invite.invitedAt)}
               </span>
             </div>
 

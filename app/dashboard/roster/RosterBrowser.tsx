@@ -8,6 +8,7 @@ import Modal from '../../components/Modal/Modal';
 import Notify from '../../components/Notify/Notify';
 import { useFavorites } from '../../hooks/useFavorites';
 import { useRoster } from '../../hooks/useRoster';
+import { formatShortDate } from '../../utils/date.utils';
 import InvitePicker from './InvitePicker';
 import type { AvailabilityStatus, RosterInviteStatus, RosterMember } from '../../types/dashboard.types';
 import { memberRelevanceFields } from '../../utils/dashboard.utils';
@@ -61,9 +62,6 @@ const beatsOf = (member: RosterMember) => member.beats ?? [member.specialty];
 
 /** Unique, sorted values for a dropdown */
 const options = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
-
-const formatAdded = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** Search text matches the name, any beat, the city, or the address of an email invitation */
 function matchesQuery(member: RosterMember, query: string) {
@@ -483,9 +481,9 @@ export default function RosterBrowser({
                     <>
                       <span className={styles.added}>
                         {member.pendingEmail
-                          ? `Invited ${member.invitedAt ? formatAdded(member.invitedAt) : ''}`.trim()
+                          ? `Invited ${member.invitedAt ? formatShortDate(member.invitedAt) : ''}`.trim()
                           : member.invitedAt
-                            ? `Saved ${formatAdded(member.invitedAt)}`
+                            ? `Saved ${formatShortDate(member.invitedAt)}`
                             : 'On your roster'}
                       </span>
                       <span className={styles.footerActions}>

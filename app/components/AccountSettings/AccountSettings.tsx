@@ -4,13 +4,12 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useClerk, useUser } from '@clerk/nextjs';
 import PasswordField from '../PasswordField/PasswordField';
 import { useToast } from '../Toast/ToastProvider';
+import { formatShortDate } from '../../utils/date.utils';
 import styles from './AccountSettings.module.css';
 
 /** Shapes taken from the Clerk resources, so nothing here imports Clerk's internal types */
 type ClerkUser = NonNullable<ReturnType<typeof useUser>['user']>;
 type ClerkSession = Awaited<ReturnType<ClerkUser['getSessions']>>[number];
-
-const LAST_ACTIVE = { month: 'short', day: 'numeric', year: 'numeric' } as const;
 
 /** Clerk throws `{ errors: [{ longMessage }] }`; anything else falls back to the plain message */
 export const clerkMessage = (error: unknown, fallback: string): string => {
@@ -34,7 +33,7 @@ const sessionName = (session: ClerkSession): string => {
 const sessionMeta = (session: ClerkSession): string => {
   const activity = session.latestActivity;
   const place = [activity?.city, activity?.country].filter(Boolean).join(', ');
-  const when = session.lastActiveAt ? new Date(session.lastActiveAt).toLocaleDateString('en-US', LAST_ACTIVE) : '';
+  const when = session.lastActiveAt ? formatShortDate(session.lastActiveAt) : '';
   return [place, when && `Last active ${when}`].filter(Boolean).join(' · ');
 };
 
