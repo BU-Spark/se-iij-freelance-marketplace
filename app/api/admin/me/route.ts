@@ -1,45 +1,21 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { isSignedInUserAdmin } from '../../../../lib/auth';
+import { refuse, requireTeam } from '../../../../lib/apiGuards';
 import { db } from '../../../../lib/db';
+import { isRecord } from '../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
-
-const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/**
- * Middleware guards the /admin pages, not /api, so the team check lives here and fails closed.
- * Returns the response to send when the caller may not change their own account.
- */
-async function teamOnly(): Promise<NextResponse | null> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return refuse('You must be signed in to change your account.', 401);
-  }
-
-  try {
-    if (!(await isSignedInUserAdmin())) {
-      return refuse('Only the Story Match team can change this account.', 403);
-    }
-  } catch (error) {
-    console.error('Could not check whether this person may change their account.', error);
-    return refuse('Only the Story Match team can change this account.', 403);
-  }
-
-  return null;
-}
 
 /**
  * Keeps the admin's users row in step with the Clerk name the Account page saves. Only the name
  * is touched: email, bios and roles belong to the profile and suspension flows.
  */
 export async function PATCH(request: Request) {
-  const denied = await teamOnly();
-  if (denied) return denied;
+  const guard = await requireTeam({
+    signedOut: 'You must be signed in to change your account.',
+    forbidden: 'Only the Story Match team can change this account.',
+    failure: 'Could not check whether this person may change their account.',
+  });
+  if (!guard.allowed) return guard.response;
 
   let body: unknown;
   try {
@@ -59,7 +35,7 @@ export async function PATCH(request: Request) {
     return refuse('Add your first name.', 400);
   }
 
-  const { userId } = await auth();
+  const { userId } = guard;
 
   try {
     const updated = await db.query(

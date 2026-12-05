@@ -1,7 +1,7 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { setAppealStatus, type AppealDecision } from '../../../../../lib/appeals';
-import { isSignedInUserAdmin } from '../../../../../lib/auth';
+import { requireTeam } from '../../../../../lib/apiGuards';
+import { isRecord } from '../../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 
@@ -18,20 +18,12 @@ const isDecision = (value: unknown): value is AppealDecision =>
  * so the team check lives here and fails closed.
  */
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return NextResponse.json({ error: 'You must be signed in to settle an appeal.' }, { status: 401 });
-  }
-
-  try {
-    if (!(await isSignedInUserAdmin())) {
-      return NextResponse.json({ error: 'Only the Story Match team can settle appeals.' }, { status: 403 });
-    }
-  } catch (error) {
-    console.error('Could not check whether this person may settle appeals.', error);
-    return NextResponse.json({ error: 'Only the Story Match team can settle appeals.' }, { status: 403 });
-  }
+  const guard = await requireTeam({
+    signedOut: 'You must be signed in to settle an appeal.',
+    forbidden: 'Only the Story Match team can settle appeals.',
+    failure: 'Could not check whether this person may settle appeals.',
+  });
+  if (!guard.allowed) return guard.response;
 
   let body: unknown;
   try {
@@ -40,7 +32,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: 'The appeal update is not valid JSON.' }, { status: 400 });
   }
 
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+  if (!isRecord(body)) {
     return NextResponse.json({ error: 'The appeal update is invalid.' }, { status: 400 });
   }
 

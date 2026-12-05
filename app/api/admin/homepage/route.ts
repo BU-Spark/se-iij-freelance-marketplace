@@ -1,37 +1,19 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { isSignedInUserAdmin } from '../../../../lib/auth';
+import { refuse, requireTeam } from '../../../../lib/apiGuards';
 import { saveHomepageCopy, type HomepageCopy } from '../../../../lib/homepageCopy';
+import { isRecord } from '../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
-
-const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 /**
  * Middleware guards the /admin pages, not /api, so the team check lives here and fails closed.
  * Returns the response to send when the caller may not change the homepage.
  */
-async function teamOnly(): Promise<NextResponse | null> {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return refuse('You must be signed in to change the homepage copy.', 401);
-  }
-
-  try {
-    if (!(await isSignedInUserAdmin())) {
-      return refuse('Only the Story Match team can change the homepage copy.', 403);
-    }
-  } catch (error) {
-    console.error('Could not check whether this person may change the homepage copy.', error);
-    return refuse('Only the Story Match team can change the homepage copy.', 403);
-  }
-
-  return null;
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const homepageGuard = {
+  signedOut: 'You must be signed in to change the homepage copy.',
+  forbidden: 'Only the Story Match team can change the homepage copy.',
+  failure: 'Could not check whether this person may change the homepage copy.',
+};
 
 /** Reads the four hero lines from a request body, or says what is missing */
 function readHomepageCopy(body: unknown): { copy: HomepageCopy } | { error: string } {
@@ -63,8 +45,8 @@ function readHomepageCopy(body: unknown): { copy: HomepageCopy } | { error: stri
 
 /** Replaces the welcome copy the public homepage shows */
 export async function PUT(request: Request) {
-  const denied = await teamOnly();
-  if (denied) return denied;
+  const guard = await requireTeam(homepageGuard);
+  if (!guard.allowed) return guard.response;
 
   let body: unknown;
   try {
