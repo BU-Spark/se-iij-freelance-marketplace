@@ -5,6 +5,7 @@ import Modal from '../Modal/Modal';
 import { useToast } from '../Toast/ToastProvider';
 import type { FlagTarget } from '../../types/admin.types';
 import styles from './ReportButton.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 const MAX_REASON_LENGTH = 500;
 
@@ -55,10 +56,10 @@ export default function ReportButton({ targetType, targetId, targetLabel, compac
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ targetType, targetId, reason: trimmed }),
       });
-      const body = (await response.json().catch(() => null)) as { error?: string; duplicate?: boolean } | null;
+      const body = (await readJson(response)) as { error?: string; duplicate?: boolean } | null;
 
       if (!response.ok) {
-        setError(body?.error ?? 'Unable to send the report right now.');
+        setError(errorMessage(body, 'Unable to send the report right now.'));
         return;
       }
 

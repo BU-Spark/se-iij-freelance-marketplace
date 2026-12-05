@@ -16,6 +16,7 @@ import type { FilterFieldOption } from '../../utils/filter.utils';
 import { TALENT_PAGE_SIZE, talentQueryString } from '../../utils/talent.utils';
 import rosterStyles from '../roster/roster.module.css';
 import talentStyles from './talent.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 const styles = { ...rosterStyles, ...talentStyles };
 
@@ -103,8 +104,8 @@ export default function TalentSearch({
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        showToast(body?.error ?? 'Could not save them right now.', 'error');
+        const body = (await readJson(response)) as { error?: string } | null;
+        showToast(errorMessage(body, 'Could not save them right now.'), 'error');
         return;
       }
 

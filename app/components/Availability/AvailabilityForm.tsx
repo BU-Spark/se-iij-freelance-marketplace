@@ -7,6 +7,7 @@ import { WEEKDAYS, dateKeyIn, dayOfWeek, endOfToday, sanitizeExceptions } from '
 import AvailabilityCalendar from './AvailabilityCalendar';
 import FreeNowTimer from './FreeNowTimer';
 import styles from './availability.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type Draft = {
   /** the "free right now" switch, which editors see immediately */
@@ -99,12 +100,12 @@ export default function AvailabilityForm({ userId, role }: AvailabilityFormProps
         if (cancelled) return;
 
         if (!response.ok) {
-          const body = (await response.json().catch(() => null)) as { error?: string } | null;
-          setError(body?.error ?? 'Saved availability could not be loaded. Please enter it again.');
+          const body = (await readJson(response)) as { error?: string } | null;
+          setError(errorMessage(body, 'Saved availability could not be loaded. Please enter it again.'));
           return;
         }
 
-        const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+        const body = (await readJson(response)) as Record<string, unknown> | null;
         if (body) setDraft(toDraft(body));
       } catch {
         if (!cancelled) setError('Saved availability could not be loaded. Please enter it again.');
@@ -201,10 +202,10 @@ export default function AvailabilityForm({ userId, role }: AvailabilityFormProps
         }),
       });
 
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      const body = (await readJson(response)) as { error?: string } | null;
 
       if (!response.ok) {
-        setError(body?.error ?? 'Unable to save your availability right now.');
+        setError(errorMessage(body, 'Unable to save your availability right now.'));
         return;
       }
 

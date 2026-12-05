@@ -16,6 +16,7 @@ import FreelancerProfileStep from './steps/freelancer/FreelancerProfileStep';
 import FreelancerPreferencesStep from './steps/freelancer/FreelancerPreferencesStep';
 import { detectTimezone, toProfile } from '../utils/profile.utils';
 import { loadProfile } from '../hooks';
+import { readJson } from '../utils/api.utils';
 
 /** Canonical order, so the flow always runs editor steps before freelancer steps */
 const ALL_ROLES: OnboardingRole[] = ['editor', 'freelancer'];
@@ -299,7 +300,7 @@ export default function OnboardingPage() {
       });
 
       if (!response.ok) {
-        const result: unknown = await response.json().catch(() => null);
+        const result: unknown = await readJson(response);
         const message =
           result && typeof result === 'object' && 'error' in result && typeof result.error === 'string'
             ? result.error

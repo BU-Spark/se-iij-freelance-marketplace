@@ -11,6 +11,7 @@ import { accountQueryString, type AccountFilters } from '../../utils/admin.utils
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 const STATUS_LABELS: Record<AccountStatus, string> = { active: 'Active', suspended: 'Suspended' };
 const ROLE_LABELS: Record<ProfileRole, string> = { freelancer: 'Freelancer', editor: 'Editor' };
@@ -37,10 +38,10 @@ const saveStatus = async (account: AdminAccount, status: AccountStatus, reason: 
     body: JSON.stringify(status === 'suspended' ? { status, reason } : { status }),
   });
 
-  const body = (await response.json().catch(() => null)) as { account?: AdminAccount; error?: string } | null;
+  const body = (await readJson(response)) as { account?: AdminAccount; error?: string } | null;
 
   if (!response.ok) {
-    throw new Error(body?.error ?? 'Unable to update this account right now.');
+    throw new Error(errorMessage(body, 'Unable to update this account right now.'));
   }
 
   return body?.account ?? null;
@@ -62,10 +63,10 @@ const startViewing = async (account: AdminAccount, role: ProfileRole) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ role }),
   });
-  const body = (await response.json().catch(() => null)) as { redirectTo?: string; error?: string } | null;
+  const body = (await readJson(response)) as { redirectTo?: string; error?: string } | null;
 
   if (!response.ok || !body?.redirectTo) {
-    throw new Error(body?.error ?? 'Unable to open this account.');
+    throw new Error(errorMessage(body, 'Unable to open this account.'));
   }
 
   return body.redirectTo;

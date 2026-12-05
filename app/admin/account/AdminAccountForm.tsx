@@ -8,6 +8,7 @@ import Field from '../../components/Field/Field';
 import InfoCard from '../../components/InfoCard/InfoCard';
 import { useToast } from '../../components/Toast/ToastProvider';
 import styles from './account.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 const SAVE_FAILED = 'Could not save your name. Please try again.';
 
@@ -51,8 +52,8 @@ export default function AdminAccountForm() {
       });
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? SAVE_FAILED);
+        const body = (await readJson(response)) as { error?: string } | null;
+        throw new Error(errorMessage(body, SAVE_FAILED));
       }
 
       showToast('Name saved', 'success');

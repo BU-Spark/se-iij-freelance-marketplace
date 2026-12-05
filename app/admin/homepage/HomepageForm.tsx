@@ -5,6 +5,7 @@ import { Field } from '../../components';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { HomepageCopy } from '../../../lib/homepageCopy';
 import styles from '../admin.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 /** Ask the admin API to replace the homepage copy; the server owns the trim and the required lines */
 const saveHomepageCopy = async (copy: HomepageCopy) => {
@@ -14,10 +15,10 @@ const saveHomepageCopy = async (copy: HomepageCopy) => {
     body: JSON.stringify(copy),
   });
 
-  const body = (await response.json().catch(() => null)) as { copy?: HomepageCopy; error?: string } | null;
+  const body = (await readJson(response)) as { copy?: HomepageCopy; error?: string } | null;
 
   if (!response.ok) {
-    throw new Error(body?.error ?? 'Unable to save the homepage copy right now.');
+    throw new Error(errorMessage(body, 'Unable to save the homepage copy right now.'));
   }
 
   return body?.copy ?? null;
