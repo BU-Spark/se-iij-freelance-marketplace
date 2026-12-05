@@ -1,4 +1,5 @@
 import { db } from './db';
+import { FREELANCER_COLUMNS } from './freelancerColumns';
 import type {
   TalentClip,
   TalentCondition,
@@ -180,22 +181,13 @@ export function buildTalentQuery(filters: TalentFilters): { sql: string; params:
 
   const sql = `
     SELECT
-      u.id,
-      u.first_name,
-      u.last_name,
-      u.available_now,
-      u.available_until,
+      ${FREELANCER_COLUMNS},
       u.short_bio,
       u.long_bio,
-      f.location,
       f.community_covered,
       f.rate,
-      f.beats,
-      f.beat_tags,
-      f.work_mediums,
       f.tools,
-      f.portfolio,
-      f.availability
+      f.portfolio
     FROM users u
     JOIN freelancers f ON f.user_id = u.id
     ${wordsParam ? `LEFT JOIN LATERAL (${wordScoreSql(wordsParam)}) relevance ON TRUE` : ''}

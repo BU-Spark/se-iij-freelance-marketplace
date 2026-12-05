@@ -1,4 +1,5 @@
 import { db } from './db';
+import { userIdFor } from './users';
 import type { ViewAsRole } from './viewAsCookie';
 
 /**
@@ -17,6 +18,8 @@ export async function recordViewAsStart(details: {
   targetName: string;
   role: ViewAsRole;
 }): Promise<string> {
+  const adminUserId = await userIdFor(details.actorClerkId);
+
   const { rows } = await db.query<{ id: string }>(
     // Starting a new viewing closes any earlier one still open for the same admin, so the log never
     // shows two live sessions for one person.
@@ -27,9 +30,9 @@ export async function recordViewAsStart(details: {
           AND ended_at IS NULL
      )
      INSERT INTO view_as_sessions (admin_clerk_id, admin_user_id, target_user_id, target_clerk_id, target_name, role)
-     VALUES ($1, (SELECT id FROM users WHERE clerk_id = $1), $2, $3, $4, $5)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id`,
-    [details.actorClerkId, details.targetUserId, details.targetClerkId, details.targetName, details.role]
+    [details.actorClerkId, adminUserId, details.targetUserId, details.targetClerkId, details.targetName, details.role]
   );
 
   return rows[0].id;
