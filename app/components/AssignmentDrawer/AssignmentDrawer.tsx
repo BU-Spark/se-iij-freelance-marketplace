@@ -104,7 +104,7 @@ export default function AssignmentDrawer({
             showOrganization={showOrganization}
             onDeleted={() => router.push(closeHref, { scroll: false })}
           />
-          {/* only the editor who posted it sees who put themselves forward */}
+          {/* only the editor who posted it sees who responded */}
           {canEdit && <ApplicantList key={`applicants-${assignment.id}`} assignmentId={assignment.id} />}
         </div>
         {footer}

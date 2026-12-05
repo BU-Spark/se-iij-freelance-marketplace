@@ -19,6 +19,7 @@ const APPLICANT_TITLES: Record<ApplicantUpdate['kind'], (title: string) => strin
   applied: (title) => `applied to “${title}”`,
   interested: (title) => `is interested in “${title}”`,
   negotiating: (title) => `proposed changes to “${title}”`,
+  declined: (title) => `declined “${title}”`,
 };
 
 const quoted = (slug: string) => `“${pitchHeading(slug)}”`;
