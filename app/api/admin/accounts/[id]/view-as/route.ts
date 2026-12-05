@@ -1,7 +1,6 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { getAccount } from '../../../../../../lib/accounts';
-import { isSignedInUserAdmin } from '../../../../../../lib/auth';
+import { requireTeam } from '../../../../../../lib/apiGuards';
 import { VIEW_AS_COOKIE, VIEW_AS_TTL_SECONDS, signViewAsCookie } from '../../../../../../lib/viewAs';
 import { recordViewAsStart } from '../../../../../../lib/viewAsAudit';
 import type { ProfileRole } from '../../../../../types/profile.types';
@@ -38,20 +37,14 @@ const requestedRole = async (request: Request): Promise<unknown> => {
  * gets a cookie.
  */
 export async function POST(request: Request, { params }: RouteContext) {
-  const { userId } = await auth();
+  const guard = await requireTeam({
+    signedOut: 'You must be signed in to view an account.',
+    forbidden: 'Only the Story Match team can view an account.',
+    failure: 'Could not check whether this person may view an account.',
+  });
+  if (!guard.allowed) return guard.response;
 
-  if (!userId) {
-    return NextResponse.json({ error: 'You must be signed in to view an account.' }, { status: 401 });
-  }
-
-  try {
-    if (!(await isSignedInUserAdmin())) {
-      return NextResponse.json({ error: 'Only the Story Match team can view an account.' }, { status: 403 });
-    }
-  } catch (error) {
-    console.error('Could not check whether this person may view an account.', error);
-    return NextResponse.json({ error: 'Only the Story Match team can view an account.' }, { status: 403 });
-  }
+  const userId = guard.userId;
 
   const { id } = await params;
   const requested = await requestedRole(request);
