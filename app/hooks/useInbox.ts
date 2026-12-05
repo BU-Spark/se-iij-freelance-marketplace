@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import type { ApplicantUpdate } from '../types/applications.types';
 import type { ProfileRole } from '../types/profile.types';
@@ -61,6 +61,9 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
   const pathname = usePathname();
   const [loaded, setLoaded] = useState<{ role: ProfileRole; pitches: InboxPitch[] } | null>(null);
   const [applicants, setApplicants] = useState<ApplicantUpdate[]>([]);
+  const [checks, setChecks] = useState(0);
+  /** checks for new updates now, without waiting for the timer */
+  const refresh = useCallback(() => setChecks((count) => count + 1), []);
 
   // reloads on every page change too, so the count catches up after pitches have been read
   useEffect(() => {
@@ -86,7 +89,7 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
       clearInterval(timer);
       document.removeEventListener('visibilitychange', load);
     };
-  }, [role, pathname]);
+  }, [role, pathname, checks]);
 
   const storageKey = `inbox-read:${accountId}`;
   // null on the server and during hydration, where browser storage cannot be read
@@ -130,6 +133,7 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
     loading: pitches === null && items.length === 0,
     unreadCount: items.filter((item) => item.unread).length,
     markRead,
+    refresh,
   };
 }
 
