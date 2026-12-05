@@ -2,12 +2,8 @@ import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { db } from '../../../../lib/db';
 import { canEditAssignment, deleteAssignment, getAssignment, loadAssignmentViewer } from '../../../../lib/assignments';
-import {
-  combineLengthAndTime,
-  isRecord,
-  parseAssignmentBody,
-  validateAssignment,
-} from '../../../utils/assignment.utils';
+import { combineLengthAndTime, parseAssignmentBody, validateAssignment } from '../../../utils/assignment.utils';
+import { isRecord } from '../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 

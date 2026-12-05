@@ -1,4 +1,5 @@
 import { db } from './db';
+import { UUID_PATTERN } from '../app/utils/validation.utils';
 import type {
   Assignment,
   AssignmentResponse,
@@ -49,8 +50,6 @@ export type AssignmentViewer = {
   /** The editor's organization; null for freelancers and editors without one yet */
   organizationId: string | null;
 };
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Turns a snake_case database row into the camelCase model the app uses */
 export function toAssignment(row: AssignmentRow): Assignment {

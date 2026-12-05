@@ -1,4 +1,6 @@
 import { db } from './db';
+import { isoString } from '../app/utils/formatters.utils';
+import { UUID_PATTERN } from '../app/utils/validation.utils';
 import { pitchHeading } from '../app/utils/pitch.utils';
 import type { FlagReport, FlagStatus, FlagTarget } from '../app/types/admin.types';
 
@@ -18,11 +20,6 @@ type FlagRow = {
   status: FlagStatus;
   created_at: string | Date;
 };
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const isoString = (value: string | Date) =>
-  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 const toFlagReport = (row: FlagRow): FlagReport => ({
   id: row.id,

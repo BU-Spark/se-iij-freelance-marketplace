@@ -4,6 +4,15 @@ import { BEAT_OTHER } from '../onboarding/constants';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_PATTERN = /^https?:\/\/\S+\.\S+/;
 
+/** The 8-4-4-4-12 form the database uses for ids */
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID_PATTERN.test(value);
+
+/** True for a plain object, not null and not an array */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export const isValidEmail = (email: string) => EMAIL_PATTERN.test(email);
 
 /** Consumer inboxes don't prove a newsroom; Clerk has no opinion, so the app draws the line */

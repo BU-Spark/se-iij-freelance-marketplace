@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { submitFlag } from '../../../lib/flags';
-import { isRecord } from '../../utils/assignment.utils';
+import { isRecord } from '../../utils/validation.utils';
 import type { FlagTarget } from '../../types/admin.types';
 
 export const runtime = 'nodejs';
