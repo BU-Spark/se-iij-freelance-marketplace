@@ -1,15 +1,12 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
-import { loadProfileRoles } from '../../../../lib/profile';
+import { requireProfileRole } from '../../../../lib/apiGuards';
 import { inviteFreelancers } from '../../../../lib/roster';
-import type { ProfileRole } from '../../../../app/types/profile.types';
+import { isUuid } from '../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 
 /** A roster is an editor's shortlist, not a bulk import */
 const MAX_INVITES = 50;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Saves freelancers to the signed-in editor's roster. `/api` is outside the middleware matcher, so
@@ -17,23 +14,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * decides whether the freelancer is told about it.
  */
 export async function POST(request: Request) {
-  const { userId } = await auth();
+  const guard = await requireProfileRole('editor', {
+    signedOut: 'You must be signed in to invite freelancers.',
+    forbidden: 'Only editors have a roster.',
+    failure: 'Could not check whether this person has a roster.',
+    lookupFailure: { error: 'Unable to add to your roster right now.', status: 500 },
+  });
+  if (!guard.allowed) return guard.response;
 
-  if (!userId) {
-    return NextResponse.json({ error: 'You must be signed in to invite freelancers.' }, { status: 401 });
-  }
-
-  let roles: ProfileRole[];
-  try {
-    roles = await loadProfileRoles(userId);
-  } catch (error) {
-    console.error('Could not check whether this person has a roster.', error);
-    return NextResponse.json({ error: 'Unable to add to your roster right now.' }, { status: 500 });
-  }
-
-  if (!roles.includes('editor')) {
-    return NextResponse.json({ error: 'Only editors have a roster.' }, { status: 403 });
-  }
+  const userId = guard.userId;
 
   let body: unknown;
   try {
@@ -53,7 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Save at most ${MAX_INVITES} freelancers at a time.` }, { status: 400 });
   }
 
-  if (!freelancerIds.every((id) => typeof id === 'string' && UUID.test(id))) {
+  if (!freelancerIds.every(isUuid)) {
     return NextResponse.json({ error: 'One of those freelancers is not a valid account.' }, { status: 400 });
   }
 
