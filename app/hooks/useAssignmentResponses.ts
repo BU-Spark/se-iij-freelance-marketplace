@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { AssignmentResponse, AssignmentResponseInput, AssignmentResponses } from '../types/assignments.types';
-import { isSampleAssignment } from '../dashboard/sampleAssignments';
 import { errorMessage, readJson } from '../utils/api.utils';
 
 export type { AssignmentResponse, AssignmentResponseInput, AssignmentResponses };
@@ -20,7 +19,6 @@ export type ResponseResult = { ok: true } | { ok: false; error: string };
 /**
  * The freelancer's answers to assignments, saved on the server so editors can read them too.
  * State only changes once the server confirms, so the UI never shows an answer that was not stored.
- * Answers to the temporary sample assignments are the exception: they stay on the page until reload.
  */
 export function useAssignmentResponses() {
   const [responses, setResponses] = useState<AssignmentResponses>({});
@@ -49,12 +47,6 @@ export function useAssignmentResponses() {
   }, []);
 
   const respond = useCallback(async (assignmentId: string, input: AssignmentResponseInput): Promise<ResponseResult> => {
-    if (isSampleAssignment(assignmentId)) {
-      const answer = { ...input, at: new Date().toISOString() } as AssignmentResponse;
-      setResponses((current) => ({ ...current, [assignmentId]: answer }));
-      return { ok: true };
-    }
-
     try {
       const response = await fetch(responseUrl(assignmentId), {
         method: 'PUT',
@@ -74,12 +66,10 @@ export function useAssignmentResponses() {
   /** Takes back an answer, e.g. to reconsider a declined assignment */
   const withdraw = useCallback(async (assignmentId: string): Promise<ResponseResult> => {
     try {
-      if (!isSampleAssignment(assignmentId)) {
-        const response = await fetch(responseUrl(assignmentId), { method: 'DELETE' });
-        // 404 means there was nothing stored, which is what the caller wanted anyway
-        if (!response.ok && response.status !== 404) {
-          return { ok: false, error: await readError(response, FALLBACK_ERROR) };
-        }
+      const response = await fetch(responseUrl(assignmentId), { method: 'DELETE' });
+      // 404 means there was nothing stored, which is what the caller wanted anyway
+      if (!response.ok && response.status !== 404) {
+        return { ok: false, error: await readError(response, FALLBACK_ERROR) };
       }
 
       setResponses((current) => {
