@@ -11,6 +11,14 @@ jest.mock('@clerk/nextjs', () => ({
   useClerk: () => ({ signOut: mockSignOut }),
 }));
 
+// Editing a role mounts the organisation picker, which reads the posted newsrooms. That read is
+// covered by RoleForm's own test; letting it resolve here would only warn about an update
+// landing outside act().
+jest.mock('../../hooks', () => ({
+  ...jest.requireActual('../../hooks'),
+  useOrganizations: () => ({ orgs: [], loading: false }),
+}));
+
 const onlyFreelancer = { ...MOCK_PROFILE, roles: [MOCK_PROFILE.roles[0]] };
 const originalFetch = global.fetch;
 

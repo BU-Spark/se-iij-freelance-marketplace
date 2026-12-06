@@ -1,6 +1,41 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import AvailableToggle from './AvailableToggle';
 
+/**
+ * The timer preset is guessed from how far away its expiry is, so a real clock late in the
+ * evening makes "end of today" look like the two-hour preset. Freeze mid-morning and the
+ * assertions mean the same thing whenever the suite runs.
+ */
+const MID_MORNING = new Date('2026-06-15T10:00:00');
+
+beforeEach(() => {
+  // Only the clock is frozen: leaving real timers in place keeps testing-library's act()
+  // handling — and every timeout the form uses — behaving exactly as it does otherwise.
+  jest.useFakeTimers({
+    now: MID_MORNING,
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout',
+    ],
+  });
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 /** The last instant of the local day, which is where switching on starts the timer */
 const endOfTodayIso = () => {
   const now = new Date();
