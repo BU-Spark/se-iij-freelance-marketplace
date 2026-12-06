@@ -134,11 +134,6 @@
   cursor: progress;
 }
 
-.loadMoreCount {
-  color: var(--muted);
-  font-size: 13px;
-}
-
 .list {
   display: flex;
   flex-direction: column;

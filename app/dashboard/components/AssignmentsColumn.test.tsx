@@ -47,6 +47,34 @@ describe('AssignmentsColumn', () => {
     expect(screen.getByText('No open assignments.')).toBeInTheDocument();
   });
 
+  it('narrows the cards with the same search panel as the freelancer feed', () => {
+    render(<AssignmentsColumn assignments={SAMPLE_ASSIGNMENTS} roster={ROSTER} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      `Showing ${SAMPLE_ASSIGNMENTS.length} of ${SAMPLE_ASSIGNMENTS.length} assignments`
+    );
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'harbor' } });
+
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 3, name: 'Photo Essay: Harbor Night Market' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(`Showing 1 of ${SAMPLE_ASSIGNMENTS.length} assignments`);
+  });
+
+  it('says when nothing matches and clears the search and status tab together', () => {
+    render(<AssignmentsColumn assignments={SAMPLE_ASSIGNMENTS} roster={ROSTER} />);
+    fireEvent.click(tab('Open'));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no such story' } });
+
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    expect(screen.getByRole('status')).toHaveTextContent('No matching assignments');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters (2)' }));
+
+    expect(tab('All')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getAllByRole('article')).toHaveLength(SAMPLE_ASSIGNMENTS.length);
+  });
+
   it('shows who an assigned card belongs to', () => {
     render(<AssignmentsColumn assignments={SAMPLE_ASSIGNMENTS} roster={ROSTER} />);
     expect(
@@ -163,7 +191,7 @@ describe('AssignmentsColumn', () => {
 
     render(<AssignmentsColumn assignments={[first]} roster={ROSTER} nextCursor="page-2" total={2} />);
 
-    expect(screen.getByText('Showing 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1 of 2 assignments')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(await screen.findByRole('heading', { level: 3, name: 'Next page assignment' })).toBeInTheDocument();

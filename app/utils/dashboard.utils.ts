@@ -8,7 +8,8 @@ import type {
 } from '../types/dashboard.types';
 import type { Assignment } from '../types/assignments.types';
 import { organizationName } from './organization.utils';
-import { RELEVANCE_WEIGHTS, type RelevanceField } from './relevance.utils';
+import { RELEVANCE_WEIGHTS, rankBy, type RelevanceField } from './relevance.utils';
+import { conditionsMatch, type FilterCondition, type FilterMatch } from './filter.utils';
 /** The availability bar shows six 2-hour slots: 8a, 10a, 12p, 2p, 4p, 6p */
 export const SLOT_STARTS = [8, 10, 12, 14, 16, 18];
 
@@ -107,6 +108,54 @@ export function countOnRoster(roster: RosterMember[]): number {
 /** The assignments that belong under a tab: "all" keeps everything */
 export function filterAssignments(assignments: DeskAssignment[], filter: DeskFilter): DeskAssignment[] {
   return filter === 'all' ? assignments : assignments.filter((a) => a.status === filter);
+}
+
+/** Relevance ranks against the search box; Deadline keeps the due-soonest assignment first */
+export type AssignmentSort = 'relevance' | 'deadline';
+export const ASSIGNMENT_SORTS: { value: AssignmentSort; label: string }[] = [
+  { value: 'relevance', label: 'Relevance' },
+  { value: 'deadline', label: 'Deadline' },
+];
+
+/** The fields the assignment filter builder offers, on the editor desk and the freelancer feed */
+export type AssignmentFilterField = 'category' | 'location';
+
+/** Due soonest first; an assignment with no deadline goes last */
+export const byDeadline = (a: DeskAssignment, b: DeskAssignment) =>
+  (a.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER) - (b.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER);
+
+export type AssignmentSearch = {
+  query: string;
+  conditions: FilterCondition<AssignmentFilterField>[];
+  match: FilterMatch;
+  sort: AssignmentSort;
+};
+
+/**
+ * The search panel's keyword, category/location conditions and sort, shared by the editor desk and
+ * the freelancer feed. Under Relevance, `relevanceTieBreak` orders ties, and the whole list before
+ * anything is typed; without one the list keeps its own order until someone searches.
+ */
+export function searchAssignments(
+  assignments: DeskAssignment[],
+  { query, conditions, match, sort }: AssignmentSearch,
+  relevanceTieBreak?: (a: DeskAssignment, b: DeskAssignment) => number
+): DeskAssignment[] {
+  const normalized = query.trim().toLowerCase();
+  const matching = assignments.filter(
+    (a) =>
+      conditionsMatch(conditions, match, (condition) =>
+        condition.field === 'category' ? a.category === condition.value : a.location === condition.value
+      ) &&
+      [a.title, a.category, a.type, a.location, a.contact.name, a.contact.desk].some((value) =>
+        value?.toLowerCase().includes(normalized)
+      )
+  );
+
+  // Deadline ignores the search for ordering, so the due-soonest assignment stays first while you narrow the list
+  return sort === 'relevance'
+    ? rankBy(matching, normalized, assignmentRelevanceFields, relevanceTieBreak)
+    : rankBy(matching, '', assignmentRelevanceFields, byDeadline);
 }
 
 /**

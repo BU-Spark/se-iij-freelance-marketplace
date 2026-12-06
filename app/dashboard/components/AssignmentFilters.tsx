@@ -1,47 +1,50 @@
-import { FilterBuilder } from '../../../components';
-import type { FilterCondition, FilterFieldOption, FilterMatch } from '../../../utils/filter.utils';
-import { SORTS, type FeedFilter, type FeedSort } from '../freelancer.utils';
-// the editor's Find talent filter panel, so both sides of the app filter the same way
-import styles from '../../roster/roster.module.css';
+import { FilterBuilder } from '../../components';
+import type { FilterCondition, FilterFieldOption, FilterMatch } from '../../utils/filter.utils';
+import { ASSIGNMENT_SORTS, type AssignmentFilterField, type AssignmentSort } from '../../utils/dashboard.utils';
+// the editor's Find talent filter panel, so every list in the app filters the same way
+import styles from '../roster/roster.module.css';
 
-export type TaskFilterField = 'category' | 'location';
-
-const FIELDS: FilterFieldOption<TaskFilterField>[] = [
+const FIELDS: FilterFieldOption<AssignmentFilterField>[] = [
   { value: 'category', label: 'Category' },
   { value: 'location', label: 'Location' },
 ];
 
-export type TaskFiltersProps = {
+export type AssignmentFiltersProps = {
   query: string;
-  filter: FeedFilter;
-  conditions: FilterCondition<TaskFilterField>[];
+  /** a status tab other than All is picked, so Clear filters counts it too */
+  statusFiltered: boolean;
+  conditions: FilterCondition<AssignmentFilterField>[];
   match: FilterMatch;
-  sort: FeedSort;
+  sort: AssignmentSort;
   categories: string[];
   locations: string[];
   /** "Showing 3 of 8 assignments", or why nothing shows */
   resultsLabel: string;
+  /** what the search box looks through, e.g. "Title, category, place or editor" */
+  placeholder?: string;
   onQueryChange: (value: string) => void;
-  onConditionsChange: (conditions: FilterCondition<TaskFilterField>[], match: FilterMatch) => void;
-  onSortChange: (value: FeedSort) => void;
+  onConditionsChange: (conditions: FilterCondition<AssignmentFilterField>[], match: FilterMatch) => void;
+  onSortChange: (value: AssignmentSort) => void;
   onClear: () => void;
 };
 
-export function TaskFilters({
+/** Search, sort and category/location filters over a list of assignments: the editor desk and the freelancer feed */
+export default function AssignmentFilters({
   query,
-  filter,
+  statusFiltered,
   conditions,
   match,
   sort,
   categories,
   locations,
   resultsLabel,
+  placeholder = 'Title, category, place or editor',
   onQueryChange,
   onConditionsChange,
   onSortChange,
   onClear,
-}: TaskFiltersProps) {
-  const activeFilters = (query.trim() ? 1 : 0) + (filter !== 'all' ? 1 : 0) + conditions.length;
+}: AssignmentFiltersProps) {
+  const activeFilters = (query.trim() ? 1 : 0) + (statusFiltered ? 1 : 0) + conditions.length;
 
   return (
     <section className={styles.panel} aria-label="Filter assignments by keyword, category and location">
@@ -54,7 +57,7 @@ export function TaskFilters({
           </svg>
           <input
             type="search"
-            placeholder="Title, category, place or editor"
+            placeholder={placeholder}
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />
@@ -65,9 +68,9 @@ export function TaskFilters({
             value={sort}
             // relevance is the default, so it reads like the unpicked placeholder
             data-default={sort === 'relevance' || undefined}
-            onChange={(event) => onSortChange(event.target.value as FeedSort)}
+            onChange={(event) => onSortChange(event.target.value as AssignmentSort)}
           >
-            {SORTS.map((option) => (
+            {ASSIGNMENT_SORTS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -85,7 +88,7 @@ export function TaskFilters({
         onChange={onConditionsChange}
       />
 
-      {/* no chips on this side, so the count leads the row and Clear sits at the far end */}
+      {/* no chips here, so the count leads the row and Clear sits at the far end */}
       <div className={styles.toolbar}>
         <p className={styles.results} role="status">
           {resultsLabel}

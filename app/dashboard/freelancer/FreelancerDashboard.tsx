@@ -2,14 +2,19 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DeskAssignment } from '../../types/dashboard.types';
-import { taskStatus, FILTERS, type FeedFilter, type FeedSort } from './freelancer.utils';
-import { TaskCard, TaskSummary, ActiveAssignments, TaskFilters, TaskResponse } from './components';
-import type { TaskFilterField } from './components';
+import { taskStatus, FILTERS, type FeedFilter } from './freelancer.utils';
+import { TaskCard, TaskSummary, ActiveAssignments, TaskResponse } from './components';
 import { useAssignmentResponses } from '../../hooks/useAssignmentResponses';
 import SegmentedControl from '../components/SegmentedControl';
-import { assignmentRelevanceFields, formatDeskDate } from '../../utils/dashboard.utils';
-import { conditionsMatch, type FilterCondition, type FilterMatch } from '../../utils/filter.utils';
-import { rankBy } from '../../utils/relevance.utils';
+import AssignmentFilters from '../components/AssignmentFilters';
+import {
+  byDeadline,
+  formatDeskDate,
+  searchAssignments,
+  type AssignmentFilterField,
+  type AssignmentSort,
+} from '../../utils/dashboard.utils';
+import type { FilterCondition, FilterMatch } from '../../utils/filter.utils';
 import styles from './freelancer.module.css';
 import dashboardStyles from '../dashboard.module.css';
 
@@ -20,9 +25,6 @@ export type FreelancerDashboardProps = {
   children?: ReactNode;
 };
 
-const byDeadline = (a: DeskAssignment, b: DeskAssignment) =>
-  (a.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER) - (b.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER);
-
 export default function FreelancerDashboard({
   assignments,
   freelancerId,
@@ -31,10 +33,10 @@ export default function FreelancerDashboard({
 }: FreelancerDashboardProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FeedFilter>('all');
-  const [conditions, setConditions] = useState<FilterCondition<TaskFilterField>[]>([]);
+  const [conditions, setConditions] = useState<FilterCondition<AssignmentFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
   // relevance is the default, so a search still leads with the closest match as it always has
-  const [sort, setSort] = useState<FeedSort>('relevance');
+  const [sort, setSort] = useState<AssignmentSort>('relevance');
   const { responses, loading, error, respond, withdraw } = useAssignmentResponses();
   // An invitation or assignment for another freelancer must not become a personal task.
   const relevant = assignments.filter(
@@ -48,22 +50,10 @@ export default function FreelancerDashboard({
   const active = relevant
     .filter((task) => task.status === 'assigned' && task.assignedToId === freelancerId)
     .sort(byDeadline);
-  const normalizedQuery = query.trim().toLowerCase();
-  // relevance leads with the closest match (a search tie goes to the task due soonest); Deadline
-  // ignores the search for ordering, so the due-soonest task stays first while you narrow the list
-  const matching = rankBy(
-    relevant.filter(
-      (task) =>
-        (filter === 'all' || taskStatus(task, freelancerId) === filter) &&
-        conditionsMatch(conditions, match, (condition) =>
-          condition.field === 'category' ? task.category === condition.value : task.location === condition.value
-        ) &&
-        [task.title, task.category, task.type, task.location, task.contact.name, task.contact.desk].some((value) =>
-          value?.toLowerCase().includes(normalizedQuery)
-        )
-    ),
-    sort === 'relevance' ? normalizedQuery : '',
-    assignmentRelevanceFields,
+  // relevance leads with the closest match, and a search tie (or no search yet) goes to the task due soonest
+  const matching = searchAssignments(
+    relevant.filter((task) => filter === 'all' || taskStatus(task, freelancerId) === filter),
+    { query, conditions, match, sort },
     byDeadline
   );
 
@@ -109,9 +99,9 @@ export default function FreelancerDashboard({
               }}
             />
           </div>
-          <TaskFilters
+          <AssignmentFilters
             query={query}
-            filter={filter}
+            statusFiltered={filter !== 'all'}
             conditions={conditions}
             match={match}
             sort={sort}
