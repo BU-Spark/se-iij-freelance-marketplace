@@ -1,8 +1,19 @@
+import { listEditors, type EditorListing } from '../../../../lib/organization';
 import rosterStyles from '../../roster/roster.module.css';
-import { EDITORS } from './constants';
 import EditorCard from './EditorCard';
 
-export default function EditorsPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function EditorsPage() {
+  let editors: EditorListing[] = [];
+  let failed = false;
+  try {
+    editors = await listEditors();
+  } catch (error) {
+    console.error('Failed to load editors.', error);
+    failed = true;
+  }
+
   return (
     <div className={rosterStyles.shell}>
       <main className={rosterStyles.main}>
@@ -16,13 +27,22 @@ export default function EditorsPage() {
           </div>
         </header>
 
-        <ul className={rosterStyles.grid}>
-          {EDITORS.map((editor) => (
-            <li key={editor.id}>
-              <EditorCard editor={editor} />
-            </li>
-          ))}
-        </ul>
+        {failed ? (
+          <p role="alert">Editors could not be loaded right now.</p>
+        ) : editors.length === 0 ? (
+          <div className={rosterStyles.empty} role="status">
+            <h2>No editors yet</h2>
+            <p>Editors show up here once they finish setting up their profile.</p>
+          </div>
+        ) : (
+          <ul className={rosterStyles.grid}>
+            {editors.map((editor) => (
+              <li key={editor.id}>
+                <EditorCard editor={editor} />
+              </li>
+            ))}
+          </ul>
+        )}
       </main>
     </div>
   );
