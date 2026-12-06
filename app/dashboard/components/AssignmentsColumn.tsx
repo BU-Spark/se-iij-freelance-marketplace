@@ -8,7 +8,11 @@ import AssignmentsTable from './AssignmentsTable';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { DeskAssignment, DeskFilter, RosterMember } from '../../types/dashboard.types';
-import { filterAssignments } from '../../utils/dashboard.utils';
+import { assignmentRelevanceFields, filterAssignments } from '../../utils/dashboard.utils';
+import { conditionsMatch, type FilterCondition, type FilterMatch } from '../../utils/filter.utils';
+import { rankBy } from '../../utils/relevance.utils';
+import { TaskFilters, type TaskFilterField } from '../freelancer/components';
+import type { FeedSort } from '../freelancer/freelancer.utils';
 import { isSampleAssignment } from '../sampleAssignments';
 import { SAMPLE_CANDIDATES } from '../sampleCandidates';
 import styles from '../dashboard.module.css';
@@ -27,6 +31,9 @@ const VIEWS: SegmentOption<DeskView>[] = [
   { value: 'comfort', label: 'comfort' },
   { value: 'table', label: 'table' },
 ];
+
+const byDeadline = (a: DeskAssignment, b: DeskAssignment) =>
+  (a.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER) - (b.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER);
 
 type AssignmentsColumnProps = {
   assignments: DeskAssignment[];
@@ -50,12 +57,41 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
     setCursor(nextCursor);
   }, [assignments, nextCursor]);
   const [filter, setFilter] = useState<DeskFilter>('all');
+  // the same search, filter builder and sort as the freelancer feed
+  const [query, setQuery] = useState('');
+  const [conditions, setConditions] = useState<FilterCondition<TaskFilterField>[]>([]);
+  const [match, setMatch] = useState<FilterMatch>('all');
+  const [sort, setSort] = useState<FeedSort>('relevance');
   // remembered between visits, so an editor who prefers rows keeps rows
   const [view, setView] = useLocalStorage<DeskView>('desk-assignment-view', 'comfort');
   // which assignment's "Review candidates" popup is open (none = undefined)
   const [reviewingId, setReviewingId] = useState<string | undefined>();
 
-  const visible = filterAssignments(items, filter);
+  const categories = [...new Set(items.map((a) => a.category))].sort();
+  const locations = [...new Set(items.map((a) => a.location))].sort();
+  const normalizedQuery = query.trim().toLowerCase();
+  const narrowed = Boolean(normalizedQuery) || conditions.length > 0;
+  // Relevance leads with the closest match; Deadline keeps the due-soonest first while you search
+  const visible = rankBy(
+    filterAssignments(items, filter).filter(
+      (a) =>
+        conditionsMatch(conditions, match, (condition) =>
+          condition.field === 'category' ? a.category === condition.value : a.location === condition.value
+        ) &&
+        [a.title, a.category, a.type, a.location, a.contact.name, a.contact.desk, a.organizationName].some((value) =>
+          value?.toLowerCase().includes(normalizedQuery)
+        )
+    ),
+    sort === 'relevance' ? normalizedQuery : '',
+    assignmentRelevanceFields,
+    sort === 'deadline' ? byDeadline : undefined
+  );
+  const clearFilters = () => {
+    setFilter('all');
+    setQuery('');
+    setConditions([]);
+    setMatch('all');
+  };
   const filterLabel = FILTERS.find((f) => f.value === filter)?.label.toLowerCase();
   const reviewing = items.find((a) => a.id === reviewingId);
   // the sample candidates only ever match sample assignments
@@ -123,23 +159,47 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
         </div>
       </div>
 
-      {visible.length === 0 ? (
-        <p className={styles.sectionSub}>No {filterLabel} assignments.</p>
-      ) : view === 'table' ? (
-        <AssignmentsTable assignments={visible} assignedName={nameOf} onReview={setReviewingId} />
-      ) : (
-        <ul className={styles.list}>
-          {visible.map((a) => (
-            <li key={a.id}>
-              <AssignmentCard
-                assignment={a}
-                assignedName={nameOf(a.assignedToId)}
-                onReview={() => setReviewingId(a.id)}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      <TaskFilters
+        query={query}
+        filter={filter}
+        conditions={conditions}
+        match={match}
+        sort={sort}
+        categories={categories}
+        locations={locations}
+        placeholder="Title, category, place or contact"
+        resultsLabel={
+          visible.length
+            ? `Showing ${visible.length} of ${items.length} assignments`
+            : narrowed
+              ? 'No matching assignments. Try changing or clearing your filters.'
+              : `No ${filterLabel} assignments.`
+        }
+        onQueryChange={setQuery}
+        onConditionsChange={(next, nextMatch) => {
+          setConditions(next);
+          setMatch(nextMatch);
+        }}
+        onSortChange={setSort}
+        onClear={clearFilters}
+      />
+
+      {visible.length > 0 &&
+        (view === 'table' ? (
+          <AssignmentsTable assignments={visible} assignedName={nameOf} onReview={setReviewingId} />
+        ) : (
+          <ul className={styles.list}>
+            {visible.map((a) => (
+              <li key={a.id}>
+                <AssignmentCard
+                  assignment={a}
+                  assignedName={nameOf(a.assignedToId)}
+                  onReview={() => setReviewingId(a.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        ))}
 
       {cursor && (
         <div className={styles.loadMoreRow}>

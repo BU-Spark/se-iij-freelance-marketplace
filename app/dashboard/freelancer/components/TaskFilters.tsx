@@ -1,6 +1,6 @@
 import { FilterBuilder } from '../../../components';
 import type { FilterCondition, FilterFieldOption, FilterMatch } from '../../../utils/filter.utils';
-import { SORTS, type FeedFilter, type FeedSort } from '../freelancer.utils';
+import { SORTS, type FeedSort } from '../freelancer.utils';
 // the editor's Find talent filter panel, so both sides of the app filter the same way
 import styles from '../../roster/roster.module.css';
 
@@ -13,7 +13,8 @@ const FIELDS: FilterFieldOption<TaskFilterField>[] = [
 
 export type TaskFiltersProps = {
   query: string;
-  filter: FeedFilter;
+  /** the status tab; anything but 'all' counts as an active filter */
+  filter: string;
   conditions: FilterCondition<TaskFilterField>[];
   match: FilterMatch;
   sort: FeedSort;
@@ -21,6 +22,8 @@ export type TaskFiltersProps = {
   locations: string[];
   /** "Showing 3 of 8 assignments", or why nothing shows */
   resultsLabel: string;
+  /** the editor desk searches its own posts, so it words the hint differently */
+  placeholder?: string;
   onQueryChange: (value: string) => void;
   onConditionsChange: (conditions: FilterCondition<TaskFilterField>[], match: FilterMatch) => void;
   onSortChange: (value: FeedSort) => void;
@@ -36,6 +39,7 @@ export function TaskFilters({
   categories,
   locations,
   resultsLabel,
+  placeholder = 'Title, category, place or editor',
   onQueryChange,
   onConditionsChange,
   onSortChange,
@@ -54,7 +58,7 @@ export function TaskFilters({
           </svg>
           <input
             type="search"
-            placeholder="Title, category, place or editor"
+            placeholder={placeholder}
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
           />

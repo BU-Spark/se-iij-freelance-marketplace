@@ -47,6 +47,25 @@ describe('AssignmentsColumn', () => {
     expect(screen.getByText('No open assignments.')).toBeInTheDocument();
   });
 
+  it('narrows the cards with the search box and clears it again', () => {
+    render(<AssignmentsColumn assignments={SAMPLE_ASSIGNMENTS} roster={ROSTER} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'harbor' } });
+
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent(`Showing 1 of ${SAMPLE_ASSIGNMENTS.length} assignments`);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters (1)' }));
+    expect(screen.getAllByRole('article')).toHaveLength(SAMPLE_ASSIGNMENTS.length);
+  });
+
+  it('says so when nothing matches the search', () => {
+    render(<AssignmentsColumn assignments={SAMPLE_ASSIGNMENTS} roster={ROSTER} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no such story' } });
+
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+    expect(screen.getByText(/No matching assignments/)).toBeInTheDocument();
+  });
+
   it('shows who an assigned card belongs to', () => {
     render(<AssignmentsColumn assignments={SAMPLE_ASSIGNMENTS} roster={ROSTER} />);
     expect(
