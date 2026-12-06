@@ -1,8 +1,8 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { getAccount, reactivateAccount, suspendAccount } from '../../../../../lib/accounts';
 import { resolveAppeals } from '../../../../../lib/appeals';
-import { isSignedInUserAdmin } from '../../../../../lib/auth';
+import { requireTeam } from '../../../../../lib/apiGuards';
+import { isRecord } from '../../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 
@@ -16,20 +16,14 @@ const MAX_REASON_LENGTH = 500;
  * nobody changes an account.
  */
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const { userId } = await auth();
+  const guard = await requireTeam({
+    signedOut: 'You must be signed in to change an account.',
+    forbidden: 'Only the Story Match team can change accounts.',
+    failure: 'Could not check whether this person may change accounts.',
+  });
+  if (!guard.allowed) return guard.response;
 
-  if (!userId) {
-    return NextResponse.json({ error: 'You must be signed in to change an account.' }, { status: 401 });
-  }
-
-  try {
-    if (!(await isSignedInUserAdmin())) {
-      return NextResponse.json({ error: 'Only the Story Match team can change accounts.' }, { status: 403 });
-    }
-  } catch (error) {
-    console.error('Could not check whether this person may change accounts.', error);
-    return NextResponse.json({ error: 'Only the Story Match team can change accounts.' }, { status: 403 });
-  }
+  const { userId } = guard;
 
   let body: unknown;
   try {
@@ -38,7 +32,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: 'The account update is not valid JSON.' }, { status: 400 });
   }
 
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+  if (!isRecord(body)) {
     return NextResponse.json({ error: 'The account update is invalid.' }, { status: 400 });
   }
 

@@ -1,7 +1,7 @@
-import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { setFlagStatus } from '../../../../../lib/flags';
-import { isSignedInUserAdmin } from '../../../../../lib/auth';
+import { requireTeam } from '../../../../../lib/apiGuards';
+import { isRecord } from '../../../../utils/validation.utils';
 import type { FlagStatus } from '../../../../types/admin.types';
 
 export const runtime = 'nodejs';
@@ -18,20 +18,12 @@ const isStatus = (value: unknown): value is FlagStatus =>
  * check lives here and fails closed.
  */
 export async function PATCH(request: Request, { params }: RouteContext) {
-  const { userId } = await auth();
-
-  if (!userId) {
-    return NextResponse.json({ error: 'You must be signed in to change a flag.' }, { status: 401 });
-  }
-
-  try {
-    if (!(await isSignedInUserAdmin())) {
-      return NextResponse.json({ error: 'Only the Story Match team can change flags.' }, { status: 403 });
-    }
-  } catch (error) {
-    console.error('Could not check whether this person may change flags.', error);
-    return NextResponse.json({ error: 'Only the Story Match team can change flags.' }, { status: 403 });
-  }
+  const guard = await requireTeam({
+    signedOut: 'You must be signed in to change a flag.',
+    forbidden: 'Only the Story Match team can change flags.',
+    failure: 'Could not check whether this person may change flags.',
+  });
+  if (!guard.allowed) return guard.response;
 
   let body: unknown;
   try {
@@ -40,7 +32,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: 'The flag update is not valid JSON.' }, { status: 400 });
   }
 
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+  if (!isRecord(body)) {
     return NextResponse.json({ error: 'The flag update is invalid.' }, { status: 400 });
   }
 
