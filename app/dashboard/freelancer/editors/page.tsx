@@ -1,6 +1,6 @@
 import { listEditors, type EditorListing } from '../../../../lib/organization';
 import rosterStyles from '../../roster/roster.module.css';
-import EditorCard from './EditorCard';
+import EditorDirectory from './EditorDirectory';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,13 +35,7 @@ export default async function EditorsPage() {
             <p>Editors show up here once they finish setting up their profile.</p>
           </div>
         ) : (
-          <ul className={rosterStyles.grid}>
-            {editors.map((editor) => (
-              <li key={editor.id}>
-                <EditorCard editor={editor} />
-              </li>
-            ))}
-          </ul>
+          <EditorDirectory editors={editors} />
         )}
       </main>
     </div>
