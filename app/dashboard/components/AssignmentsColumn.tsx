@@ -5,10 +5,17 @@ import SegmentedControl, { type SegmentOption } from './SegmentedControl';
 import AssignmentCard from '../../components/AssignmentCard/AssignmentCard';
 import ReviewCandidates from '../../components/ReviewCandidates/ReviewCandidates';
 import AssignmentsTable from './AssignmentsTable';
+import AssignmentFilters from './AssignmentFilters';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import { useToast } from '../../components/Toast/ToastProvider';
 import type { DeskAssignment, DeskFilter, RosterMember } from '../../types/dashboard.types';
-import { filterAssignments } from '../../utils/dashboard.utils';
+import {
+  filterAssignments,
+  searchAssignments,
+  type AssignmentFilterField,
+  type AssignmentSort,
+} from '../../utils/dashboard.utils';
+import type { FilterCondition, FilterMatch } from '../../utils/filter.utils';
 import { isSampleAssignment } from '../sampleAssignments';
 import { SAMPLE_CANDIDATES } from '../sampleCandidates';
 import styles from '../dashboard.module.css';
@@ -50,13 +57,37 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
     setCursor(nextCursor);
   }, [assignments, nextCursor]);
   const [filter, setFilter] = useState<DeskFilter>('all');
+  // the same search, sort and category/location panel as the freelancer feed
+  const [query, setQuery] = useState('');
+  const [conditions, setConditions] = useState<FilterCondition<AssignmentFilterField>[]>([]);
+  const [match, setMatch] = useState<FilterMatch>('all');
+  const [sort, setSort] = useState<AssignmentSort>('relevance');
   // remembered between visits, so an editor who prefers rows keeps rows
   const [view, setView] = useLocalStorage<DeskView>('desk-assignment-view', 'comfort');
   // which assignment's "Review candidates" popup is open (none = undefined)
   const [reviewingId, setReviewingId] = useState<string | undefined>();
 
-  const visible = filterAssignments(items, filter);
+  // no tie-break under Relevance, so the desk keeps its own order until the editor searches
+  const visible = searchAssignments(filterAssignments(items, filter), { query, conditions, match, sort });
   const filterLabel = FILTERS.find((f) => f.value === filter)?.label.toLowerCase();
+  const categories = [...new Set(items.map((a) => a.category))].sort();
+  const locations = [...new Set(items.map((a) => a.location))].sort();
+  // loaded pages only, but counted against everything the editor can see, as Load more does
+  const shownOf = total ?? items.length;
+  const resultsLabel = visible.length
+    ? `Showing ${visible.length} of ${shownOf} assignments`
+    : query.trim() || conditions.length
+      ? 'No matching assignments. Try changing or clearing your filters.'
+      : filter !== 'all'
+        ? `No ${filterLabel} assignments.`
+        : 'No assignments yet. Post one and it shows up here.';
+
+  const clearFilters = () => {
+    setFilter('all');
+    setQuery('');
+    setConditions([]);
+    setMatch('all');
+  };
   const reviewing = items.find((a) => a.id === reviewingId);
   // the sample candidates only ever match sample assignments
   const people = [...roster, ...SAMPLE_CANDIDATES];
@@ -123,9 +154,26 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
         </div>
       </div>
 
-      {visible.length === 0 ? (
-        <p className={styles.sectionSub}>No {filterLabel} assignments.</p>
-      ) : view === 'table' ? (
+      <AssignmentFilters
+        query={query}
+        statusFiltered={filter !== 'all'}
+        conditions={conditions}
+        match={match}
+        sort={sort}
+        categories={categories}
+        locations={locations}
+        resultsLabel={resultsLabel}
+        placeholder="Title, category, place or contact"
+        onQueryChange={setQuery}
+        onConditionsChange={(next, nextMatch) => {
+          setConditions(next);
+          setMatch(nextMatch);
+        }}
+        onSortChange={setSort}
+        onClear={clearFilters}
+      />
+
+      {visible.length === 0 ? null : view === 'table' ? (
         <AssignmentsTable assignments={visible} assignedName={nameOf} onReview={setReviewingId} />
       ) : (
         <ul className={styles.list}>
@@ -146,11 +194,6 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
           <button type="button" className={styles.loadMore} onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? 'Loading…' : 'Load more'}
           </button>
-          {total !== undefined && (
-            <span className={styles.loadMoreCount}>
-              Showing {items.length} of {total}
-            </span>
-          )}
         </div>
       )}
 
