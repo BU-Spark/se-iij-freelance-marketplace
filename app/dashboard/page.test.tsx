@@ -64,7 +64,7 @@ describe('Dashboard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     listDeskAssignmentsMock.mockResolvedValue({ items: [], nextCursor: null });
-    countsMock.mockResolvedValue({ open: 0, invited: 0, assigned: 0 });
+    countsMock.mockResolvedValue({ open: 0, invited: 0, assigned: 0, closed: 0 });
     getAssignmentMock.mockResolvedValue(null);
     loadEditorRosterMock.mockResolvedValue({
       members: ROSTER.slice(0, 3),
@@ -81,7 +81,7 @@ describe('Dashboard', () => {
       ],
       nextCursor: null,
     });
-    countsMock.mockResolvedValue({ open: 1, invited: 1, assigned: 1 });
+    countsMock.mockResolvedValue({ open: 1, invited: 1, assigned: 1, closed: 0 });
 
     await renderDashboard();
 
@@ -93,7 +93,7 @@ describe('Dashboard', () => {
 
   it('offers Load more when the server has another page', async () => {
     listDeskAssignmentsMock.mockResolvedValue({ items: [postedAssignment], nextCursor: 'cursor-1' });
-    countsMock.mockResolvedValue({ open: 3, invited: 0, assigned: 0 });
+    countsMock.mockResolvedValue({ open: 3, invited: 0, assigned: 0, closed: 0 });
 
     await renderDashboard();
 

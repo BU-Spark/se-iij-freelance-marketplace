@@ -28,6 +28,7 @@ const STATUS_LABEL: Record<Assignment['status'], string> = {
   open: 'Open',
   invited: 'Invited',
   assigned: 'Assigned',
+  closed: 'Closed',
 };
 
 const formatDateTime = (date: Date | null) =>

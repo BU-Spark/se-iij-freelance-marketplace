@@ -107,6 +107,18 @@ describe('POST /api/assignments/[id]/assign', () => {
     expect(assignMock).not.toHaveBeenCalled();
   });
 
+  it('will not assign someone to a post whose deadline has passed', async () => {
+    getAssignmentMock.mockResolvedValue({ ...existing, status: 'closed' });
+
+    const response = await post({ memberId: MEMBER });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: 'This assignment is closed. Move its deadline to reopen it.',
+    });
+    expect(assignMock).not.toHaveBeenCalled();
+  });
+
   it('needs a signed-in editor', async () => {
     authMock.mockResolvedValue({ userId: null });
 

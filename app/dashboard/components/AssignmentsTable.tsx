@@ -24,6 +24,7 @@ const STATUS_LABEL: Record<AssignmentStatus, string> = {
   open: 'Open',
   invited: 'Invited',
   assigned: 'Assigned',
+  closed: 'Closed',
 };
 
 type AssignmentsTableProps = {
@@ -50,7 +51,7 @@ function editorColumns(assignedName: (id?: string) => string | undefined, showCr
     {
       header: 'Candidates',
       cell: (a) =>
-        a.status === 'assigned'
+        a.status === 'assigned' || a.status === 'closed'
           ? '—'
           : `${a.interestedIds.length} interested${a.invitedIds?.length ? ` · ${a.invitedIds.length} invited` : ''}`,
     },
@@ -97,7 +98,10 @@ export default function AssignmentsTable({
             const href = hrefOf(a);
             const organization = a.organizationName ?? organizationName(a.organizationId);
             const canReview =
-              onReview && a.status !== 'assigned' && (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
+              onReview &&
+              a.status !== 'assigned' &&
+              a.status !== 'closed' &&
+              (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
 
             return (
               <tr

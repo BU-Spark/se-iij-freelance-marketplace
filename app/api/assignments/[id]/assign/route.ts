@@ -47,6 +47,14 @@ export async function POST(request: Request, { params }: IdRouteContext) {
       return NextResponse.json({ error: 'Assignment not found.' }, { status: 404 });
     }
 
+    // The deadline has passed, so the post is closed: give it a new deadline before handing it out
+    if (existing.status === 'closed') {
+      return NextResponse.json(
+        { error: 'This assignment is closed. Move its deadline to reopen it.' },
+        { status: 409 }
+      );
+    }
+
     const freelancer = await db.query<{ id: string }>(
       `SELECT id FROM users WHERE id = $1 AND 'freelancer' = ANY(roles)`,
       [memberId]

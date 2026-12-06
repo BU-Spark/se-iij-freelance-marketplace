@@ -86,7 +86,7 @@ describe('dashboard utils', () => {
   });
 
   it('counts assignments by status', () => {
-    expect(countByStatus(SAMPLE_ASSIGNMENTS)).toEqual({ open: 2, invited: 1, assigned: 1 });
+    expect(countByStatus(SAMPLE_ASSIGNMENTS)).toEqual({ open: 2, invited: 1, assigned: 1, closed: 0 });
   });
 
   describe('toDeskAssignment', () => {

@@ -23,6 +23,7 @@ const FILTERS: SegmentOption<DeskFilter>[] = [
   { value: 'open', label: 'Open' },
   { value: 'invited', label: 'Invited' },
   { value: 'assigned', label: 'Assigned' },
+  { value: 'closed', label: 'Closed' },
 ];
 
 type AssignmentsColumnProps = {

@@ -3,9 +3,11 @@ import {
   combineLengthAndTime,
   cleanAmount,
   createSlug,
+  effectiveAssignmentStatus,
   EMPTY_ASSIGNMENT,
   formatCompensation,
   hasErrors,
+  isPastDeadline,
   makeSeed,
   parseAssignmentResponseInput,
   slugify,
@@ -22,6 +24,46 @@ const validAssignment = {
   slug: 'city-council-overnight',
   deadline: '2026-11-01T23:00',
 };
+
+describe('isPastDeadline', () => {
+  const now = new Date('2030-01-01T12:00:00.000Z');
+
+  it('is true only once the deadline is behind the current time', () => {
+    expect(isPastDeadline(new Date('2030-01-01T11:59:59.000Z'), now)).toBe(true);
+    expect(isPastDeadline(new Date('2030-01-01T12:00:00.000Z'), now)).toBe(false);
+    expect(isPastDeadline(new Date('2030-01-01T12:00:01.000Z'), now)).toBe(false);
+  });
+
+  it('never closes a post without a deadline', () => {
+    expect(isPastDeadline(null, now)).toBe(false);
+    expect(isPastDeadline('', now)).toBe(false);
+  });
+});
+
+describe('effectiveAssignmentStatus', () => {
+  const now = new Date('2030-01-01T12:00:00.000Z');
+  const past = new Date('2029-12-31T12:00:00.000Z');
+  const future = new Date('2030-12-31T12:00:00.000Z');
+
+  it('closes open and invited posts whose deadline has passed', () => {
+    expect(effectiveAssignmentStatus('open', past, now)).toBe('closed');
+    expect(effectiveAssignmentStatus('invited', past, now)).toBe('closed');
+  });
+
+  it('leaves assigned work assigned, even when overdue', () => {
+    expect(effectiveAssignmentStatus('assigned', past, now)).toBe('assigned');
+  });
+
+  it('leaves posts open or invited until the deadline passes', () => {
+    expect(effectiveAssignmentStatus('open', future, now)).toBe('open');
+    expect(effectiveAssignmentStatus('invited', future, now)).toBe('invited');
+    expect(effectiveAssignmentStatus('open', null, now)).toBe('open');
+  });
+
+  it('keeps an already-closed status closed', () => {
+    expect(effectiveAssignmentStatus('closed', future, now)).toBe('closed');
+  });
+});
 
 describe('validateAssignment', () => {
   it('accepts a complete assignment', () => {

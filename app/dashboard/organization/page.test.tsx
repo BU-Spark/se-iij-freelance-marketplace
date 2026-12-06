@@ -50,7 +50,7 @@ beforeEach(() => {
   authMock.mockResolvedValue({ userId: 'clerk-1' });
   viewerMock.mockResolvedValue({ userId: 'user-1', roles: ['editor'], organizationId: 'meridian' });
   listMock.mockResolvedValue({ items: [post], nextCursor: null });
-  countsMock.mockResolvedValue({ open: 2, invited: 1, assigned: 3 });
+  countsMock.mockResolvedValue({ open: 2, invited: 1, assigned: 3, closed: 0 });
   postedNameMock.mockResolvedValue(null);
   teamMock.mockResolvedValue([
     { id: 'user-1', name: 'Joey Lam', jobTitle: 'News editor', location: 'Boston', desks: ['Politics'] },
@@ -66,11 +66,12 @@ describe('Organization page', () => {
 
     const stats = screen.getByRole('list', { name: /organization at a glance/i });
     const cards = within(stats).getAllByRole('listitem');
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(5);
     expect(cards[0]).toHaveTextContent(/2\s*Open/);
     expect(cards[1]).toHaveTextContent(/1\s*Pending/);
     expect(cards[2]).toHaveTextContent(/3\s*Assigned/);
-    expect(cards[3]).toHaveTextContent(/2\s*People/);
+    expect(cards[3]).toHaveTextContent(/0\s*Closed/);
+    expect(cards[4]).toHaveTextContent(/2\s*People/);
   });
 
   it('names a saved newsroom page instead of showing its id', async () => {

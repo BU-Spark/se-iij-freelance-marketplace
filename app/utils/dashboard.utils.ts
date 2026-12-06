@@ -71,7 +71,7 @@ export function formatDeadline(deadline: Date, now: Date = new Date()): string {
 }
 
 export function countByStatus(assignments: DeskAssignment[]): Record<AssignmentStatus, number> {
-  const counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0 };
+  const counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0, closed: 0 };
   assignments.forEach((a) => counts[a.status]++);
   return counts;
 }
