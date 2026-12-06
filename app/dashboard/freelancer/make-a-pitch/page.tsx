@@ -70,9 +70,6 @@ export default async function MakePitchPage({ searchParams }: MakePitchPageProps
               Your last pitch is filled in below. Work in the editor&apos;s feedback, then send it as a new pitch.
             </p>
           )}
-          <p className={styles.note}>
-            Drafts are saved in this browser until you send them. Collaborator invitations are not connected yet.
-          </p>
           <PitchComposer revision={revision} />
         </div>
       </section>
