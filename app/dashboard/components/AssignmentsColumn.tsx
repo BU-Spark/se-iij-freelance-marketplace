@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import SegmentedControl, { type SegmentOption } from './SegmentedControl';
 import AssignmentCard from '../../components/AssignmentCard/AssignmentCard';
 import ReviewCandidates from '../../components/ReviewCandidates/ReviewCandidates';
-import AssignmentsTable from './AssignmentsTable';
+import AssignmentsTable, { ASSIGNMENT_VIEWS, type AssignmentView } from './AssignmentsTable';
 import AssignmentFilters from './AssignmentFilters';
 import useLocalStorage from '../../hooks/useLocalStorage';
 import { useToast } from '../../components/Toast/ToastProvider';
@@ -25,14 +25,6 @@ const FILTERS: SegmentOption<DeskFilter>[] = [
   { value: 'open', label: 'Open' },
   { value: 'invited', label: 'Invited' },
   { value: 'assigned', label: 'Assigned' },
-];
-
-/** comfort = the cards; table = one dense row each */
-type DeskView = 'comfort' | 'table';
-
-const VIEWS: SegmentOption<DeskView>[] = [
-  { value: 'comfort', label: 'comfort' },
-  { value: 'table', label: 'table' },
 ];
 
 type AssignmentsColumnProps = {
@@ -63,7 +55,7 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
   const [match, setMatch] = useState<FilterMatch>('all');
   const [sort, setSort] = useState<AssignmentSort>('relevance');
   // remembered between visits, so an editor who prefers rows keeps rows
-  const [view, setView] = useLocalStorage<DeskView>('desk-assignment-view', 'comfort');
+  const [view, setView] = useLocalStorage<AssignmentView>('desk-assignment-view', 'comfort');
   // which assignment's "Review candidates" popup is open (none = undefined)
   const [reviewingId, setReviewingId] = useState<string | undefined>();
 
@@ -149,7 +141,7 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
           Assignments
         </h2>
         <div className={styles.sectionControls}>
-          <SegmentedControl label="Assignment layout" options={VIEWS} value={view} onChange={setView} />
+          <SegmentedControl label="Assignment layout" options={ASSIGNMENT_VIEWS} value={view} onChange={setView} />
           <SegmentedControl label="Filter assignments" options={FILTERS} value={filter} onChange={setFilter} />
         </div>
       </div>
