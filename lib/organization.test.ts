@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { db } from './db';
-import { listOrganizationTeam } from './organization';
+import { listEditors, listOrganizationTeam } from './organization';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
 
@@ -43,5 +43,69 @@ describe('listOrganizationTeam', () => {
     });
 
     expect((await listOrganizationTeam('signal'))[0].name).toBe('Unnamed editor');
+  });
+});
+
+describe('listEditors', () => {
+  beforeEach(() => {
+    queryMock.mockReset();
+  });
+
+  const row = {
+    id: 'user-1',
+    first_name: 'Joey',
+    last_name: 'Lam',
+    email: 'joey@example.com',
+    job_title: 'News editor',
+    location: null,
+    desks: ['Politics'],
+    organization_id: null,
+    organization_name: null,
+    organization_city: null,
+  };
+
+  it('only reads active editors', async () => {
+    queryMock.mockResolvedValue({ rows: [] });
+
+    await listEditors();
+
+    const sql = queryMock.mock.calls[0][0] as string;
+    expect(sql).toContain("'editor' = ANY(u.roles)");
+    expect(sql).toContain('u.suspended_at IS NULL');
+  });
+
+  it('names a posted newsroom from the organizations table', async () => {
+    queryMock.mockResolvedValue({
+      rows: [
+        { ...row, organization_id: 'org-uuid', organization_name: 'Harbor Desk', organization_city: 'Portland, ME' },
+      ],
+    });
+
+    expect(await listEditors()).toEqual([
+      {
+        id: 'user-1',
+        name: 'Joey Lam',
+        jobTitle: 'News editor',
+        email: 'joey@example.com',
+        location: null,
+        desks: ['Politics'],
+        organizationName: 'Harbor Desk',
+        organizationCity: 'Portland, ME',
+      },
+    ]);
+  });
+
+  it('names a built-in onboarding newsroom, and leaves an unknown id unnamed', async () => {
+    queryMock.mockResolvedValue({
+      rows: [
+        { ...row, organization_id: 'meridian' },
+        { ...row, id: 'user-2', organization_id: 'gone' },
+      ],
+    });
+
+    const [builtIn, unknown] = await listEditors();
+
+    expect(builtIn).toMatchObject({ organizationName: 'The Meridian Post', organizationCity: 'New York, NY' });
+    expect(unknown).toMatchObject({ organizationName: null, organizationCity: null });
   });
 });
