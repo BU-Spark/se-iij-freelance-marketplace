@@ -8,7 +8,8 @@ import TagInput from '../../TagInput/TagInput';
 import FormActions from './FormActions';
 import AvailabilityCard from '../../Availability/AvailabilityCard';
 import { ROLE_CONFIG } from '../config/roleConfig';
-import { DEFAULT_ORGS } from '../../../onboarding/constants';
+import { useOrganizations } from '../../../hooks';
+import type { OrgOption } from '../../../types/onboarding.types';
 import type { RoleDetails, RoleValue } from '../../../types/profile.types';
 import styles from '../Profile.module.css';
 
@@ -29,8 +30,19 @@ const asText = (value: RoleValue | undefined): string =>
 
 export default function RoleForm({ details, onSave, onCancel, editAvailability = true }: RoleFormProps) {
   const config = ROLE_CONFIG[details.role];
+  const { orgs, loading: orgsLoading } = useOrganizations();
   const [facts, setFacts] = useState<Record<string, RoleValue>>(details.facts);
   const [saving, setSaving] = useState(false);
+
+  /**
+   * The organisation options for a field. A saved page that the list does not know yet (still
+   * loading, or the read failed) stays selectable, so a real value never reads as "none chosen".
+   */
+  const orgOptions = (fieldKey: string): OrgOption[] => {
+    const saved = asText(facts[fieldKey]);
+    if (!saved || orgsLoading || orgs.some((org) => org.id === saved)) return orgs;
+    return [...orgs, { id: saved, name: 'Current organisation', city: '' }];
+  };
 
   const set = (key: string, value: RoleValue) => setFacts((current) => ({ ...current, [key]: value }));
 
@@ -69,7 +81,7 @@ export default function RoleForm({ details, onSave, onCancel, editAvailability =
                   onChange={(e) => set(field.key, e.target.value)}
                 >
                   <option value="">Choose an organisation</option>
-                  {DEFAULT_ORGS.map((org) => (
+                  {orgOptions(field.key).map((org) => (
                     <option key={org.id} value={org.id}>
                       {org.name}
                     </option>
