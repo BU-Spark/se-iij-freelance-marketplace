@@ -1,4 +1,5 @@
 import { clerkClient } from '@clerk/nextjs/server';
+import { isoString } from '../app/utils/formatters.utils';
 import { db } from './db';
 import type { AccountStatus, AdminAccount } from '../app/types/admin.types';
 import type { ProfileRole } from '../app/types/profile.types';
@@ -30,9 +31,6 @@ const ACCOUNT_COLUMNS = `
   u.suspension_reason,
   u.created_at
 `;
-
-const isoString = (value: string | Date) =>
-  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 const isProfileRole = (value: string): value is ProfileRole => value === 'editor' || value === 'freelancer';
 

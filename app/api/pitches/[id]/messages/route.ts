@@ -8,7 +8,7 @@ import {
   loadPitchViewer,
   type PitchViewer,
 } from '../../../../../lib/pitches';
-import { isRecord } from '../../../../utils/assignment.utils';
+import { isRecord } from '../../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 

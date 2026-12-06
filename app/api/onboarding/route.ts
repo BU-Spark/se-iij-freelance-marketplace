@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
 import { linkRosterContacts } from '../../../lib/roster';
 import { isPhotoKeyFor } from '../../../lib/s3';
+import { isRecord } from '../../utils/validation.utils';
 import type { NewEditor, NewFreelancer, NewUser, OnboardingRole } from '../../types/onboarding.types';
 import type { PoolClient } from 'pg';
 
@@ -13,9 +14,6 @@ const isRole = (value: unknown): value is OnboardingRole => value === 'editor' |
 /** A non-empty, duplicate-free list of known roles */
 const isRoleList = (value: unknown): value is OnboardingRole[] =>
   Array.isArray(value) && value.length > 0 && value.every(isRole) && new Set(value).size === value.length;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isUser = (value: unknown): value is NewUser =>
   isRecord(value) &&

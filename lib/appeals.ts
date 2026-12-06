@@ -1,4 +1,6 @@
 import { db } from './db';
+import { isoString } from '../app/utils/formatters.utils';
+import { UUID_PATTERN } from '../app/utils/validation.utils';
 
 /** Where an appeal sits in the Story Match team's queue */
 export type AppealStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
@@ -29,9 +31,6 @@ type AppealRow = {
   last_name: string | null;
   suspension_reason: string | null;
 };
-
-const isoString = (value: string | Date) =>
-  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 const toAppeal = (row: AppealRow): Appeal => {
   const name = `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim();
@@ -122,8 +121,6 @@ export async function resolveAppeals(userId: string): Promise<void> {
     [userId]
   );
 }
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The two ways the team can settle an appeal without letting the person back in */
 export type AppealDecision = 'resolved' | 'dismissed';
