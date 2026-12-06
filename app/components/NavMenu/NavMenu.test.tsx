@@ -25,9 +25,9 @@ describe('NavMenu', () => {
     expect(screen.getByRole('link', { name: /pitches/i })).toBeInTheDocument();
   });
 
-  it('gives editors a favorites list', () => {
+  it('has no favorites page for editors', () => {
     setup();
-    expect(screen.getByRole('link', { name: 'Favorites' })).toHaveAttribute('href', '/dashboard/favorites');
+    expect(screen.queryByRole('link', { name: 'Favorites' })).not.toBeInTheDocument();
   });
 
   it('shows the freelancer links when working as freelancer', () => {
