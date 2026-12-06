@@ -1,6 +1,6 @@
 import { listOrganizationPages } from '../../../../lib/organizationPages';
 import rosterStyles from '../../roster/roster.module.css';
-import { ORGANIZATIONS, type OrgProfile } from './constants';
+import type { OrgProfile } from './constants';
 import OrganizationGrid from './OrganizationGrid';
 
 export const dynamic = 'force-dynamic';
@@ -28,9 +28,18 @@ export default async function OrganizationsPage() {
           </div>
         </header>
 
-        {failed && <p role="alert">Newly posted newsrooms could not be loaded right now.</p>}
+        {failed && <p role="alert">Organizations could not be loaded right now.</p>}
 
-        <OrganizationGrid orgs={[...posted, ...ORGANIZATIONS]} />
+        {posted.length > 0 ? (
+          <OrganizationGrid orgs={posted} />
+        ) : (
+          !failed && (
+            <div className={rosterStyles.empty} role="status">
+              <h2>No organizations yet</h2>
+              <p>Newsrooms appear here once they post their page through organization signup.</p>
+            </div>
+          )
+        )}
       </main>
     </div>
   );

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ORGANIZATIONS, REACH_DETAIL } from './constants';
+import { REACH_DETAIL } from './constants';
+import { TEST_ORGANIZATIONS as ORGANIZATIONS } from './testOrganizations';
 import OrganizationGrid from './OrganizationGrid';
 
 describe('OrganizationGrid', () => {

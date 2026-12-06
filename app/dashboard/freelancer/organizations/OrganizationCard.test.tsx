@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { NAV_ITEMS } from '../../../components/NavMenu/config/navConfig';
-import { ORGANIZATIONS } from './constants';
+import { TEST_ORGANIZATIONS as ORGANIZATIONS } from './testOrganizations';
 import OrganizationCard from './OrganizationCard';
 
 describe('OrganizationCard', () => {
