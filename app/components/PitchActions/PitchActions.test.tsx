@@ -60,6 +60,22 @@ describe('PitchActions', () => {
     expect(screen.getByRole('status')).toHaveTextContent(`Current pitch status: ${resulting}`);
   });
 
+  it('highlights the decision a declined pitch already carries and fades the others', () => {
+    render(<PitchActions status="declined" freelancerName="Marcus Thorne" onSubmitFeedback={jest.fn()} />);
+    expect(screen.getByText('Declined')).toBeInTheDocument();
+    expect(action(/^Decline/)).toHaveAttribute('aria-current', 'true');
+    expect(action(/^Decline/)).toHaveTextContent('Current decision');
+    expect(action(/^Accept/)).not.toHaveAttribute('aria-current');
+    expect(action(/^Accept/)).toHaveAttribute('data-muted', 'true');
+    expect(action(/^Negotiate/)).toHaveAttribute('data-muted', 'true');
+  });
+
+  it('marks no decision as current on a pitch that has not been answered', () => {
+    renderActions();
+    expect(screen.queryByText('Current decision')).not.toBeInTheDocument();
+    expect(action(/^Accept/)).not.toHaveAttribute('data-muted');
+  });
+
   it('returns to the decision step when the action is changed', () => {
     renderActions();
     fireEvent.click(action(/^Decline/));

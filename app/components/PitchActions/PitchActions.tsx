@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import type { PitchFeedback, PitchStatus } from '../../types/dashboard.types';
-import { statusForDecision } from '../../utils/pitch.utils';
+import { PITCH_STATUS_LABEL } from '../../dashboard/pitches/constants';
+import { STATUS_FOR_DECISION, statusForDecision } from '../../utils/pitch.utils';
+import PitchStatusPill from '../PitchStatusPill/PitchStatusPill';
 import styles from './PitchActions.module.css';
 
 type Decision = PitchFeedback['decision'];
@@ -38,6 +40,9 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
     setSubmitted(false);
   };
 
+  // The decision the pitch already carries, if any, so its button stands out from the other two
+  const current = DECISIONS.find(({ decision: value }) => STATUS_FOR_DECISION[value] === status)?.decision;
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!decision) return;
@@ -56,10 +61,12 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
       <p className={styles.note}>
         {decision
           ? `Share notes with ${freelancerName} to go with your ${decisionLabel(decision).toLowerCase()} decision.`
-          : `Choose how to respond to ${freelancerName}. Opening a pitch only marks it reviewed — nothing is sent until you submit.`}
+          : current
+            ? `You have already answered ${freelancerName}. Pick another option only to change your decision.`
+            : `Choose how to respond to ${freelancerName}. Opening a pitch only marks it reviewed — nothing is sent until you submit.`}
       </p>
       <p className={styles.currentStatus}>
-        Current status: <strong>{statusLabel(status)}</strong>
+        Current status: <PitchStatusPill status={status} size="large" />
       </p>
 
       {decision === null ? (
@@ -70,9 +77,15 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
               type="button"
               className={styles.choice}
               data-decision={value}
+              data-current={value === current || undefined}
+              data-muted={(current && value !== current) || undefined}
+              aria-current={value === current || undefined}
               onClick={() => choose(value)}
             >
-              <span className={styles.choiceLabel}>{label}</span>
+              <span className={styles.choiceLabel}>
+                {label}
+                {value === current && <span className={styles.currentTag}>Current decision</span>}
+              </span>
               <span className={styles.choiceHint}>{hint}</span>
             </button>
           ))}
@@ -127,7 +140,8 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
             </button>
             {submitted && (
               <span role="status">
-                Feedback added for this session. Current pitch status: {statusLabel(statusForDecision(decision))}.
+                Feedback added for this session. Current pitch status: {PITCH_STATUS_LABEL[statusForDecision(decision)]}
+                .
               </span>
             )}
           </div>
@@ -144,14 +158,6 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
       )}
     </section>
   );
-}
-
-function statusLabel(status: PitchStatus) {
-  if (status === 'new') return 'New';
-  if (status === 'reviewed') return 'Reviewed';
-  if (status === 'negotiating') return 'Negotiating';
-  if (status === 'accepted') return 'Accepted';
-  return 'Declined';
 }
 
 function decisionLabel(decision: Decision) {
