@@ -124,7 +124,7 @@ describe('Dashboard', () => {
 
   it('says nothing is open rather than showing sample work nobody posted', async () => {
     await renderDashboard();
-    const column = screen.getByRole('region', { name: /assignments/i });
+    const column = screen.getByRole('region', { name: 'Assignments' });
 
     expect(within(column).queryAllByRole('article')).toHaveLength(0);
     expect(screen.queryByText(/election night/i)).not.toBeInTheDocument();
@@ -212,7 +212,7 @@ describe('Dashboard', () => {
 
     await renderDashboard();
 
-    const column = screen.getByRole('region', { name: /assignments/i });
+    const column = screen.getByRole('region', { name: 'Assignments' });
     const cards = within(column).getAllByRole('article');
     expect(cards).toHaveLength(2);
 
