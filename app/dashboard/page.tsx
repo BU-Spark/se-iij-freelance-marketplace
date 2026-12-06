@@ -31,7 +31,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
   // The first page of the desk's own assignments, plus the real totals for the status bar
   let posted: Awaited<ReturnType<typeof listDeskAssignments>>['items'] = [];
   let nextCursor: string | null = null;
-  let counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0 };
+  let counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0, closed: 0 };
   try {
     const userId = await getActingUserId();
     const viewer = userId ? await loadAssignmentViewer(userId) : null;
@@ -82,6 +82,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
           <li style={{ ['--dot' as string]: 'var(--c-blue)' }}>{counts.open} open</li>
           <li style={{ ['--dot' as string]: 'var(--c-amber)' }}>{counts.invited} pending</li>
           <li style={{ ['--dot' as string]: 'var(--c-green)' }}>{counts.assigned} assigned</li>
+          <li style={{ ['--dot' as string]: 'var(--muted)' }}>{counts.closed} closed</li>
         </ul>
       </div>
 
@@ -94,7 +95,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
           assignments={assignments}
           roster={roster}
           nextCursor={nextCursor}
-          total={counts.open + counts.invited + counts.assigned}
+          total={counts.open + counts.invited + counts.assigned + counts.closed}
         />
       </main>
 

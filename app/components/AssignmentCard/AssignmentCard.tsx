@@ -9,6 +9,7 @@ const STATUS_LABEL: Record<AssignmentStatus, string> = {
   open: 'Open',
   invited: 'Invited',
   assigned: 'Assigned',
+  closed: 'Closed',
 };
 
 type AssignmentCardProps = {
@@ -30,7 +31,10 @@ function interestText(a: DeskAssignment, assignedName?: string): string {
 
 export default function AssignmentCard({ assignment: a, assignedName, onReview }: AssignmentCardProps) {
   const canReview =
-    onReview && a.status !== 'assigned' && (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
+    onReview &&
+    a.status !== 'assigned' &&
+    a.status !== 'closed' &&
+    (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
   const contactLine = [a.contact.name, a.contact.desk].filter(Boolean).join(', ');
   const organization = organizationName(a.organizationId);
 

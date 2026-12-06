@@ -35,7 +35,7 @@ const row = {
   contact: 'Sam Desk',
   location: 'Remote',
   length: '800 words',
-  deadline: new Date('2026-11-01T23:00:00.000Z'),
+  deadline: new Date('2099-11-01T23:00:00.000Z'),
   compensation: '750',
   status: 'open',
   created_at: new Date('2026-10-01T12:00:00.000Z'),
@@ -55,6 +55,7 @@ describe('listOpenAssignments', () => {
     const sql = String(queryMock.mock.calls[0][0]);
     expect(sql).toContain('FROM assignments');
     expect(sql).toContain("WHERE status = 'open'");
+    expect(sql).toContain('deadline IS NULL OR deadline >= NOW()');
     expect(assignments).toEqual([
       {
         id: 'assignment-1',
@@ -67,7 +68,7 @@ describe('listOpenAssignments', () => {
         contact: 'Sam Desk',
         location: 'Remote',
         length: '800 words',
-        deadline: new Date('2026-11-01T23:00:00.000Z'),
+        deadline: new Date('2099-11-01T23:00:00.000Z'),
         compensation: '750',
         status: 'open',
         createdAt: new Date('2026-10-01T12:00:00.000Z'),
@@ -228,6 +229,52 @@ describe('getAssignment', () => {
 
     expect(assignment?.id).toBe(id);
     expect(queryMock.mock.calls[0][1]).toEqual([id]);
+  });
+});
+
+describe('deadline closing', () => {
+  const now = new Date('2030-01-01T00:00:00.000Z');
+  const before = new Date('2029-12-31T23:00:00.000Z');
+  const after = new Date('2030-01-02T00:00:00.000Z');
+  const at = (status: Assignment['status'], deadline: Date | null) =>
+    toAssignment({ ...row, status, deadline } as Parameters<typeof toAssignment>[0], now);
+
+  it('closes an open post once its deadline has passed', () => {
+    expect(at('open', before).status).toBe('closed');
+  });
+
+  it('closes an invited post whose deadline passed', () => {
+    expect(at('invited', before).status).toBe('closed');
+  });
+
+  it('keeps work someone took on assigned, even when it is overdue', () => {
+    expect(at('assigned', before).status).toBe('assigned');
+  });
+
+  it('leaves an open post with a future deadline open', () => {
+    expect(at('open', after).status).toBe('open');
+  });
+
+  it('never closes a post without a deadline', () => {
+    expect(at('open', null).status).toBe('open');
+    expect(at('invited', null).status).toBe('invited');
+  });
+});
+
+describe('countAssignmentsByStatus deadline closing', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('counts open posts past their deadline as closed', async () => {
+    queryMock.mockResolvedValue({ rows: [{ status: 'closed', total: '2' }] });
+
+    const counts = await countAssignmentsByStatus({
+      userId: 'user-1',
+      roles: ['editor'],
+      organizationId: 'org-1',
+    });
+
+    expect(String(queryMock.mock.calls[0][0])).toContain("WHEN status IN ('open', 'invited')");
+    expect(counts).toEqual({ open: 0, invited: 0, assigned: 0, closed: 2 });
   });
 });
 

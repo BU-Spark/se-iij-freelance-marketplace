@@ -8,8 +8,12 @@ export type AvailabilityStatus = 'available' | 'busy' | 'off';
  */
 export type RosterInviteStatus = 'pending' | 'accepted' | 'declined';
 
-/** open = posted, invited = waiting on a freelancer (shown as "pending"), assigned = taken */
-export type AssignmentStatus = 'open' | 'invited' | 'assigned';
+/**
+ * open = posted, invited = waiting on a freelancer (shown as "pending"), assigned = taken,
+ * closed = the deadline passed before anyone took it. "closed" is worked out from the deadline
+ * on every read (see `effectiveAssignmentStatus`), so the row itself stays open or invited.
+ */
+export type AssignmentStatus = 'open' | 'invited' | 'assigned' | 'closed';
 
 export type DeskFilter = 'all' | AssignmentStatus;
 

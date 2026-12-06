@@ -25,6 +25,7 @@ const STATS: { key: AssignmentStatus; label: string }[] = [
   { key: 'open', label: 'Open' },
   { key: 'invited', label: 'Pending' },
   { key: 'assigned', label: 'Assigned' },
+  { key: 'closed', label: 'Closed' },
 ];
 
 export default async function OrganizationPage({ searchParams }: OrganizationPageProps) {
@@ -48,7 +49,7 @@ export default async function OrganizationPage({ searchParams }: OrganizationPag
   const name = postedName ?? organizationName(organizationId);
 
   let team: OrganizationMember[] = [];
-  let counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0 };
+  let counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0, closed: 0 };
   let posts: Awaited<ReturnType<typeof listDeskAssignments>>['items'] = [];
 
   if (organizationId) {
@@ -81,7 +82,7 @@ export default async function OrganizationPage({ searchParams }: OrganizationPag
     href: `/dashboard/organization?assignment=${post.id}`,
   }));
 
-  const total = counts.open + counts.invited + counts.assigned;
+  const total = counts.open + counts.invited + counts.assigned + counts.closed;
 
   return (
     <main className={styles.main}>
@@ -90,7 +91,7 @@ export default async function OrganizationPage({ searchParams }: OrganizationPag
         <h1>{name ?? 'No organization yet'}</h1>
         <p>
           {organizationId
-            ? 'Everyone on this desk, and every post this organization has open, pending or assigned.'
+            ? 'Everyone on this desk, and every post this organization has open, pending, assigned or closed.'
             : 'Your account is not tied to an organization, so your posts live on your own desk only.'}
         </p>
       </header>

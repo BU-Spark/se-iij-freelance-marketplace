@@ -1,5 +1,6 @@
 import { db } from './db';
 import { UUID_PATTERN } from '../app/utils/validation.utils';
+import { effectiveAssignmentStatus } from '../app/utils/assignment.utils';
 import type {
   Assignment,
   AssignmentResponse,
@@ -52,7 +53,7 @@ export type AssignmentViewer = {
 };
 
 /** Turns a snake_case database row into the camelCase model the app uses */
-export function toAssignment(row: AssignmentRow): Assignment {
+export function toAssignment(row: AssignmentRow, now: Date = new Date()): Assignment {
   return {
     id: row.id,
     organizationId: row.organization_id,
@@ -68,7 +69,7 @@ export function toAssignment(row: AssignmentRow): Assignment {
     length: row.length,
     deadline: row.deadline ? new Date(row.deadline) : null,
     compensation: row.compensation,
-    status: row.status,
+    status: effectiveAssignmentStatus(row.status, row.deadline, now),
     assignedToUserId: row.assigned_to_user_id,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -95,29 +96,33 @@ const isEditor = (viewer: AssignmentViewer | null | undefined): viewer is Assign
  * Open assignments, newest first.
  * Editors only see what their own organization posted (or, with no organization yet, their own posts).
  * Everyone else (freelancers browsing for work) sees every open assignment.
+ * A post whose deadline has passed is closed and is left out of this list.
  */
 export async function listOpenAssignments(viewer?: AssignmentViewer | null): Promise<Assignment[]> {
   if (isEditor(viewer)) {
     const { rows } = viewer.organizationId
       ? await db.query<AssignmentRow>(
           `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments
-            WHERE status = 'open' AND organization_id = $1
+            WHERE status = 'open' AND organization_id = $1 AND (deadline IS NULL OR deadline >= NOW())
             ORDER BY created_at DESC`,
           [viewer.organizationId]
         )
       : await db.query<AssignmentRow>(
           `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments
             WHERE status = 'open' AND organization_id IS NULL AND created_by_user_id = $1
+              AND (deadline IS NULL OR deadline >= NOW())
             ORDER BY created_at DESC`,
           [viewer.userId]
         );
-    return rows.map(toAssignment);
+    return rows.map((row) => toAssignment(row));
   }
 
   const { rows } = await db.query<AssignmentRow>(
-    `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments WHERE status = 'open' ORDER BY created_at DESC`
+    `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments
+      WHERE status = 'open' AND (deadline IS NULL OR deadline >= NOW())
+      ORDER BY created_at DESC`
   );
-  return rows.map(toAssignment);
+  return rows.map((row) => toAssignment(row));
 }
 
 /** One page of the desk's assignments, newest first */
@@ -186,7 +191,7 @@ export async function listDeskAssignments(
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   return {
-    items: page.map(toAssignment),
+    items: page.map((row) => toAssignment(row)),
     nextCursor: hasMore ? page[page.length - 1].id : null,
   };
 }
@@ -197,15 +202,20 @@ export async function countAssignmentsByStatus(
   scope: AssignmentScope = 'desk'
 ): Promise<Record<AssignmentStatus, number>> {
   const filter = viewerScope(viewer, scope);
+  // an open or invited post past its deadline is counted where the app shows it: closed
   const { rows } = await db.query<{ status: AssignmentStatus; total: string }>(
-    `SELECT status, COUNT(*)::text AS total
+    `SELECT CASE
+              WHEN status IN ('open', 'invited') AND deadline IS NOT NULL AND deadline < NOW() THEN 'closed'
+              ELSE status
+            END AS status,
+            COUNT(*)::text AS total
        FROM assignments
       WHERE ${filter.clause}
-      GROUP BY status`,
+      GROUP BY 1`,
     filter.params
   );
 
-  const counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0 };
+  const counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0, closed: 0 };
   for (const row of rows) counts[row.status] = Number(row.total);
   return counts;
 }

@@ -1,9 +1,30 @@
 import type { Assignment, AssignmentResponseInput, NewAssignment } from '../types/assignments.types';
+import type { AssignmentStatus } from '../types/dashboard.types';
 
 /** Lowercase kebab-case, e.g. "city-council-overnight" */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type AssignmentErrors = Partial<Record<keyof NewAssignment, string>>;
+
+/** True once the deadline is behind us. A post with no deadline never closes on its own. */
+export function isPastDeadline(deadline: Date | string | null | undefined, now: Date = new Date()): boolean {
+  if (!deadline) return false;
+  const at = deadline instanceof Date ? deadline : new Date(deadline);
+  return !Number.isNaN(at.getTime()) && at.getTime() < now.getTime();
+}
+
+/**
+ * The status the app shows. An open or invited post whose deadline has passed is closed;
+ * work someone already took on stays assigned, even when its due date is behind us.
+ */
+export function effectiveAssignmentStatus(
+  status: AssignmentStatus,
+  deadline: Date | string | null | undefined,
+  now: Date = new Date()
+): AssignmentStatus {
+  if (status === 'assigned' || status === 'closed') return status;
+  return isPastDeadline(deadline, now) ? 'closed' : status;
+}
 
 export const EMPTY_ASSIGNMENT: NewAssignment = {
   title: '',
