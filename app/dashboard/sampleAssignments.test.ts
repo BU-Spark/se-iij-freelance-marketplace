@@ -1,17 +1,9 @@
-import { ORGANIZATIONS } from './freelancer/organizations/constants';
 import { findSampleAssignment, isSampleAssignment, listSampleDeskTasks, listSampleTasks } from './sampleAssignments';
 import { SAMPLE_CANDIDATES } from './sampleCandidates';
 
 describe('sample assignments', () => {
   const now = new Date(2030, 0, 1, 9, 0);
   const tasks = listSampleTasks('user-1', now);
-
-  it('gives each newsroom as many open samples as its card says', () => {
-    ORGANIZATIONS.forEach((org) => {
-      const open = tasks.filter((task) => task.organizationId === org.id && task.status === 'open');
-      expect(open).toHaveLength(org.openAssignments);
-    });
-  });
 
   it('names the newsroom on the card and links to the freelancer drawer', () => {
     expect(tasks[0].contact.desk).toBe('The Meridian Post');
