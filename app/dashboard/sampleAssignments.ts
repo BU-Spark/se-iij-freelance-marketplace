@@ -1,6 +1,6 @@
 /*
  * Temporary sample assignments for the sample newsrooms on the Organizations page, listed on the
- * freelancer and editor desks alongside the real ones. All fictional, and never stored in the database.
+ * freelancer desk alongside the real ones. All fictional, and never stored in the database.
  * Each newsroom's `openAssignments` matches the number of open samples here.
  */
 import { organizationName } from '../utils/organization.utils';
@@ -19,21 +19,14 @@ type Sample = Pick<
   slug: string;
   /** days from today, so the deadlines never go stale */
   dueIn: number;
-  /** open unless someone was invited to it; only the editor desk has samples already being worked on */
-  status?: 'invited' | 'assigned';
+  /** open unless the freelancer looking has been invited to it */
+  status?: 'invited';
   urgent?: boolean;
-  /** only on the editor desk: another freelancer's invitation or work */
-  deskOnly?: boolean;
-  /** sample candidates, by the end of their id, who signalled interest, were invited or took it on */
-  interested?: string[];
-  invited?: string[];
-  assignee?: string;
 };
 
 const SAMPLES: Sample[] = [
   {
     slug: 'council-budget',
-    interested: ['andre', 'maya', 'tunde'],
     organizationId: 'meridian',
     title: 'What the new city budget cuts from neighborhood libraries',
     description:
@@ -48,7 +41,6 @@ const SAMPLES: Sample[] = [
   },
   {
     slug: 'housing-court',
-    interested: ['sofia', 'maya'],
     organizationId: 'meridian',
     title: 'A morning in Bronx housing court',
     description:
@@ -62,7 +54,6 @@ const SAMPLES: Sample[] = [
   },
   {
     slug: 'campaign-finance-edit',
-    interested: ['tunde'],
     organizationId: 'meridian',
     title: 'Line edit and fact-check: campaign finance investigation',
     description:
@@ -245,54 +236,6 @@ const SAMPLES: Sample[] = [
     compensation: '$600 flat',
     dueIn: 14,
   },
-  {
-    slug: 'subway-accessibility',
-    organizationId: 'meridian',
-    title: 'Which subway elevators fail most, and who gets stranded',
-    description:
-      'Analyze a year of elevator outage records, then ride the worst-affected lines with people who depend on them. A short methods note should accompany the piece.',
-    category: 'Reporting/Writing',
-    contact: 'Dana Okafor',
-    location: 'New York, NY',
-    length: '1500 words / 18 hours',
-    compensation: '$1.15 / word',
-    dueIn: 15,
-    status: 'invited',
-    deskOnly: true,
-    invited: ['maya', 'tunde'],
-  },
-  {
-    slug: 'primary-turnout',
-    organizationId: 'meridian',
-    title: 'Primary turnout, block by block',
-    description:
-      'Map turnout against the last two primaries and report from the neighborhoods that moved most. Coordinate with the politics desk on filing times.',
-    category: 'Reporting/Writing',
-    contact: 'Dana Okafor',
-    location: 'New York, NY',
-    length: '900 words / 12 hours',
-    compensation: '$950 flat',
-    dueIn: 5,
-    status: 'assigned',
-    deskOnly: true,
-    assignee: 'andre',
-  },
-  {
-    slug: 'rikers-portraits',
-    organizationId: 'meridian',
-    title: 'Portraits of families waiting at the Rikers bus stop',
-    description:
-      'A small portrait series with short captions, photographed with informed consent on two weekend mornings.',
-    category: 'Visuals',
-    contact: 'Luis Ferreira',
-    location: 'Queens, NY',
-    length: '8 photos / 8 hours',
-    compensation: '$700 flat',
-    dueIn: 12,
-    status: 'assigned',
-    deskOnly: true,
-    assignee: 'leila',
-  },
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -331,9 +274,9 @@ export function findSampleAssignment(id: string, now: Date = new Date()): Assign
   return sample ? toAssignment(sample, now) : null;
 }
 
-/** The samples as task cards. Invited and in-progress ones are addressed to the freelancer looking. */
+/** The samples as task cards. An invited sample is addressed to the freelancer looking. */
 export function listSampleTasks(freelancerId: string, now: Date = new Date()): DeskAssignment[] {
-  return SAMPLES.filter((sample) => !sample.deskOnly).map((sample) => {
+  return SAMPLES.map((sample) => {
     const task = toDeskAssignment(toAssignment(sample, now));
     return {
       ...task,
@@ -341,24 +284,7 @@ export function listSampleTasks(freelancerId: string, now: Date = new Date()): D
       contact: { name: sample.contact, desk: organizationName(sample.organizationId) ?? undefined },
       urgent: sample.urgent,
       invitedIds: sample.status === 'invited' ? [freelancerId] : [],
-      assignedToId: sample.status === 'assigned' ? freelancerId : undefined,
       href: assignmentDrawerHref('/dashboard/freelancer', task.id),
     };
   });
-}
-
-/** The newsroom whose samples fill the editor desk */
-const DESK_ORGANIZATION = 'meridian';
-
-const candidateId = (name: string) => `sample-freelancer-${name}`;
-
-/** One newsroom's samples as the editor sees them: who is interested, invited or on the job */
-export function listSampleDeskTasks(now: Date = new Date()): DeskAssignment[] {
-  return SAMPLES.filter((sample) => sample.organizationId === DESK_ORGANIZATION).map((sample) => ({
-    ...toDeskAssignment(toAssignment(sample, now)),
-    urgent: sample.urgent,
-    interestedIds: sample.interested?.map(candidateId) ?? [],
-    invitedIds: sample.invited?.map(candidateId) ?? [],
-    assignedToId: sample.assignee ? candidateId(sample.assignee) : undefined,
-  }));
 }

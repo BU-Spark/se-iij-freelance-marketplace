@@ -1,5 +1,4 @@
-import { findSampleAssignment, isSampleAssignment, listSampleDeskTasks, listSampleTasks } from './sampleAssignments';
-import { SAMPLE_CANDIDATES } from './sampleCandidates';
+import { findSampleAssignment, isSampleAssignment, listSampleTasks } from './sampleAssignments';
 
 describe('sample assignments', () => {
   const now = new Date(2030, 0, 1, 9, 0);
@@ -26,16 +25,5 @@ describe('sample assignments', () => {
     expect(findSampleAssignment(tasks[0].id, now)).toMatchObject({ title: tasks[0].title, status: 'open' });
     expect(findSampleAssignment('a-1')).toBeNull();
     expect(isSampleAssignment('a-1')).toBe(false);
-  });
-
-  it('fills the editor desk with one newsroom and candidates who all exist', () => {
-    const desk = listSampleDeskTasks(now);
-    const known = SAMPLE_CANDIDATES.map((person) => person.id);
-
-    expect(desk.every((task) => task.organizationId === 'meridian')).toBe(true);
-    expect(new Set(desk.map((task) => task.status))).toEqual(new Set(['open', 'invited', 'assigned']));
-    desk
-      .flatMap((task) => [...task.interestedIds, ...(task.invitedIds ?? []), task.assignedToId ?? []].flat())
-      .forEach((id) => expect(known).toContain(id));
   });
 });
