@@ -5,6 +5,14 @@ import { MOCK_PROFILE } from './config/constants';
 
 const editor = MOCK_PROFILE.roles[1];
 
+const mockPostedOrg = { id: '9f1d6c3e-2b4a-4c8d-9e7f-1a2b3c4d5e6f', name: 'Harbor Desk', city: 'Boston' };
+
+// the card and the form read the same newsroom list; posting it here keeps the read out of act()
+jest.mock('../../hooks', () => ({
+  ...jest.requireActual('../../hooks'),
+  useOrganizations: () => ({ orgs: [mockPostedOrg], loading: false }),
+}));
+
 describe('RoleRow', () => {
   it('shows just the role name and opens on click', () => {
     const onOpen = jest.fn();
@@ -25,6 +33,18 @@ describe('RoleDrawer', () => {
     expect(screen.getByText('Contributing editor')).toBeInTheDocument();
     expect(screen.getByText('The Meridian Post')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^edit/i })).not.toBeInTheDocument();
+  });
+
+  it('names a newsroom posted through organization signup, not its id', () => {
+    render(
+      <RoleDrawer
+        details={{ ...editor, facts: { ...editor.facts, organizationId: mockPostedOrg.id } }}
+        onClose={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('Harbor Desk')).toBeInTheDocument();
+    expect(screen.queryByText(mockPostedOrg.id)).not.toBeInTheDocument();
   });
 
   it('edits and saves, then goes back to the details', async () => {
