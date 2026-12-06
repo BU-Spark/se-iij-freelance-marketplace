@@ -1,11 +1,24 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { SegmentOption } from './SegmentedControl';
 import type { AssignmentStatus, DeskAssignment } from '../../types/dashboard.types';
 import { formatDeadline } from '../../utils/dashboard.utils';
 import { organizationName } from '../../utils/organization.utils';
 import styles from '../dashboard.module.css';
+
+/** comfort = the cards; table = one dense row each. The editor desk and the freelancer feed both offer it. */
+export type AssignmentView = 'comfort' | 'table';
+
+export const ASSIGNMENT_VIEWS: SegmentOption<AssignmentView>[] = [
+  { value: 'comfort', label: 'comfort' },
+  { value: 'table', label: 'table' },
+];
+
+/** One column after the title: its heading, and what each row shows under it */
+export type AssignmentColumn = { header: string; cell: (assignment: DeskAssignment) => ReactNode };
 
 const STATUS_LABEL: Record<AssignmentStatus, string> = {
   open: 'Open',
@@ -15,6 +28,10 @@ const STATUS_LABEL: Record<AssignmentStatus, string> = {
 
 type AssignmentsTableProps = {
   assignments: DeskAssignment[];
+  /** the columns after the title; omit for the editor's (category, status, deadline, candidates, assignee) */
+  columns?: AssignmentColumn[];
+  /** where each row leads; omit to use the assignment's own link, return undefined for a row that opens nothing */
+  hrefOf?: (assignment: DeskAssignment) => string | undefined;
   /** the freelancer each assignment is assigned to, by member id; omit when there is no roster to hand */
   assignedName?: (id?: string) => string | undefined;
   /** if given, rows offer the same Review candidates popup the cards do */
@@ -23,22 +40,39 @@ type AssignmentsTableProps = {
   showCreator?: boolean;
 };
 
+/** The editor's columns: who is interested and who has the work */
+function editorColumns(assignedName: (id?: string) => string | undefined, showCreator: boolean): AssignmentColumn[] {
+  return [
+    { header: 'Category', cell: (a) => a.category || '—' },
+    ...(showCreator ? [{ header: 'Created by', cell: (a: DeskAssignment) => a.createdByName ?? '—' }] : []),
+    { header: 'Status', cell: (a) => STATUS_LABEL[a.status] },
+    { header: 'Deadline', cell: (a) => (a.deadline ? formatDeadline(a.deadline) : '—') },
+    {
+      header: 'Candidates',
+      cell: (a) =>
+        a.status === 'assigned'
+          ? '—'
+          : `${a.interestedIds.length} interested${a.invitedIds?.length ? ` · ${a.invitedIds.length} invited` : ''}`,
+    },
+    { header: 'Assigned to', cell: (a) => assignedName(a.assignedToId) ?? '—' },
+  ];
+}
+
 /**
- * The dense desk view: one row per assignment so a long list fits on screen and the columns line
- * up. The whole row opens the assignment drawer (the title is a link for keyboard and new-tab
- * use), and an arrow marks that the row is the way in.
+ * The dense view: one row per assignment so a long list fits on screen and the columns line up.
+ * The whole row opens the assignment drawer (the title is a link for keyboard and new-tab use),
+ * and an arrow marks that the row is the way in.
  */
 export default function AssignmentsTable({
   assignments,
+  columns,
+  hrefOf = (a) => a.href,
   assignedName = () => undefined,
   onReview,
   showCreator = false,
 }: AssignmentsTableProps) {
   const router = useRouter();
-
-  const open = (assignment: DeskAssignment) => {
-    if (assignment.href) router.push(assignment.href, { scroll: false });
-  };
+  const shown = columns ?? editorColumns(assignedName, showCreator);
 
   return (
     <div className={styles.tableWrap}>
@@ -48,12 +82,11 @@ export default function AssignmentsTable({
         <thead>
           <tr>
             <th scope="col">Assignment</th>
-            <th scope="col">Category</th>
-            {showCreator && <th scope="col">Created by</th>}
-            <th scope="col">Status</th>
-            <th scope="col">Deadline</th>
-            <th scope="col">Candidates</th>
-            <th scope="col">Assigned to</th>
+            {shown.map((column) => (
+              <th key={column.header} scope="col">
+                {column.header}
+              </th>
+            ))}
             <th scope="col">
               <span className={styles.srOnly}>Actions</span>
             </th>
@@ -61,16 +94,20 @@ export default function AssignmentsTable({
         </thead>
         <tbody>
           {assignments.map((a) => {
+            const href = hrefOf(a);
             const organization = a.organizationName ?? organizationName(a.organizationId);
-            const name = assignedName(a.assignedToId);
             const canReview =
               onReview && a.status !== 'assigned' && (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
 
             return (
-              <tr key={a.id} className={a.href ? styles.clickableRow : undefined} onClick={() => open(a)}>
+              <tr
+                key={a.id}
+                className={href ? styles.clickableRow : undefined}
+                onClick={() => href && router.push(href, { scroll: false })}
+              >
                 <th scope="row" className={styles.tableTitle}>
-                  {a.href ? (
-                    <Link href={a.href} scroll={false}>
+                  {href ? (
+                    <Link href={href} scroll={false}>
                       {a.title}
                     </Link>
                   ) : (
@@ -78,18 +115,11 @@ export default function AssignmentsTable({
                   )}
                   {organization && <span className={styles.tableSub}>{organization}</span>}
                 </th>
-                <td data-label="Category">{a.category || '—'}</td>
-                {showCreator && <td data-label="Created by">{a.createdByName ?? '—'}</td>}
-                <td data-label="Status">{STATUS_LABEL[a.status]}</td>
-                <td data-label="Deadline">{a.deadline ? formatDeadline(a.deadline) : '—'}</td>
-                <td data-label="Candidates">
-                  {a.status === 'assigned'
-                    ? '—'
-                    : `${a.interestedIds.length} interested${
-                        a.invitedIds?.length ? ` · ${a.invitedIds.length} invited` : ''
-                      }`}
-                </td>
-                <td data-label="Assigned to">{name ?? '—'}</td>
+                {shown.map((column) => (
+                  <td key={column.header} data-label={column.header}>
+                    {column.cell(a)}
+                  </td>
+                ))}
                 <td className={styles.tableAction}>
                   <span className={styles.tableActions}>
                     {canReview && (
@@ -105,7 +135,7 @@ export default function AssignmentsTable({
                         Review
                       </button>
                     )}
-                    {a.href && (
+                    {href && (
                       <span className={styles.rowArrow} aria-hidden="true">
                         ›
                       </span>
