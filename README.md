@@ -1,136 +1,94 @@
-This is a template for Spark! DS 519 projects. It has pre-configured eslint.config.mjs - ([`ESLint`](https://eslint.org/)) and .prettierrc - ([`Prettier`](https://prettier.io/)) to reflect industry standard development guidelines.
+# Story Match
 
-## Setting Up Your Developer Experience
+Story Match is a freelance marketplace for newsrooms. Editors post assignments, build rosters of
+writers they trust and review pitches; freelancers set up a profile, browse open work and apply.
+A small admin team moderates accounts, beats and homepage copy.
 
-To get the most out of ESLint and Prettier, It is recommended to make the changes to you IDE:
+**Stack:** Next.js 15 (App Router) · React 19 · TypeScript · CSS Modules · Clerk for sign-in ·
+PostgreSQL via `pg` · an S3-compatible bucket for profile photos · deployed on Railway.
 
-#### Add this code to your _.vscode/settings.json_
+## Contents
+
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Testing and Git hooks](#testing-and-git-hooks)
+- [Database setup](#database-setup) — schema, seeding an admin, CI and Railway
+- Features: [applying to assignments](#applying-to-assignments) · [beats](#beats) ·
+  [homepage copy](#homepage-copy) · [filter builder](#filter-builder) ·
+  [search ranking](#search-ranking) · [work email verification](#work-business-email-verification) ·
+  [age verification](#age-verification) · [profile photos](#profile-photo-uploads) ·
+  [reports](#reporting-accounts-assignments-and-pitches) ·
+  [rosters](#rosters-and-favorites) · [viewing as a user](#viewing-the-app-as-a-user) ·
+  [free right now timer](#free-right-now-timer)
+
+## Getting started
+
+You need Node.js 22.20.0 (see `.nvmrc`), a PostgreSQL database and a Clerk development instance.
+
+```bash
+nvm use                       # Node version from .nvmrc
+npm install                   # also installs the Husky Git hooks
+# create .env.local first (see Environment variables)
+npm run db:migrate            # apply db/schema.sql (safe to re-run)
+npm run seed:admin            # optional: create a dev admin account
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Other scripts: `npm run build` / `npm start` for a production build, and `npm run lint` to run
+ESLint with `--fix`.
+
+### Editor setup
+
+ESLint and Prettier are configured in `eslint.config.mjs` and `.prettierrc`. In VS Code, install the
+[ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) and
+[Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) extensions and
+turn on format on save:
 
 ```json
 {
   "editor.formatOnSave": true,
-  "[javascript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  },
-  "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  }
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" }
 }
 ```
 
-#### Download these VSCode extensions:
+## Environment variables
 
-- [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint)
-- [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+Create a `.env.local` in the project root and fill in the variables below; it is ignored by Git.
+Only `NEXT_PUBLIC_` variables reach the browser, so never put a secret in one.
 
-## Getting Started
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string, read on the server and by `db:migrate` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk publishable key |
+| `CLERK_SECRET_KEY` | Yes | Clerk secret key |
+| `VIEW_AS_SECRET` | No | Signs the admin "view as" cookie; falls back to `CLERK_SECRET_KEY` |
+| `AWS_S3_BUCKET_NAME` | For photos | Bucket for profile photos; without it uploads are turned off |
+| `AWS_ENDPOINT_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` | For photos | S3-compatible credentials ([details](#profile-photo-uploads)) |
+| `S3_PHOTO_PREFIX`, `S3_PHOTO_URL_TTL_SECONDS`, `S3_FORCE_PATH_STYLE` | No | Photo storage tuning |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_FIRST_NAME`, `SEED_ADMIN_LAST_NAME` | No | Used only by `npm run seed:admin` |
 
-This template uses Next.js. If you havent used Next before or need more information, take a look here:
+See the [Next.js environment variable docs](https://nextjs.org/docs/app/guides/environment-variables)
+for how Next.js loads these files.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Testing and Git hooks
 
-To run the development server:
+Tests use [Jest](https://jestjs.io/) and
+[React Testing Library](https://testing-library.com/docs/react-testing-library/intro/), and sit next to
+the code they cover as `*.test.ts` / `*.test.tsx`. `jest.config.ts` and `jest.setup.ts` hold the
+configuration.
 
 ```bash
-npm run dev
+npm test                # run everything once
+npm run test:watch      # re-run on change
+npm run test:coverage   # write a report to coverage/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to see the result. Do not use Microsoft Edge 🤮
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-## Testing Your Application
-
-This template comes pre-configured with a robust testing setup to help you ensure code quality and maintainability. We use [Jest](https://jestjs.io/) as the testing framework and [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) for testing React components.
-
-<details>
-  <summary><strong>Key Testing Features & Configuration</strong></summary>
-
-#### Integrated Tools
-
-- **Jest:** A delightful JavaScript Testing Framework with a focus on simplicity. It works out of the box for most Next.js projects.
-- **React Testing Library (RTL):** Provides light-weight utility functions on top of `react-dom` and `react-dom/test-utils`, in a way that encourages better testing practices. Its primary guiding principle is: _"The more your tests resemble the way your software is used, the more confidence they can give you."_
-- **`@testing-library/jest-dom`:** Custom Jest matchers to extend Jest with useful assertions for DOM states (e.g., `toBeInTheDocument()`, `toHaveClass()`).
-
-#### Configuration Files
-
-- **`jest.config.ts`:** The main configuration file for Jest. It defines how Jest discovers and runs your tests, what environment to use (e.g., `jsdom` for browser-like environment), and any transformations needed (e.g., using `ts-node` for TypeScript).
-- **`jest.setup.ts`:** This file is run before each test suite. It's used for global test setup, such as importing `@testing-library/jest-dom` to make its matchers available in all tests, or for setting up global mocks (like the `window.matchMedia` mock included in this template).
-
-#### Test File Location
-
-- Tests are co-located with the components or modules they are testing. For example, tests for `MyComponent.tsx` would typically be in a file named `MyComponent.test.tsx` within the same directory. This makes it easy to find and manage tests alongside the code they cover. Our `jest.config.ts` is set up to discover these `*.test.tsx` (and `*.test.ts`) files.
-
-</details>
-
-<details>
-  <summary><strong>Running Tests</strong></summary>
-
-You can run your tests using the following npm scripts:
-
-- **`npm test`**: Runs all tests once. This is also the command used by the automated pre-commit and pre-push hooks.
-  ```bash
-  npm test
-  ```
-- **`npm run test:watch`**: Runs tests in watch mode. Jest will re-run tests related to changed files, which is very useful during development.
-  ```bash
-  npm run test:watch
-  ```
-- **`npm run test:coverage`**: Runs all tests and generates a code coverage report. This helps you see what percentage of your codebase is covered by tests. The report will be generated in a `coverage/` directory.
-  ```bash
-  npm run test:coverage
-  ```
-  </details>
-
-<details>
-  <summary><strong>Automated Testing with Husky</strong></summary>
-
-To maintain code quality and prevent regressions, this template uses [Husky](https://typicode.github.io/husky/) to manage Git hooks. The following hooks are configured:
-
-- **`pre-commit`**: Before any commit is finalized, this hook runs:
-  1.  `npx lint-staged`: Lints and formats staged files (`*.{js,jsx,ts,tsx}`) using ESLint and Prettier.
-  2.  `npm test`: Runs the entire test suite.
-      If either linting/formatting fails or any test fails, the commit will be aborted, allowing you to fix the issues before committing.
-
-- **`pre-push`**: Before any push to a remote repository, this hook runs:
-  1.  `npm test`: Runs the entire test suite.
-      If any test fails, the push will be aborted.
-
-This ensures that your codebase remains well-formatted, lint-free, and that all tests are passing before changes are shared or integrated.
-
-</details>
-
-<details>
-  <summary><strong>Testing Philosophy</strong></summary>
-
-- **Focus on User Behavior:** Write tests that verify the functionality of your components from a user's perspective. React Testing Library encourages this by providing utilities to query and interact with the DOM in a way similar to how a user would.
-- **Unit & Integration Tests:** Aim for a healthy mix of unit tests (testing individual functions or components in isolation) and integration tests (testing how multiple components work together).
-- **Confidence, Not Coverage Alone:** While code coverage is a useful metric, the primary goal of testing is to give you confidence that your application works as expected. Prioritize tests that cover critical user flows and complex logic.
-- **Readable and Maintainable Tests:** Write clear, concise, and well-structured tests. Like your application code, test code should also be maintainable.
-</details>
-
-## Managing Environment Variables
-
-Properly managing environment variables is crucial for security and for configuring your application differently across various environments (development, testing, production). Next.js has built-in support for environment variables.
-
-- **Key File: `.env.local`**: Use this for your local development. It **must** be added to `.gitignore` to protect sensitive information like API keys.
-- **Client-Side Variables**: To expose a variable to the browser, prefix it with `NEXT_PUBLIC_` (e.g., `NEXT_PUBLIC_ANALYTICS_ID`). These are accessible via `process.env.NEXT_PUBLIC_YOUR_VARIABLE`. **Never store secrets in `NEXT_PUBLIC_` variables.**
-- **Server-Side Variables**: Variables without the `NEXT_PUBLIC_` prefix (e.g., `DATABASE_URL`) are only available server-side via `process.env.YOUR_VARIABLE`.
-- **Viewing as a user**: `VIEW_AS_SECRET` (optional) signs the admin's read-only "view as" cookie. When it is unset, `CLERK_SECRET_KEY` is used instead.
-- **Best Practice: `.env.example`**: Create an `.env.example` file in your project root. This file should list all environment variables your application needs, with placeholder values. It **should be committed to version control** as a template for other developers.
-
-For more comprehensive details, refer to the [official Next.js documentation on environment variables](https://nextjs.org/docs/pages/building-your-application/configuring/environment-variables).
-
-## Adding Additional Tech
-
-Most projects will require the use of other technologies. Below are a few guides and recommedations for integrating commonly used software into your Next.js project.
-
-- [Next.js Setup w/ Prisma](https://www.dhiwise.com/post/the-ultimate-guide-to-next-js-prisma-setup)
-- [Emotion & Next.js](https://www.dhiwise.com/post/implementing-nextjs-emotions-in-your-project) - Emotion is the default CSS-in JS library for all new Spark! projects. Use Emotion instead of styled-components, as styled-components is not as easily compatible with Server Side Rendering, or Typed CSS variables. Emotion is also more readily compatible with a wide array of component libraries.
-- [Clerk Setup w/ Next.js](https://clerk.com/docs/quickstarts/nextjs) - Clerk will be the default user authentication software for all new Spark! projects. Please reach out to Omar for creating and retrieving API keys for your project. Do NOT use firebase/auth even if your project uses Firestore.
-- ### Component Libraries
-  All new projects will be required to use a [design system](https://www.figma.com/blog/design-systems-101-what-is-a-design-system/) You will receive designs from your DS488 design team which will utilize a design kit. Use the corresponding component library to implement those designs on the front end of your project.
+[Husky](https://typicode.github.io/husky/) runs `npx lint-staged` (ESLint and Prettier on staged
+files) and `npm test` before every commit, and `npm test` before every push. A failure stops the
+commit or push.
 
 ## Database setup
 
@@ -466,7 +424,7 @@ the button says viewing is not configured rather than issuing an unsigned cookie
 ## Free right now timer
 
 The "I'm free right now" switch on the profile card and in the settings availability
-form sets `users.available_now` and, from this release, stores when it should stop in
+form sets `users.available_now` and stores when it should stop in
 `users.available_until`. Switching the flag on starts at the end of the person's local
 day; the picker under the switch offers 30 minutes, 1 hour, 2 hours, "until end of day"
 or a hand-picked time up to three days out. Switching it off clears the timer too.
