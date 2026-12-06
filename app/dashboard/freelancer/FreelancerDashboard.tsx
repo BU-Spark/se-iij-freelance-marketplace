@@ -2,13 +2,21 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DeskAssignment } from '../../types/dashboard.types';
-import { taskStatus, FILTERS, type FeedFilter } from './freelancer.utils';
+import type { AssignmentResponse } from '../../types/assignments.types';
+import { taskStatus, taskStatusLabel, taskHref, taskCompensation, FILTERS, type FeedFilter } from './freelancer.utils';
 import { TaskCard, TaskSummary, ActiveAssignments, TaskResponse } from './components';
 import { useAssignmentResponses } from '../../hooks/useAssignmentResponses';
+import useLocalStorage from '../../hooks/useLocalStorage';
 import SegmentedControl from '../components/SegmentedControl';
 import AssignmentFilters from '../components/AssignmentFilters';
+import AssignmentsTable, {
+  ASSIGNMENT_VIEWS,
+  type AssignmentColumn,
+  type AssignmentView,
+} from '../components/AssignmentsTable';
 import {
   byDeadline,
+  formatDeadline,
   formatDeskDate,
   searchAssignments,
   type AssignmentFilterField,
@@ -25,6 +33,30 @@ export type FreelancerDashboardProps = {
   children?: ReactNode;
 };
 
+const ANSWER_LABEL: Record<AssignmentResponse['kind'], string> = {
+  interested: 'Interested',
+  negotiating: 'Negotiating',
+  declined: 'Declined',
+};
+
+/** The freelancer's table: where and what it pays in place of the editor's candidates and assignee */
+function feedColumns(freelancerId: string, responses: Record<string, AssignmentResponse>): AssignmentColumn[] {
+  return [
+    { header: 'Category', cell: (task) => task.category || '—' },
+    { header: 'Status', cell: (task) => taskStatusLabel(task, freelancerId) },
+    { header: 'Location', cell: (task) => task.location || '—' },
+    { header: 'Compensation', cell: taskCompensation },
+    { header: 'Deadline', cell: (task) => (task.deadline ? formatDeadline(task.deadline) : '—') },
+    {
+      header: 'Your answer',
+      cell: (task) => {
+        const kind = responses[task.id]?.kind;
+        return kind ? ANSWER_LABEL[kind] : '—';
+      },
+    },
+  ];
+}
+
 export default function FreelancerDashboard({
   assignments,
   freelancerId,
@@ -38,6 +70,8 @@ export default function FreelancerDashboard({
   // relevance is the default, so a search still leads with the closest match as it always has
   const [sort, setSort] = useState<AssignmentSort>('relevance');
   const { responses, loading, error, respond, withdraw } = useAssignmentResponses();
+  // the same comfort / table switch as the editor desk, remembered separately so each side keeps its own
+  const [view, setView] = useLocalStorage<AssignmentView>('feed-assignment-view', 'comfort');
   // An invitation or assignment for another freelancer must not become a personal task.
   const relevant = assignments.filter(
     (task) =>
@@ -90,14 +124,17 @@ export default function FreelancerDashboard({
             <h2 id="feed-heading" className={dashboardStyles.sectionTitle}>
               Available assignments
             </h2>
-            <SegmentedControl
-              label="Filter assignments"
-              options={FILTERS}
-              value={filter}
-              onChange={(value) => {
-                setFilter(value);
-              }}
-            />
+            <div className={dashboardStyles.sectionControls}>
+              <SegmentedControl label="Assignment layout" options={ASSIGNMENT_VIEWS} value={view} onChange={setView} />
+              <SegmentedControl
+                label="Filter assignments"
+                options={FILTERS}
+                value={filter}
+                onChange={(value) => {
+                  setFilter(value);
+                }}
+              />
+            </div>
           </div>
           <AssignmentFilters
             query={query}
@@ -129,27 +166,38 @@ export default function FreelancerDashboard({
               {error}
             </p>
           )}
-          <ul className={styles.grid}>
-            {matching.map((task) => (
-              <li key={task.id}>
-                <TaskCard
-                  task={task}
-                  freelancerId={freelancerId}
-                  footer={
-                    // work already assigned to this freelancer needs no answer
-                    !loading && taskStatus(task, freelancerId) !== 'in-progress' ? (
-                      <TaskResponse
-                        title={task.title}
-                        response={responses[task.id]}
-                        respond={(input) => respond(task.id, input)}
-                        withdraw={() => withdraw(task.id)}
-                      />
-                    ) : undefined
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          {view === 'table' ? (
+            matching.length > 0 && (
+              // a row opens the drawer, where the freelancer answers, so the table only shows their answer
+              <AssignmentsTable
+                assignments={matching}
+                columns={feedColumns(freelancerId, responses)}
+                hrefOf={taskHref}
+              />
+            )
+          ) : (
+            <ul className={styles.grid}>
+              {matching.map((task) => (
+                <li key={task.id}>
+                  <TaskCard
+                    task={task}
+                    freelancerId={freelancerId}
+                    footer={
+                      // work already assigned to this freelancer needs no answer
+                      !loading && taskStatus(task, freelancerId) !== 'in-progress' ? (
+                        <TaskResponse
+                          title={task.title}
+                          response={responses[task.id]}
+                          respond={(input) => respond(task.id, input)}
+                          withdraw={() => withdraw(task.id)}
+                        />
+                      ) : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </>
