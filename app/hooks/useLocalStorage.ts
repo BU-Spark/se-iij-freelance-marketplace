@@ -16,35 +16,32 @@ import { useState, useEffect, Dispatch, SetStateAction } from 'react';
 // <T> is a generic type parameter. It allows this hook to work with different data types (string, number, object, etc.) while maintaining type safety. T is inferred from the initialValue you pass in.
 function useLocalStorage<T>(key: string, initialValue: T): [T, Dispatch<SetStateAction<T>>] {
   // Dispatch<SetStateAction<T>> is the standard React type for a state setter function
-  const [storedValue, setStoredValue] = useState<T>(() => {
-    // SSR Safety: Ensure window is defined before accessing localStorage
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
+  // Start from initialValue on the server *and* on the first client render, so the HTML matches
+  // and React does not report a hydration mismatch. The saved value is read right after mounting.
+  const [storedValue, setStoredValue] = useState<T>(initialValue);
+  // false until the saved value has been read, so the first render cannot overwrite it
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
     try {
-      // Get from local storage by key
       const item = window.localStorage.getItem(key);
-      // Parse stored JSON or return initialValue if no item exists
-      return item ? (JSON.parse(item) as T) : initialValue;
+      if (item) setStoredValue(JSON.parse(item) as T);
     } catch (error) {
       console.error(`Error reading localStorage key "${key}":`, error);
-      return initialValue;
     }
-  });
+    setLoaded(true);
+  }, [key]);
 
   // useEffect to update local storage when storedValue changes
   useEffect(() => {
-    // SSR Safety again: Ensure window is defined
-    if (typeof window !== 'undefined') {
-      try {
-        // Save state to local storage
-        window.localStorage.setItem(key, JSON.stringify(storedValue));
-      } catch (error) {
-        // More advanced implementations might allow passing an error handler
-        console.error(`Error writing to localStorage key "${key}":`, error);
-      }
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(storedValue));
+    } catch (error) {
+      // More advanced implementations might allow passing an error handler
+      console.error(`Error writing to localStorage key "${key}":`, error);
     }
-  }, [key, storedValue]);
+  }, [key, storedValue, loaded]);
 
   return [storedValue, setStoredValue];
 }
