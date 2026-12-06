@@ -11,6 +11,13 @@ jest.mock('../../hooks/useProfile', () => ({
   useProfile: () => mockStore(),
 }));
 
+// the role card reads the posted newsrooms; letting it resolve here would only warn about an
+// update landing outside act()
+jest.mock('../../hooks', () => ({
+  ...jest.requireActual('../../hooks'),
+  useOrganizations: () => ({ orgs: [], loading: false }),
+}));
+
 const auth = jest.mocked(useAuth);
 const originalFetch = global.fetch;
 const fetchMock = jest.fn();

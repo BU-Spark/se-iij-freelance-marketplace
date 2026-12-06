@@ -9,6 +9,13 @@ jest.mock('../../hooks/useProfile', () => ({
   useProfile: () => mockStore(),
 }));
 
+// the role card reads the posted newsrooms; letting it resolve here would only warn about an
+// update landing outside act()
+jest.mock('../../hooks', () => ({
+  ...jest.requireActual('../../hooks'),
+  useOrganizations: () => ({ orgs: [], loading: false }),
+}));
+
 // the panel's footer signs out through Clerk
 jest.mock('@clerk/nextjs', () => ({
   useClerk: () => ({ signOut: jest.fn() }),

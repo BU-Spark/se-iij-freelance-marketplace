@@ -1,6 +1,9 @@
+'use client';
+
 import InfoCard from '../../InfoCard/InfoCard';
 import DetailList from '../../DetailList/DetailList';
 import EditButton from './EditButton';
+import { useOrganizations } from '../../../hooks';
 import { ROLE_CONFIG, organizationName } from '../config/roleConfig';
 import { factText } from '../../../utils/profile.utils';
 import type { RoleDetails } from '../../../types/profile.types';
@@ -13,6 +16,10 @@ type RoleCardProps = {
 
 export default function RoleCard({ details, onEdit }: RoleCardProps) {
   const config = ROLE_CONFIG[details.role];
+  const { orgs } = useOrganizations();
+
+  // the same list the edit form offers, so a posted newsroom shows its name here too
+  const resolveOrganization = (id: string) => orgs.find((org) => org.id === id)?.name ?? organizationName(id);
 
   return (
     <InfoCard
@@ -29,7 +36,7 @@ export default function RoleCard({ details, onEdit }: RoleCardProps) {
         columns={1}
         items={config.fields.map((field) => ({
           label: field.label,
-          value: factText(details.facts[field.key], field.type === 'org' ? organizationName : undefined),
+          value: factText(details.facts[field.key], field.type === 'org' ? resolveOrganization : undefined),
         }))}
       />
     </InfoCard>
