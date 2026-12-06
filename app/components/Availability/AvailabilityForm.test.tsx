@@ -20,12 +20,19 @@ const SAVED = {
 const EMPTY = { availableNow: false, timezone: 'UTC', days: WEEKDAYS, startsAt: '09:00', endsAt: '17:00' };
 
 /**
+ * The clock every test runs on. The timer preset is guessed from how far away its expiry is, so
+ * a real clock late in the evening makes "end of today" look like the two-hour preset. Freezing
+ * mid-morning keeps the assertions meaning the same thing whenever the suite runs.
+ */
+const MID_MORNING = new Date('2026-06-15T10:00:00');
+
+/**
  * Today, keyed the way the calendar keys it, so the day buttons can be found. The form defaults
  * to UTC in these tests, so today is UTC's today: keying it from the machine's local date made
  * this fail every evening in negative UTC offsets, when UTC has already rolled over.
  */
 const TODAY = (() => {
-  const date = dateKeyIn(new Date(), 'UTC');
+  const date = dateKeyIn(MID_MORNING, 'UTC');
   const noon = new Date(`${date}T12:00:00Z`);
   const weekday = noon.getUTCDay();
 
@@ -47,9 +54,34 @@ const dayButton = (label: string) => screen.getByRole('button', { name: (name) =
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save availability/i }));
 
 beforeEach(() => {
+  // Only the clock is frozen: leaving real timers in place keeps testing-library's act()
+  // handling — and every timeout the form uses — behaving exactly as it does otherwise.
+  jest.useFakeTimers({
+    now: MID_MORNING,
+    doNotFake: [
+      'hrtime',
+      'nextTick',
+      'performance',
+      'queueMicrotask',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout',
+    ],
+  });
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(ok(EMPTY));
   global.fetch = fetchMock as unknown as typeof fetch;
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 afterAll(() => {
