@@ -1,30 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
+import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import styles from './SidePanel.module.css';
-
-/**
- * Panels can stack (a role opened from My profile is a sibling, not a child), and React tears
- * siblings down in mount order, so each panel restoring the overflow it found is unreliable:
- * the avatar's panel can put back "" while the role's panel then puts back "hidden". Count
- * the open panels instead and hand the body its own overflow back only when none are left.
- */
-let openPanels = 0;
-let overflowBeforePanels = '';
-
-function lockBodyScroll(): () => void {
-  if (openPanels === 0) {
-    overflowBeforePanels = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-  }
-  openPanels += 1;
-
-  return () => {
-    openPanels = Math.max(0, openPanels - 1);
-    if (openPanels === 0) document.body.style.overflow = overflowBeforePanels;
-  };
-}
 
 type SidePanelProps = {
   title: string;
@@ -58,27 +37,14 @@ export default function SidePanel({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // remember what opened the panel, so focus can go back there on close
-    const opener = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
-
+  useDialogBehavior(panelRef, {
+    onEscape: onClose,
     // panels can stack (a role opened from My profile), so Escape only closes the top one
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+    canEscape: () => {
       const open = document.querySelectorAll('[data-side-panel]');
-      if (open[open.length - 1] === panelRef.current) onClose();
-    };
-    document.addEventListener('keydown', onKey);
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      opener?.focus();
-    };
-  }, [onClose]);
-
-  // the page behind must not scroll while a panel is open, however the panels come and go
-  useEffect(() => lockBodyScroll(), []);
+      return open[open.length - 1] === panelRef.current;
+    },
+  });
 
   return (
     <div className={styles.overlay}>

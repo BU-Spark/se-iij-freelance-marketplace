@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { PitchFeedback } from '../../../../types/dashboard.types';
+import { formatShortDate } from '../../../../utils/date.utils';
 import styles from './PitchFeedbackCard.module.css';
 
 export const DECISION_LABEL: Record<PitchFeedback['decision'], string> = {
@@ -33,12 +34,7 @@ export default function PitchFeedbackCard({ pitchId, feedback, feedbackAt }: Pit
     <div className={styles.card}>
       <div className={styles.head}>
         <span className={`${styles.decision} ${styles[feedback.decision]}`}>{DECISION_LABEL[feedback.decision]}</span>
-        {feedbackAt && (
-          <span className={styles.date}>
-            Shared{' '}
-            {new Date(feedbackAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-          </span>
-        )}
+        {feedbackAt && <span className={styles.date}>Shared {formatShortDate(feedbackAt)}</span>}
       </div>
 
       {sections.length ? (

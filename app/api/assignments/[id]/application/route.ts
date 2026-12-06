@@ -5,10 +5,9 @@ import { refuse } from '../../../../../lib/apiGuards';
 import { getAssignment, loadAssignmentViewer, type AssignmentViewer } from '../../../../../lib/assignments';
 import { readApplication } from '../../../../components/ApplyPanel/application.utils';
 import { isRecord } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 type Gate = { blocked: NextResponse } | { viewer: AssignmentViewer };
 
@@ -25,7 +24,7 @@ async function authorizeFreelancer(): Promise<Gate> {
 }
 
 /** Sends or updates the signed-in freelancer's application; the applicant never comes from the body */
-export async function PUT(request: Request, { params }: RouteContext) {
+export async function PUT(request: Request, { params }: IdRouteContext) {
   try {
     const gate = await authorizeFreelancer();
     if ('blocked' in gate) return gate.blocked;
@@ -54,7 +53,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 }
 
 /** Withdraws the signed-in freelancer's application */
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(_request: Request, { params }: IdRouteContext) {
   try {
     const gate = await authorizeFreelancer();
     if ('blocked' in gate) return gate.blocked;

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useToast } from '../components/Toast/ToastProvider';
 import type { RosterMember } from '../types/dashboard.types';
+import { readJson, errorMessage } from '../utils/api.utils';
 
 type SavedRow = { freelancerId: string; invitedAt: string };
 type ApiBody = { saved?: SavedRow[]; error?: string } | null;
@@ -35,10 +36,10 @@ export function useRoster(initial: RosterMember[]) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: member.email, notify: true }),
         });
-        const body = (await response.json().catch(() => null)) as ContactBody;
+        const body = (await readJson(response)) as ContactBody;
 
         if (!response.ok) {
-          showToast(body?.error ?? failure, 'error');
+          showToast(errorMessage(body, failure), 'error');
           return;
         }
 
@@ -59,10 +60,10 @@ export function useRoster(initial: RosterMember[]) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ freelancerIds: [member.id], notify: true }),
       });
-      const body = (await response.json().catch(() => null)) as ApiBody;
+      const body = (await readJson(response)) as ApiBody;
 
       if (!response.ok) {
-        showToast(body?.error ?? failure, 'error');
+        showToast(errorMessage(body, failure), 'error');
         return;
       }
 
@@ -99,8 +100,8 @@ export function useRoster(initial: RosterMember[]) {
       );
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as ApiBody;
-        showToast(body?.error ?? failure, 'error');
+        const body = (await readJson(response)) as ApiBody;
+        showToast(errorMessage(body, failure), 'error');
         return false;
       }
 

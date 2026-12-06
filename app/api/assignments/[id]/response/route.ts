@@ -10,10 +10,9 @@ import {
 } from '../../../../../lib/assignments';
 import { parseAssignmentResponseInput } from '../../../../utils/assignment.utils';
 import { isRecord } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 /** A write is refused before the assignment is read: viewing as someone else is read-only. */
 type FreelancerWrite = { blocked: NextResponse } | { viewer: AssignmentViewer };
@@ -44,7 +43,7 @@ async function authorizeFreelancer(): Promise<FreelancerWrite> {
  * Saves the freelancer's answer to an assignment they were shown. The body only chooses how to
  * answer; the account and the time come from the session and the server.
  */
-export async function PUT(request: Request, { params }: RouteContext) {
+export async function PUT(request: Request, { params }: IdRouteContext) {
   try {
     const gate = await authorizeFreelancer();
     if ('blocked' in gate) return gate.blocked;
@@ -90,7 +89,7 @@ export async function PUT(request: Request, { params }: RouteContext) {
 }
 
 /** Takes back an answer, so the freelancer can reconsider a declined assignment. */
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(_request: Request, { params }: IdRouteContext) {
   try {
     const gate = await authorizeFreelancer();
     if ('blocked' in gate) return gate.blocked;

@@ -9,10 +9,9 @@ import {
   type PitchViewer,
 } from '../../../../../lib/pitches';
 import { isRecord } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 type PitchThread = { error: NextResponse } | { pitchId: string; viewer: PitchViewer };
 
@@ -35,7 +34,7 @@ async function threadFor(id: string, clerkId: string): Promise<PitchThread> {
 }
 
 /** The thread so far, oldest first; both sides poll this every few seconds. */
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(_request: Request, { params }: IdRouteContext) {
   const userId = await getActingUserId();
 
   if (!userId) {
@@ -55,7 +54,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 }
 
 /** Sends one message as the signed-in person; the sender is never taken from the body. */
-export async function POST(request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: IdRouteContext) {
   const session = await getActingSession();
 
   if (!session.actorClerkId) {

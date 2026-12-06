@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server';
 import { setAppealStatus, type AppealDecision } from '../../../../../lib/appeals';
 import { requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 /** Letting the person back in is a separate decision, made on the account itself */
 const DECISIONS: AppealDecision[] = ['resolved', 'dismissed'];
@@ -17,7 +16,7 @@ const isDecision = (value: unknown): value is AppealDecision =>
  * Settles an appeal without touching the account. Middleware guards the /admin pages and not /api,
  * so the team check lives here and fails closed.
  */
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam({
     signedOut: 'You must be signed in to settle an appeal.',
     forbidden: 'Only the Story Match team can settle appeals.',

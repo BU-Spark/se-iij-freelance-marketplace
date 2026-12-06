@@ -3,10 +3,9 @@ import { getAccount, reactivateAccount, suspendAccount } from '../../../../../li
 import { resolveAppeals } from '../../../../../lib/appeals';
 import { requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 const MAX_REASON_LENGTH = 500;
 
@@ -15,7 +14,7 @@ const MAX_REASON_LENGTH = 500;
  * check lives here. Unlike the read paths this fails closed: if Clerk cannot say who the caller is,
  * nobody changes an account.
  */
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam({
     signedOut: 'You must be signed in to change an account.',
     forbidden: 'Only the Story Match team can change accounts.',

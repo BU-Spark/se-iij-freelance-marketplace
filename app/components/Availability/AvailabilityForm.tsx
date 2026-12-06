@@ -4,9 +4,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { AvailabilityException, Weekday } from '../../types/availability.types';
 import type { ProfileRole } from '../../types/profile.types';
 import { WEEKDAYS, dateKeyIn, dayOfWeek, endOfToday, sanitizeExceptions } from '../../utils/availability.utils';
+import { detectTimezone, isTimeZone } from '../../utils/date.utils';
 import AvailabilityCalendar from './AvailabilityCalendar';
 import FreeNowTimer from './FreeNowTimer';
 import styles from './availability.module.css';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type Draft = {
   /** the "free right now" switch, which editors see immediately */
@@ -21,32 +23,14 @@ type Draft = {
   exceptions: AvailabilityException[];
 };
 
-/** The browser's own zone is a better guess than any fixed one */
-const browserTimeZone = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
-};
-
 const DEFAULT: Draft = {
   freeNow: false,
   freeUntil: null,
-  timezone: browserTimeZone(),
+  timezone: detectTimezone(),
   days: WEEKDAYS.slice(0, 5),
   startsAt: '09:00',
   endsAt: '17:00',
   exceptions: [],
-};
-
-const isTimeZone = (value: string) => {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 /** What the API sent, as a draft; anything unusable falls back to the defaults */
@@ -99,12 +83,12 @@ export default function AvailabilityForm({ userId, role }: AvailabilityFormProps
         if (cancelled) return;
 
         if (!response.ok) {
-          const body = (await response.json().catch(() => null)) as { error?: string } | null;
-          setError(body?.error ?? 'Saved availability could not be loaded. Please enter it again.');
+          const body = (await readJson(response)) as { error?: string } | null;
+          setError(errorMessage(body, 'Saved availability could not be loaded. Please enter it again.'));
           return;
         }
 
-        const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+        const body = (await readJson(response)) as Record<string, unknown> | null;
         if (body) setDraft(toDraft(body));
       } catch {
         if (!cancelled) setError('Saved availability could not be loaded. Please enter it again.');
@@ -201,10 +185,10 @@ export default function AvailabilityForm({ userId, role }: AvailabilityFormProps
         }),
       });
 
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      const body = (await readJson(response)) as { error?: string } | null;
 
       if (!response.ok) {
-        setError(body?.error ?? 'Unable to save your availability right now.');
+        setError(errorMessage(body, 'Unable to save your availability right now.'));
         return;
       }
 

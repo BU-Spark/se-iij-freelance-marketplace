@@ -12,20 +12,12 @@ import {
 import type { AvailabilityException } from '../../../types/availability.types';
 import type { ProfileRole, StoredAvailability } from '../../../types/profile.types';
 import { isRecord } from '../../../utils/validation.utils';
+import { isTimeZone } from '../../../utils/date.utils';
 
 export const runtime = 'nodejs';
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-const isTimeZone = (value: string) => {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 type AvailabilityRow = {
   available_now: boolean | null;

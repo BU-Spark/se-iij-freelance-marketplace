@@ -5,6 +5,7 @@ import ReportButton from '../../../components/ReportButton/ReportButton';
 import type { Assignment } from '../../../types/assignments.types';
 import { formatCompensation } from '../../../utils/assignment.utils';
 import { categoryColor } from '../../../utils/category.utils';
+import { formatShortDate } from '../../../utils/date.utils';
 import { organizationName } from '../../../utils/organization.utils';
 import cardStyles from '../../../components/AssignmentCard/AssignmentCard.module.css';
 import styles from './assignmentDetail.module.css';
@@ -40,9 +41,6 @@ const formatDateTime = (date: Date | null) =>
         minute: '2-digit',
       })
     : 'No deadline';
-
-const formatDate = (date: Date) =>
-  new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** The expanded view of one assignment, shown in the assignment drawer: every field, including the description */
 export default function AssignmentDetail({
@@ -120,8 +118,9 @@ export default function AssignmentDetail({
       </section>
 
       <p className={styles.meta}>
-        Posted {formatDate(a.createdAt)}
-        {new Date(a.updatedAt).getTime() !== new Date(a.createdAt).getTime() && ` · Updated ${formatDate(a.updatedAt)}`}
+        Posted {formatShortDate(a.createdAt)}
+        {new Date(a.updatedAt).getTime() !== new Date(a.createdAt).getTime() &&
+          ` · Updated ${formatShortDate(a.updatedAt)}`}
       </p>
     </article>
   );

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from './NewAssignmentDrawer.module.css';
+import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import type { NewAssignment } from '../../types/assignments.types';
 import type { RosterMember } from '../../types/dashboard.types';
 import {
@@ -16,6 +17,7 @@ import {
 } from '../../utils/assignment.utils';
 import NewAssignmentForm from '../NewAssignmentForm/NewAssignmentForm';
 import InviteList from '../InviteList/InviteList';
+import { readJson, errorMessage } from '../../utils/api.utils';
 
 type NewAssignmentDrawerProps = {
   /** Where to go when the drawer closes, e.g. "/dashboard" */
@@ -84,10 +86,10 @@ export default function NewAssignmentDrawer({ closeHref, roster }: NewAssignment
           deadline: toSave.deadline ? new Date(toSave.deadline).toISOString() : '',
         }),
       });
-      const payload = (await response.json().catch(() => null)) as CreateAssignmentResponse | null;
+      const payload = (await readJson(response)) as CreateAssignmentResponse | null;
 
       if (!response.ok) {
-        setFormError(payload?.error ?? 'Unable to create the assignment. Please try again.');
+        setFormError(errorMessage(payload, 'Unable to create the assignment. Please try again.'));
         setOnboardingRequired(payload?.code === 'onboarding_required');
         if (payload?.errors) setErrors(payload.errors);
         return;
@@ -102,24 +104,10 @@ export default function NewAssignmentDrawer({ closeHref, roster }: NewAssignment
     }
   };
 
-  useEffect(() => {
-    // move keyboard focus into the drawer when it opens
-    panelRef.current?.focus();
-
-    // Escape closes the drawer
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') router.push(closeHref, { scroll: false });
-    };
-    document.addEventListener('keydown', onKey);
-
-    // stop the page behind from scrolling while the drawer is open
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [router, closeHref]);
+  useDialogBehavior(panelRef, {
+    onEscape: () => router.push(closeHref, { scroll: false }),
+    restoreFocus: false,
+  });
 
   return (
     <>

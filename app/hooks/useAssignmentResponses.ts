@@ -3,18 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AssignmentResponse, AssignmentResponseInput, AssignmentResponses } from '../types/assignments.types';
 import { isSampleAssignment } from '../dashboard/sampleAssignments';
+import { errorMessage, readJson } from '../utils/api.utils';
 
 export type { AssignmentResponse, AssignmentResponseInput, AssignmentResponses };
 
 const FALLBACK_ERROR = 'Unable to save your answer right now.';
 
-const readError = async (response: Response, fallback: string): Promise<string> => {
-  const body: unknown = await response.json().catch(() => null);
-  if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
-    return body.error;
-  }
-  return fallback;
-};
+const readError = async (response: Response, fallback: string): Promise<string> =>
+  errorMessage(await readJson<{ error?: unknown }>(response), fallback);
 
 const responseUrl = (assignmentId: string) => `/api/assignments/${encodeURIComponent(assignmentId)}/response`;
 

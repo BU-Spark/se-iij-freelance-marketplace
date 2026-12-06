@@ -10,16 +10,15 @@ import {
 } from '../../../../lib/pitches';
 import { isRecord } from '../../../utils/validation.utils';
 import { isPitchFeedback, isPitchStatus } from '../../../utils/pitch.utils';
+import type { IdRouteContext } from '../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 /**
  * Moves a pitch along the desk's review, either by setting its status or by sending feedback
  * (which carries the status with it). Only the editor the pitch was sent to may do this.
  */
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: IdRouteContext) {
   const { userId } = await auth();
 
   if (!userId) {

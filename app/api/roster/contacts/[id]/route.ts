@@ -2,13 +2,12 @@ import { NextResponse } from 'next/server';
 import { requireProfileRole } from '../../../../../lib/apiGuards';
 import { removeRosterContact } from '../../../../../lib/roster';
 import { UUID_PATTERN } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
 
-type RouteContext = { params: Promise<{ id: string }> };
-
 /** Takes one email-only invitation off the signed-in editor's roster. */
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(_request: Request, { params }: IdRouteContext) {
   const guard = await requireProfileRole('editor', {
     signedOut: 'You must be signed in to change your roster.',
     forbidden: 'Only editors have a roster.',

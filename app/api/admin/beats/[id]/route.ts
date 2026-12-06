@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server';
 import { isMoveDirection, moveBeat, removeBeat } from '../../../../../lib/beats';
 import { refuse, requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
+import type { IdRouteContext } from '../../../../types/route.types';
 
 export const runtime = 'nodejs';
-
-type RouteContext = { params: Promise<{ id: string }> };
 
 /**
  * Middleware guards the /admin pages, not /api, so every handler checks the team here and fails
@@ -18,7 +17,7 @@ const beatGuard = {
 };
 
 /** Moves a beat one place earlier or later in the onboarding picker and returns the new order */
-export async function PATCH(request: Request, { params }: RouteContext) {
+export async function PATCH(request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam(beatGuard);
   if (!guard.allowed) return guard.response;
 
@@ -53,7 +52,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
  * Takes a beat out of the onboarding picker. Profile rows keep the names they already stored, so
  * this only changes what new freelancers are offered.
  */
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(_request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam(beatGuard);
   if (!guard.allowed) return guard.response;
 
