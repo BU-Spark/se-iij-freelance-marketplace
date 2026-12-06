@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
-import { clerkMessage } from '../../components/AccountSettings/AccountSettings';
+import { clerkMessage } from '../../utils/clerk.utils';
 import Field from '../../components/Field/Field';
 import InfoCard from '../../components/InfoCard/InfoCard';
 import { useToast } from '../../components/Toast/ToastProvider';

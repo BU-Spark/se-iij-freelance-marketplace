@@ -5,6 +5,7 @@ import { FormEvent, useState } from 'react';
 import { ClerkProvider } from '@clerk/nextjs';
 import { useSignIn } from '@clerk/nextjs/legacy';
 import { Field, IIJLogo, PasswordField } from '../components';
+import { clerkMessage, firstClerkError } from '../utils/clerk.utils';
 import { isValidEmail } from '../utils/validation.utils';
 import styles from './login.module.css';
 
@@ -49,9 +50,6 @@ function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   /** Clerk bans a suspended account at sign-in; those people need the appeal form, not a password hint */
   const [banned, setBanned] = useState(false);
-
-  const firstClerkError = (error: unknown): { code?: string; longMessage?: string; message?: string } | undefined =>
-    (error as { errors?: Array<{ code?: string; longMessage?: string; message?: string }> } | undefined)?.errors?.[0];
 
   const startSession = async (sessionId: string | null) => {
     if (!setActive || !sessionId) {
@@ -120,7 +118,7 @@ function LoginForm() {
         return;
       }
 
-      setErrors({ form: clerkError?.longMessage ?? clerkError?.message ?? 'Unable to log in. Please try again.' });
+      setErrors({ form: clerkMessage(error, 'Unable to log in. Please try again.') });
     } finally {
       setSubmitting(false);
     }
@@ -152,7 +150,7 @@ function LoginForm() {
       if (clerkError?.code === 'form_code_incorrect' || clerkError?.code === 'verification_failed') {
         setErrors({ code: 'That code is not valid.' });
       } else {
-        setErrors({ form: clerkError?.longMessage ?? clerkError?.message ?? 'Unable to verify this device.' });
+        setErrors({ form: clerkMessage(error, 'Unable to verify this device.') });
       }
     } finally {
       setSubmitting(false);

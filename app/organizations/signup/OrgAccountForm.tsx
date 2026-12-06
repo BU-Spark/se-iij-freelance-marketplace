@@ -7,17 +7,12 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { Field, PasswordField } from '../../components';
 import { MIN_PASSWORD_LENGTH } from '../../utils/password.utils';
+import { clerkMessage } from '../../utils/clerk.utils';
 import { DETAILS_PATH, EMPTY_ACCOUNT, type OrgAccount } from './orgSignup';
 import { validateOrgAccount, type OrgAccountErrors } from './orgSignup.validation';
 import OrgSignupShell from './OrgSignupShell';
 import OrgVerifyForm from './OrgVerifyForm';
 import auth from '../../login/login.module.css';
-
-/** Clerk explains what went wrong inside an `errors` list */
-const clerkMessage = (error: unknown, fallback: string) => {
-  const first = (error as { errors?: Array<{ longMessage?: string; message?: string }> } | null)?.errors?.[0];
-  return first?.longMessage ?? first?.message ?? fallback;
-};
 
 /** Step 1 of registering a newsroom: the login that will own the page */
 export default function OrgAccountForm() {
