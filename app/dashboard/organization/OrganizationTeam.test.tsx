@@ -22,6 +22,11 @@ describe('OrganizationTeam', () => {
     expect(screen.getByText('3 people')).toBeInTheDocument();
   });
 
+  it('shows no keyboard shortcut hint in the search box', () => {
+    render(<OrganizationTeam members={members} />);
+    expect(screen.queryByText('⌘K')).not.toBeInTheDocument();
+  });
+
   it('filters by name, desk or city and counts what is left', () => {
     render(<OrganizationTeam members={members} />);
 

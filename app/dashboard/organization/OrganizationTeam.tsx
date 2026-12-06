@@ -30,6 +30,7 @@ export default function OrganizationTeam({ members }: OrganizationTeamProps) {
         <SearchBox
           aria-label="Search the team"
           placeholder="Search people, desks, cities…"
+          shortcut=""
           value={query}
           onChange={setQuery}
         />
