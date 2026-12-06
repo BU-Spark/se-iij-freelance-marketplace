@@ -75,15 +75,22 @@
 /* ---- Two columns: availability left, assignments right ---- */
 .columns {
   display: grid;
-  grid-template-columns: minmax(280px, 420px) 1fr;
+  /* minmax(0, …) lets a wide table scroll inside its own box instead of stretching the grid over the left column */
+  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
   gap: clamp(24px, 3vw, 48px);
   padding: 28px clamp(16px, 4vw, 64px) 80px;
 }
 
+.columns > * {
+  min-width: 0;
+}
+
 .sectionHead {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   margin-bottom: 20px;
 }
 
@@ -179,6 +186,7 @@
 
 .table {
   width: 100%;
+  min-width: 760px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -212,6 +220,11 @@
   background: #fafbfd;
 }
 
+/* short values stay on one line, so "Sat, 12:00 PM" is not split over three */
+.table td {
+  white-space: nowrap;
+}
+
 /* the whole row is the way into the assignment drawer */
 .clickableRow {
   cursor: pointer;
@@ -223,7 +236,7 @@
 }
 
 .tableTitle {
-  min-width: 220px;
+  min-width: 200px;
   font-weight: 600;
   color: var(--navy-deep);
 }
@@ -293,8 +306,5 @@
 @media (max-width: 900px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .sectionHead {
-    flex-wrap: wrap;
   }
 }
