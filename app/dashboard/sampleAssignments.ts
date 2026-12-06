@@ -19,7 +19,7 @@ type Sample = Pick<
   slug: string;
   /** days from today, so the deadlines never go stale */
   dueIn: number;
-  /** open unless someone was invited to it or is already working on it */
+  /** open unless someone was invited to it; only the editor desk has samples already being worked on */
   status?: 'invited' | 'assigned';
   urgent?: boolean;
   /** only on the editor desk: another freelancer's invitation or work */
@@ -128,20 +128,6 @@ const SAMPLES: Sample[] = [
     dueIn: 11,
   },
   {
-    slug: 'newsletter-growth',
-    organizationId: 'signal',
-    title: 'Plan a reader survey for our twice-weekly newsletter',
-    description:
-      'Design a short reader survey, run it across two sends and deliver a summary of what subscribers want more and less of, with three concrete recommendations.',
-    category: 'Audience Engagement',
-    contact: 'Ruth Adeyemi',
-    location: 'Remote (US)',
-    length: '20 hours',
-    compensation: '$50 / hour',
-    dueIn: 9,
-    status: 'assigned',
-  },
-  {
     slug: 'chip-towns',
     organizationId: 'broadsheet',
     title: 'The Japanese towns rebuilding around chip plants',
@@ -232,20 +218,6 @@ const SAMPLES: Sample[] = [
     length: '1600 words / 14 hours',
     compensation: '$0.85 / word',
     dueIn: 24,
-  },
-  {
-    slug: 'print-recipes',
-    organizationId: 'secondhelping',
-    title: 'Copyedit the recipe section for the spring print issue',
-    description:
-      'Check twelve recipes for consistency in measures, timing and house style, and query anything a home cook could misread.',
-    category: 'Editing',
-    contact: 'Marcus Lindqvist',
-    location: 'Remote (US)',
-    length: '6000 words / 10 hours',
-    compensation: '$45 / hour',
-    dueIn: 2,
-    status: 'assigned',
   },
   {
     slug: 'heat-markets',
