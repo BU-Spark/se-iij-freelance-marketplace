@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import OrganizationPage from './page';
 import { countAssignmentsByStatus, listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import { listOrganizationTeam } from '../../../lib/organization';
+import { findOrganizationPageName } from '../../../lib/organizationPages';
 import type { Assignment } from '../../types/assignments.types';
 
 jest.mock('@clerk/nextjs/server', () => ({ auth: jest.fn() }));
@@ -13,6 +14,7 @@ jest.mock('../../../lib/assignments', () => ({
   loadAssignmentViewer: jest.fn(),
 }));
 jest.mock('../../../lib/organization', () => ({ listOrganizationTeam: jest.fn() }));
+jest.mock('../../../lib/organizationPages', () => ({ findOrganizationPageName: jest.fn() }));
 jest.mock('../assignments/loadAssignmentView', () => ({ loadAssignmentView: jest.fn(async () => null) }));
 
 const authMock = auth as unknown as jest.Mock;
@@ -20,6 +22,7 @@ const viewerMock = loadAssignmentViewer as jest.Mock;
 const listMock = listDeskAssignments as jest.Mock;
 const countsMock = countAssignmentsByStatus as jest.Mock;
 const teamMock = listOrganizationTeam as jest.Mock;
+const postedNameMock = findOrganizationPageName as jest.Mock;
 
 const post: Assignment = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -48,6 +51,7 @@ beforeEach(() => {
   viewerMock.mockResolvedValue({ userId: 'user-1', roles: ['editor'], organizationId: 'meridian' });
   listMock.mockResolvedValue({ items: [post], nextCursor: null });
   countsMock.mockResolvedValue({ open: 2, invited: 1, assigned: 3 });
+  postedNameMock.mockResolvedValue(null);
   teamMock.mockResolvedValue([
     { id: 'user-1', name: 'Joey Lam', jobTitle: 'News editor', location: 'Boston', desks: ['Politics'] },
     { id: 'user-2', name: 'Sam Desk', jobTitle: 'Desk editor', location: null, desks: [] },
@@ -67,6 +71,20 @@ describe('Organization page', () => {
     expect(cards[1]).toHaveTextContent(/1\s*Pending/);
     expect(cards[2]).toHaveTextContent(/3\s*Assigned/);
     expect(cards[3]).toHaveTextContent(/2\s*People/);
+  });
+
+  it('names a saved newsroom page instead of showing its id', async () => {
+    const organizationId = '9f1d6c3e-2b4a-4c8d-9e7f-1a2b3c4d5e6f';
+    viewerMock.mockResolvedValue({ userId: 'user-1', roles: ['editor'], organizationId });
+    postedNameMock.mockResolvedValue('The Harbor Ledger');
+    listMock.mockResolvedValue({ items: [{ ...post, organizationId, organizationName: 'The Harbor Ledger' }] });
+
+    await renderPage();
+
+    expect(postedNameMock).toHaveBeenCalledWith(organizationId);
+    expect(screen.getByRole('heading', { level: 1, name: 'The Harbor Ledger' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /team/i })).toHaveTextContent('The Harbor Ledger');
+    expect(screen.queryByText(organizationId)).not.toBeInTheDocument();
   });
 
   it('lists the team with their job titles', async () => {

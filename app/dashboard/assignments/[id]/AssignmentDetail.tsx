@@ -53,7 +53,7 @@ export default function AssignmentDetail({
   onDeleted,
 }: AssignmentDetailProps) {
   const [editing, setEditing] = useState(false);
-  const organization = showOrganization ? organizationName(a.organizationId) : null;
+  const organization = showOrganization ? (a.organizationName ?? organizationName(a.organizationId)) : null;
 
   if (editing) {
     return <AssignmentEditForm assignment={a} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)} />;

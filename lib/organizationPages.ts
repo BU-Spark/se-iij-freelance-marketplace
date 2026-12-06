@@ -16,6 +16,8 @@ type OrganizationRow = {
 
 const ORGANIZATION_COLUMNS = 'id, name, website, city, reach, tagline, bio, beats, rate';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Fields signup never asks for stay unset, and nothing links assignments to these pages yet */
 const toProfile = (row: OrganizationRow): OrgProfile => ({
   id: row.id,
@@ -39,6 +41,17 @@ export async function listOrganizationPages(): Promise<OrgProfile[]> {
   );
 
   return rows.map(toProfile);
+}
+
+/**
+ * The posted name for an organization id, or null when the id belongs to one of the built-in
+ * sample desks. Posted pages are keyed by a UUID, so anything else cannot match.
+ */
+export async function findOrganizationPageName(id: string): Promise<string | null> {
+  if (!UUID_PATTERN.test(id)) return null;
+
+  const { rows } = await db.query<{ name: string }>('SELECT name FROM organizations WHERE id = $1', [id]);
+  return rows[0]?.name ?? null;
 }
 
 /** Posts this account's newsroom page, or rewrites the one it already posted */

@@ -86,6 +86,8 @@ export type DeskAssignment = {
   compensation?: string;
   /** the organization that posted it; absent on the sample desk data */
   organizationId?: string | null;
+  /** the newsroom's name, when the post came from a saved organization page */
+  organizationName?: string;
   /** the editor who posted it; only the organization view shows it, since the desk is your own posts */
   createdByName?: string;
   interestedIds: string[];

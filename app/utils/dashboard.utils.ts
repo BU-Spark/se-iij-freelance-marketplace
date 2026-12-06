@@ -92,6 +92,7 @@ export function toDeskAssignment(a: Assignment): DeskAssignment {
     length: a.length,
     compensation: a.compensation,
     organizationId: a.organizationId,
+    organizationName: a.organizationName,
     createdByName: a.createdByName,
     interestedIds: [],
     assignedToId: a.assignedToUserId ?? undefined,
