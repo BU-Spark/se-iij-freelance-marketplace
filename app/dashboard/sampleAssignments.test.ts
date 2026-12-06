@@ -22,14 +22,12 @@ describe('sample assignments', () => {
     tasks.forEach((task) => expect(task.deadline!.getTime()).toBeGreaterThan(now.getTime()));
   });
 
-  it('addresses invited and in-progress samples to the freelancer looking', () => {
+  it('addresses invited samples to the freelancer looking and puts none in progress', () => {
     const invited = tasks.filter((task) => task.status === 'invited');
-    const assigned = tasks.filter((task) => task.status === 'assigned');
 
     expect(invited).toHaveLength(1);
     expect(invited[0].invitedIds).toEqual(['user-1']);
-    expect(assigned).toHaveLength(2);
-    assigned.forEach((task) => expect(task.assignedToId).toBe('user-1'));
+    expect(tasks.some((task) => task.status === 'assigned' || task.assignedToId)).toBe(false);
   });
 
   it('finds a sample for the drawer by id and nothing else', () => {
