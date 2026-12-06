@@ -56,10 +56,12 @@ describe('Freelancer dashboard page', () => {
     expect(screen.getByRole('dialog', { name: 'City hall budget' })).toHaveAttribute('data-can-edit', 'false');
   });
 
-  it('opens a sample assignment without looking it up in the database', async () => {
+  it('lists only what editors have posted, with no sample assignments', async () => {
+    viewMock.mockResolvedValue(null);
     await visit({ assignment: 'sample-council-budget' });
 
-    expect(viewMock).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: /neighborhood libraries/i })).toHaveAttribute('data-can-edit', 'false');
+    expect(viewMock).toHaveBeenCalledWith('sample-council-budget');
+    expect(screen.queryByText(/neighborhood libraries/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

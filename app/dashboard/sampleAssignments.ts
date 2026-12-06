@@ -1,10 +1,8 @@
 /*
- * Temporary sample assignments for the sample newsrooms on the Organizations page, listed on the
- * freelancer and editor desks alongside the real ones. All fictional, and never stored in the database.
- * Each newsroom's `openAssignments` matches the number of open samples here.
+ * Temporary sample assignments for one fictional newsroom, listed on the editor desk alongside the
+ * real ones. All fictional, and never stored in the database. Freelancers only see real assignments.
  */
-import { organizationName } from '../utils/organization.utils';
-import { assignmentDrawerHref, toDeskAssignment } from '../utils/dashboard.utils';
+import { toDeskAssignment } from '../utils/dashboard.utils';
 import type { Assignment } from '../types/assignments.types';
 import type { DeskAssignment } from '../types/dashboard.types';
 
@@ -19,11 +17,9 @@ type Sample = Pick<
   slug: string;
   /** days from today, so the deadlines never go stale */
   dueIn: number;
-  /** open unless someone was invited to it; only the editor desk has samples already being worked on */
+  /** open unless someone was invited to it or is already working on it */
   status?: 'invited' | 'assigned';
   urgent?: boolean;
-  /** only on the editor desk: another freelancer's invitation or work */
-  deskOnly?: boolean;
   /** sample candidates, by the end of their id, who signalled interest, were invited or took it on */
   interested?: string[];
   invited?: string[];
@@ -75,177 +71,6 @@ const SAMPLES: Sample[] = [
     dueIn: 4,
   },
   {
-    slug: 'night-trains',
-    organizationId: 'crosswind',
-    title: 'Who gets to ride Europe’s new night trains?',
-    description:
-      'A narrative feature aboard one of the revived sleeper routes: the passengers, the crews and the economics that decide whether the line survives. Applicants should name the route they plan to ride and the access they already have.',
-    category: 'Reporting/Writing',
-    contact: 'Hanna Vogel',
-    location: 'Berlin or along the route',
-    length: '3500 words / 30 hours',
-    compensation: '€2,100 plus travel',
-    dueIn: 35,
-  },
-  {
-    slug: 'port-photo-essay',
-    organizationId: 'crosswind',
-    title: 'Photo essay: the last shift at a coal port',
-    description:
-      'Twelve to fifteen edited frames with captions documenting a port as it winds down coal handling. We want workers at the center, with signed releases for anyone identifiable.',
-    category: 'Visuals',
-    contact: 'Hanna Vogel',
-    location: 'Hamburg, Germany',
-    length: '15 photos / 2 days',
-    compensation: '€900 flat',
-    dueIn: 21,
-    status: 'invited',
-  },
-  {
-    slug: 'clinic-algorithms',
-    organizationId: 'signal',
-    title: 'The scheduling software deciding who gets a clinic appointment',
-    description:
-      'Investigate how automated scheduling tools rank patients at community clinics. We have two tips and a starter set of procurement records. You will work with our data editor, and every claim goes through fact-check.',
-    category: 'Reporting/Writing',
-    contact: 'Ruth Adeyemi',
-    location: 'Remote (US)',
-    length: '2500 words / 40 hours',
-    compensation: '$2,500 flat',
-    dueIn: 42,
-  },
-  {
-    slug: 'privacy-explainer',
-    organizationId: 'signal',
-    title: 'Explainer: what your health app can legally share',
-    description:
-      'A plain-language guide to what health privacy law does and does not cover for consumer apps, with a checklist readers can use. Needs two independent expert reviewers quoted.',
-    category: 'Reporting/Writing',
-    contact: 'Ruth Adeyemi',
-    location: 'Remote (US)',
-    length: '1000 words / 8 hours',
-    compensation: '$700 flat',
-    dueIn: 11,
-  },
-  {
-    slug: 'chip-towns',
-    organizationId: 'broadsheet',
-    title: 'The Japanese towns rebuilding around chip plants',
-    description:
-      'Report on how new semiconductor plants are changing rents, schools and hiring in a regional town. Japanese language ability or a confirmed interpreter is required.',
-    category: 'Reporting/Writing',
-    contact: 'Kenji Mori',
-    location: 'Kumamoto, Japan',
-    length: '1500 words / 20 hours',
-    compensation: '$0.85 / word',
-    dueIn: 27,
-  },
-  {
-    slug: 'school-start-times',
-    organizationId: 'commonwealth',
-    title: 'Later school start times, one year on',
-    description:
-      'Follow up on the district’s new schedule: attendance data, the effect on bus routes and what students, parents and teachers say has changed.',
-    category: 'Reporting/Writing',
-    contact: 'Nora Whitcomb',
-    location: 'Boston, MA',
-    length: '1100 words / 10 hours',
-    compensation: '$600 flat',
-    dueIn: 13,
-  },
-  {
-    slug: 'bus-lane-photos',
-    organizationId: 'commonwealth',
-    title: 'Photograph the morning rush on the new bus lanes',
-    description:
-      'Eight to ten images from two corridors during the weekday peak, showing riders, drivers and street traffic. Captions with names where people agree to give them.',
-    category: 'Visuals',
-    contact: 'Nora Whitcomb',
-    location: 'Boston, MA',
-    length: '10 photos / 4 hours',
-    compensation: '$350 flat',
-    dueIn: 3,
-    urgent: true,
-  },
-  {
-    slug: 'well-permits',
-    organizationId: 'highplains',
-    title: 'Where new well permits are draining the aquifer fastest',
-    description:
-      'Use state permit records to find the counties with the sharpest rise in high-capacity wells, then report from one of them. Basic spreadsheet analysis is expected.',
-    category: 'Reporting/Writing',
-    contact: 'Teo Alvarado',
-    location: 'Eastern Colorado',
-    length: '2000 words / 25 hours',
-    compensation: '$0.90 / word',
-    dueIn: 30,
-  },
-  {
-    slug: 'water-grant',
-    organizationId: 'highplains',
-    title: 'Draft a grant proposal for a year of water reporting',
-    description:
-      'Turn our reporting plan and budget notes into a foundation proposal, including a narrative, timeline and impact measures. Previous journalism or nonprofit grant writing is a plus.',
-    category: 'Grant/Sponsorship Proposals',
-    contact: 'Teo Alvarado',
-    location: 'Remote (US)',
-    length: '2500 words / 18 hours',
-    compensation: '$1,100 flat',
-    dueIn: 16,
-  },
-  {
-    slug: 'public-defenders',
-    organizationId: 'opendocket',
-    title: 'Public defenders are leaving rural counties. Who is left?',
-    description:
-      'Report on vacancies in rural public defense and what they mean for people waiting in jail. We want caseload figures, at least one county in depth and the state’s response.',
-    category: 'Reporting/Writing',
-    contact: 'Janelle Brooks',
-    location: 'Remote (US)',
-    length: '2200 words / 28 hours',
-    compensation: '$1.25 / word',
-    dueIn: 33,
-  },
-  {
-    slug: 'kitchen-immigrants',
-    organizationId: 'secondhelping',
-    title: 'Profile: the bakery training newly arrived cooks',
-    description:
-      'A warm, closely observed profile of a neighborhood bakery that hires and trains recent arrivals. Spend at least one early shift in the kitchen.',
-    category: 'Reporting/Writing',
-    contact: 'Marcus Lindqvist',
-    location: 'Chicago, IL',
-    length: '1600 words / 14 hours',
-    compensation: '$0.85 / word',
-    dueIn: 24,
-  },
-  {
-    slug: 'heat-markets',
-    organizationId: 'equator',
-    title: 'How extreme heat is reshaping open-air markets',
-    description:
-      'Report on how traders are changing hours, stock and storage as hot seasons lengthen. Include local health or climate researchers alongside the traders themselves.',
-    category: 'Reporting/Writing',
-    contact: 'Wanjiru Kamau',
-    location: 'Nairobi, Kenya',
-    length: '1500 words / 18 hours',
-    compensation: '$0.70 / word',
-    dueIn: 20,
-  },
-  {
-    slug: 'malaria-data',
-    organizationId: 'equator',
-    title: 'Chart five years of malaria cases for a special report',
-    description:
-      'Clean the public health data we provide and produce three web-ready charts with source notes and a short methods paragraph.',
-    category: 'Visuals',
-    contact: 'Wanjiru Kamau',
-    location: 'Remote (global)',
-    length: '15 hours',
-    compensation: '$600 flat',
-    dueIn: 14,
-  },
-  {
     slug: 'subway-accessibility',
     organizationId: 'meridian',
     title: 'Which subway elevators fail most, and who gets stranded',
@@ -258,7 +83,6 @@ const SAMPLES: Sample[] = [
     compensation: '$1.15 / word',
     dueIn: 15,
     status: 'invited',
-    deskOnly: true,
     invited: ['maya', 'tunde'],
   },
   {
@@ -274,7 +98,6 @@ const SAMPLES: Sample[] = [
     compensation: '$950 flat',
     dueIn: 5,
     status: 'assigned',
-    deskOnly: true,
     assignee: 'andre',
   },
   {
@@ -290,7 +113,6 @@ const SAMPLES: Sample[] = [
     compensation: '$700 flat',
     dueIn: 12,
     status: 'assigned',
-    deskOnly: true,
     assignee: 'leila',
   },
 ];
@@ -329,22 +151,6 @@ function toAssignment(sample: Sample, now: Date): Assignment {
 export function findSampleAssignment(id: string, now: Date = new Date()): Assignment | null {
   const sample = SAMPLES.find((item) => `${PREFIX}${item.slug}` === id);
   return sample ? toAssignment(sample, now) : null;
-}
-
-/** The samples as task cards. Invited and in-progress ones are addressed to the freelancer looking. */
-export function listSampleTasks(freelancerId: string, now: Date = new Date()): DeskAssignment[] {
-  return SAMPLES.filter((sample) => !sample.deskOnly).map((sample) => {
-    const task = toDeskAssignment(toAssignment(sample, now));
-    return {
-      ...task,
-      // the card has no newsroom line of its own, so it sits beside the editor's name
-      contact: { name: sample.contact, desk: organizationName(sample.organizationId) ?? undefined },
-      urgent: sample.urgent,
-      invitedIds: sample.status === 'invited' ? [freelancerId] : [],
-      assignedToId: sample.status === 'assigned' ? freelancerId : undefined,
-      href: assignmentDrawerHref('/dashboard/freelancer', task.id),
-    };
-  });
 }
 
 /** The newsroom whose samples fill the editor desk */

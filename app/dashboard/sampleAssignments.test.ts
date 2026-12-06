@@ -1,35 +1,21 @@
-import { findSampleAssignment, isSampleAssignment, listSampleDeskTasks, listSampleTasks } from './sampleAssignments';
+import { findSampleAssignment, isSampleAssignment, listSampleDeskTasks } from './sampleAssignments';
 import { SAMPLE_CANDIDATES } from './sampleCandidates';
 
 describe('sample assignments', () => {
   const now = new Date(2030, 0, 1, 9, 0);
-  const tasks = listSampleTasks('user-1', now);
-
-  it('names the newsroom on the card and links to the freelancer drawer', () => {
-    expect(tasks[0].contact.desk).toBe('The Meridian Post');
-    expect(tasks[0].href).toBe(`/dashboard/freelancer?assignment=${tasks[0].id}`);
-  });
+  const desk = listSampleDeskTasks(now);
 
   it('keeps every deadline in the future', () => {
-    tasks.forEach((task) => expect(task.deadline!.getTime()).toBeGreaterThan(now.getTime()));
-  });
-
-  it('addresses invited samples to the freelancer looking and puts none in progress', () => {
-    const invited = tasks.filter((task) => task.status === 'invited');
-
-    expect(invited).toHaveLength(1);
-    expect(invited[0].invitedIds).toEqual(['user-1']);
-    expect(tasks.some((task) => task.status === 'assigned' || task.assignedToId)).toBe(false);
+    desk.forEach((task) => expect(task.deadline!.getTime()).toBeGreaterThan(now.getTime()));
   });
 
   it('finds a sample for the drawer by id and nothing else', () => {
-    expect(findSampleAssignment(tasks[0].id, now)).toMatchObject({ title: tasks[0].title, status: 'open' });
+    expect(findSampleAssignment(desk[0].id, now)).toMatchObject({ title: desk[0].title, status: 'open' });
     expect(findSampleAssignment('a-1')).toBeNull();
     expect(isSampleAssignment('a-1')).toBe(false);
   });
 
   it('fills the editor desk with one newsroom and candidates who all exist', () => {
-    const desk = listSampleDeskTasks(now);
     const known = SAMPLE_CANDIDATES.map((person) => person.id);
 
     expect(desk.every((task) => task.organizationId === 'meridian')).toBe(true);
