@@ -4,53 +4,18 @@
   gap: 16px;
 }
 
-/* one card per sign-in concern, matching the profile cards' surface */
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 20px;
-  border: 1px solid #eceef2;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: var(--shadow-sm);
-}
-
-.dangerCard {
-  border-color: #f3d6dd;
-}
-
-.cardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.cardTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.cardHint {
-  margin: 4px 0 0;
-  max-width: 52ch;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-/* a single line of account detail, e.g. the email address */
-.row {
+/* a line of account detail, e.g. the email address or a signed-in device */
+.row,
+.session {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
+}
+
+.row {
   background: #fbfcfe;
 }
 
@@ -123,13 +88,17 @@
   white-space: nowrap;
 }
 
+.button,
+.buttonSmall {
+  border: 1px solid #d5dae3;
+  background: #fff;
+  color: var(--ink);
+}
+
 .button {
   height: 38px;
   padding: 0 14px;
-  border: 1px solid #d5dae3;
-  background: #fff;
   font-size: 13px;
-  color: var(--ink);
 }
 
 .button:hover:not(:disabled) {
@@ -139,10 +108,7 @@
 .buttonSmall {
   height: 32px;
   padding: 0 12px;
-  border: 1px solid #d5dae3;
-  background: #fff;
   font-size: 12px;
-  color: var(--ink);
 }
 
 .buttonPrimary {
@@ -227,12 +193,6 @@
 }
 
 .session {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
   background: #fff;
 }
 

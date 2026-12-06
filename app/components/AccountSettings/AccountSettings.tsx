@@ -1,25 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useClerk, useUser } from '@clerk/nextjs';
 import PasswordField from '../PasswordField/PasswordField';
 import { useToast } from '../Toast/ToastProvider';
+import { DeviceIcon } from '../icons/DeviceIcon';
+import { MailIcon } from '../icons/MailIcon';
+import { clerkMessage } from '../../utils/clerk.utils';
 import { formatShortDate } from '../../utils/date.utils';
+import { MIN_PASSWORD_LENGTH, validatePassword, validatePasswordConfirmation } from '../../utils/password.utils';
+import SettingsCard from './SettingsCard';
+import cardStyles from './SettingsCard.module.css';
 import styles from './AccountSettings.module.css';
 
 /** Shapes taken from the Clerk resources, so nothing here imports Clerk's internal types */
 type ClerkUser = NonNullable<ReturnType<typeof useUser>['user']>;
 type ClerkSession = Awaited<ReturnType<ClerkUser['getSessions']>>[number];
-
-/** Clerk throws `{ errors: [{ longMessage }] }`; anything else falls back to the plain message */
-export const clerkMessage = (error: unknown, fallback: string): string => {
-  if (error && typeof error === 'object' && 'errors' in error) {
-    const errors = (error as { errors?: { longMessage?: string; message?: string }[] }).errors;
-    const first = errors?.[0];
-    if (first?.longMessage || first?.message) return first.longMessage ?? first.message ?? fallback;
-  }
-  return error instanceof Error && error.message ? error.message : fallback;
-};
 
 const sessionName = (session: ClerkSession): string => {
   const activity = session.latestActivity;
@@ -78,6 +74,11 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
   const email = primaryEmail?.emailAddress ?? fallbackEmail ?? '';
   const emailVerified = primaryEmail?.verification?.status === 'verified';
 
+  const otherSessions = useMemo(
+    () => sessions.filter((item) => item.id !== currentSessionId),
+    [sessions, currentSessionId]
+  );
+
   const loadSessions = useCallback(async () => {
     if (!user) return;
 
@@ -106,12 +107,14 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
     event.preventDefault();
     if (!user) return;
 
-    if (newPassword.length < 8) {
-      setFormError('Use at least 8 characters.');
+    const passwordError = validatePassword(newPassword);
+    if (passwordError) {
+      setFormError(passwordError);
       return;
     }
-    if (newPassword !== confirmPassword) {
-      setFormError('The new passwords do not match.');
+    const confirmationError = validatePasswordConfirmation(newPassword, confirmPassword);
+    if (confirmationError) {
+      setFormError(confirmationError);
       return;
     }
 
@@ -151,12 +154,11 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
   };
 
   const revokeOthers = async () => {
-    const others = sessions.filter((item) => item.id !== currentSessionId);
-    if (others.length === 0) return;
+    if (otherSessions.length === 0) return;
 
     setSigningOutOthers(true);
     try {
-      await Promise.all(others.map((item) => item.revoke()));
+      await Promise.all(otherSessions.map((item) => item.revoke()));
       setSessions((list) => list.filter((item) => item.id === currentSessionId));
       showToast('Signed out of your other devices', 'success');
     } catch (error) {
@@ -209,26 +211,14 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
     }
   };
 
-  const othersCount = sessions.filter((item) => item.id !== currentSessionId).length;
+  const othersCount = otherSessions.length;
 
   return (
     <div className={styles.stack}>
-      <section className={styles.card} aria-labelledby="account-email-title">
-        <div className={styles.cardHead}>
-          <div>
-            <h3 id="account-email-title" className={styles.cardTitle}>
-              Sign-in email
-            </h3>
-            <p className={styles.cardHint}>The address you use to sign in and to receive notifications from us.</p>
-          </div>
-        </div>
-
+      <SettingsCard title="Sign-in email" hint="The address you use to sign in and to receive notifications from us.">
         <div className={styles.row}>
           <span className={styles.rowIcon} aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3" y="5" width="18" height="14" rx="2.5" />
-              <path d="m4 7 8 6 8-6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <MailIcon />
           </span>
           <span className={styles.rowBody}>
             <span className={styles.rowValue}>{email || 'Loading your account…'}</span>
@@ -282,7 +272,7 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
               </>
             ) : (
               <>
-                <p className={styles.cardHint}>
+                <p className={cardStyles.hint}>
                   We&apos;ll email a one-time code to this address to prove it&apos;s yours.
                 </p>
                 <div className={styles.verifyControls}>
@@ -305,27 +295,23 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
             )}
           </div>
         )}
-      </section>
+      </SettingsCard>
 
-      <section className={styles.card} aria-labelledby="account-password-title">
-        <div className={styles.cardHead}>
-          <div>
-            <h3 id="account-password-title" className={styles.cardTitle}>
-              Password
-            </h3>
-            <p className={styles.cardHint}>
-              {passwordEnabled
-                ? 'Change the password you use to sign in.'
-                : 'Your account signs in with another method. Set a password to sign in with email too.'}
-            </p>
-          </div>
-          {!editingPassword && (
+      <SettingsCard
+        title="Password"
+        hint={
+          passwordEnabled
+            ? 'Change the password you use to sign in.'
+            : 'Your account signs in with another method. Set a password to sign in with email too.'
+        }
+        action={
+          !editingPassword && (
             <button type="button" className={styles.button} onClick={() => setEditingPassword(true)}>
               {passwordEnabled ? 'Change password' : 'Set a password'}
             </button>
-          )}
-        </div>
-
+          )
+        }
+      >
         {editingPassword && (
           <form className={styles.form} onSubmit={savePassword} noValidate>
             {passwordEnabled && (
@@ -340,17 +326,15 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
               label="New password"
               value={newPassword}
               onChange={setNewPassword}
-              hint="At least 8 characters."
-              hintMet={newPassword.length >= 8}
+              hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+              hintMet={newPassword.length >= MIN_PASSWORD_LENGTH}
             />
             <PasswordField
               label="Confirm new password"
               value={confirmPassword}
               onChange={setConfirmPassword}
               error={
-                confirmPassword.length > 0 && confirmPassword !== newPassword
-                  ? 'The new passwords do not match.'
-                  : undefined
+                confirmPassword.length > 0 ? validatePasswordConfirmation(newPassword, confirmPassword) : undefined
               }
             />
 
@@ -379,16 +363,12 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
             </div>
           </form>
         )}
-      </section>
+      </SettingsCard>
 
-      <section className={styles.card} aria-labelledby="account-sessions-title">
-        <div className={styles.cardHead}>
-          <div>
-            <h3 id="account-sessions-title" className={styles.cardTitle}>
-              Where you&apos;re signed in
-            </h3>
-            <p className={styles.cardHint}>Devices with an open session. Sign out anything you do not recognise.</p>
-          </div>
+      <SettingsCard
+        title="Where you're signed in"
+        hint="Devices with an open session. Sign out anything you do not recognise."
+        action={
           <button
             type="button"
             className={styles.button}
@@ -397,14 +377,14 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
           >
             {signingOutOthers ? 'Signing out…' : 'Sign out other devices'}
           </button>
-        </div>
-
+        }
+      >
         {sessionsError ? (
           <p className={styles.formError} role="status">
             {sessionsError}
           </p>
         ) : sessions.length === 0 ? (
-          <p className={styles.cardHint} role="status">
+          <p className={cardStyles.hint} role="status">
             Loading your sessions…
           </p>
         ) : (
@@ -414,19 +394,7 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
               return (
                 <li key={item.id} className={current ? `${styles.session} ${styles.currentSession}` : styles.session}>
                   <span className={styles.rowIcon} aria-hidden="true">
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect x="3" y="4" width="18" height="12" rx="2" />
-                      <path d="M8 20h8M12 16v4" />
-                    </svg>
+                    <DeviceIcon />
                   </span>
                   <span className={styles.rowBody}>
                     <span className={styles.rowValue}>{sessionName(item)}</span>
@@ -450,21 +418,18 @@ export default function AccountSettings({ fallbackEmail, allowEmailVerification 
             })}
           </ul>
         )}
-      </section>
+      </SettingsCard>
 
-      <section className={`${styles.card} ${styles.dangerCard}`} aria-labelledby="account-signout-title">
-        <div className={styles.cardHead}>
-          <div>
-            <h3 id="account-signout-title" className={styles.cardTitle}>
-              Sign out
-            </h3>
-            <p className={styles.cardHint}>End this session on this device. Your profile and pitches are kept.</p>
-          </div>
+      <SettingsCard
+        title="Sign out"
+        hint="End this session on this device. Your profile and pitches are kept."
+        danger
+        action={
           <button type="button" className={styles.dangerButton} onClick={() => signOut({ redirectUrl: '/' })}>
             Sign out
           </button>
-        </div>
-      </section>
+        }
+      />
     </div>
   );
 }

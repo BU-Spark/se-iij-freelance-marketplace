@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useClerk, useUser } from '@clerk/nextjs';
 import AccountSettings from './AccountSettings';
 import { ToastProvider } from '../Toast/ToastProvider';
+import { MIN_PASSWORD_LENGTH } from '../../utils/password.utils';
 
 jest.mock('@clerk/nextjs', () => ({ useUser: jest.fn(), useClerk: jest.fn() }));
 
@@ -147,14 +148,14 @@ describe('AccountSettings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'old-pass-123' } });
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-pass-123' } });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'new-pass-123' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-pass-1234567' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'new-pass-1234567' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
 
     expect(await screen.findByText('Password updated')).toBeInTheDocument();
     expect(details.updatePassword).toHaveBeenCalledWith({
       currentPassword: 'old-pass-123',
-      newPassword: 'new-pass-123',
+      newPassword: 'new-pass-1234567',
       signOutOfOtherSessions: true,
     });
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
@@ -167,13 +168,13 @@ describe('AccountSettings', () => {
 
     expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-pass-123' } });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'new-pass-123' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-pass-1234567' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'new-pass-1234567' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
 
     expect(await screen.findByText('Password set')).toBeInTheDocument();
     expect(details.updatePassword).toHaveBeenCalledWith({
-      newPassword: 'new-pass-123',
+      newPassword: 'new-pass-1234567',
       signOutOfOtherSessions: true,
     });
   });
@@ -186,7 +187,7 @@ describe('AccountSettings', () => {
     fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
 
-    expect(await screen.findByText('Use at least 8 characters.')).toBeInTheDocument();
+    expect(await screen.findByText(`Use at least ${MIN_PASSWORD_LENGTH} characters.`)).toBeInTheDocument();
     expect(details.updatePassword).not.toHaveBeenCalled();
   });
 
@@ -199,8 +200,8 @@ describe('AccountSettings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'wrong-pass' } });
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-pass-123' } });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'new-pass-123' } });
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-pass-1234567' } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'new-pass-1234567' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
 
     expect(await screen.findByText('Current password is incorrect.')).toBeInTheDocument();

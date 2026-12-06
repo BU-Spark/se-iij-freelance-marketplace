@@ -8,6 +8,7 @@ import ShortBioField from '../../fields/ShortBioField';
 import { TOPICS } from '../../constants';
 import { fieldError } from '../../helpers';
 import { isFreeEmailDomain } from '../../../utils/validation.utils';
+import { clerkMessage } from '../../../utils/clerk.utils';
 import type { EmailAddressResource } from '@clerk/shared/types';
 import type {
   OrgOption,
@@ -33,12 +34,6 @@ type EditorProfileStepProps = {
   onNext: () => void;
   /** Name, email and location belong to the account, so only the first profile step collects them */
   showBasics?: boolean;
-};
-
-/** Clerk errors carry the sentence meant for the person, so show that instead of a generic one */
-const clerkMessage = (error: unknown, fallback: string) => {
-  const first = (error as { errors?: { longMessage?: string; message?: string }[] })?.errors?.[0];
-  return first?.longMessage ?? first?.message ?? fallback;
 };
 
 /** Editor step 2: who they are and which newsroom they commission for */

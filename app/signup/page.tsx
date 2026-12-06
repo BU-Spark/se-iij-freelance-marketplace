@@ -6,6 +6,7 @@ import { ClerkProvider } from '@clerk/nextjs';
 import { useSignUp } from '@clerk/nextjs/legacy';
 import { Field, IIJLogo, PasswordField } from '../components';
 import { MIN_PASSWORD_LENGTH, validatePassword, validatePasswordConfirmation } from '../utils/password.utils';
+import { clerkMessage } from '../utils/clerk.utils';
 import { isValidEmail } from '../utils/validation.utils';
 import styles from '../login/login.module.css';
 
@@ -61,13 +62,7 @@ function SignupForm() {
       await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       setVerificationPending(true);
     } catch (error) {
-      const message =
-        error && typeof error === 'object' && 'errors' in error
-          ? (error.errors as Array<{ longMessage?: string; message?: string }>)[0]
-          : undefined;
-      setErrors({
-        form: message?.longMessage ?? message?.message ?? 'Unable to create your account. Please try again.',
-      });
+      setErrors({ form: clerkMessage(error, 'Unable to create your account. Please try again.') });
     } finally {
       setSubmitting(false);
     }
@@ -85,11 +80,7 @@ function SignupForm() {
         window.location.assign('/onboarding');
       }
     } catch (error) {
-      const message =
-        error && typeof error === 'object' && 'errors' in error
-          ? (error.errors as Array<{ longMessage?: string; message?: string }>)[0]
-          : undefined;
-      setErrors({ code: message?.longMessage ?? message?.message ?? 'That verification code is not valid.' });
+      setErrors({ code: clerkMessage(error, 'That verification code is not valid.') });
     } finally {
       setSubmitting(false);
     }

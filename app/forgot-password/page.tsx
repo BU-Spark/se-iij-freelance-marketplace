@@ -6,12 +6,12 @@ import { ClerkProvider } from '@clerk/nextjs';
 import { useSignIn } from '@clerk/nextjs/legacy';
 import { Field, IIJLogo, PasswordField } from '../components';
 import { MIN_PASSWORD_LENGTH, validatePassword, validatePasswordConfirmation } from '../utils/password.utils';
+import { clerkMessage, firstClerkError } from '../utils/clerk.utils';
 import { isValidEmail } from '../utils/validation.utils';
 import styles from '../login/login.module.css';
 
 type Step = 'email' | 'reset';
 type FormErrors = { email?: string; code?: string; password?: string; confirmPassword?: string; form?: string };
-type ClerkApiError = { code?: string; longMessage?: string; message?: string };
 
 function ForgotPasswordForm() {
   const { isLoaded, signIn, setActive } = useSignIn();
@@ -30,9 +30,6 @@ function ForgotPasswordForm() {
       fields.forEach((field) => delete next[field]);
       return next;
     });
-
-  const firstClerkError = (error: unknown): ClerkApiError | undefined =>
-    (error as { errors?: ClerkApiError[] } | undefined)?.errors?.[0];
 
   /** Step 1: ask Clerk to email a reset code to the address on file */
   const sendResetCode = async (event: FormEvent<HTMLFormElement>) => {
@@ -56,7 +53,7 @@ function ForgotPasswordForm() {
         setErrors({ email: 'No account found with that email.' });
       } else {
         setErrors({
-          form: clerkError?.longMessage ?? clerkError?.message ?? 'Unable to send a reset code. Please try again.',
+          form: clerkMessage(error, 'Unable to send a reset code. Please try again.'),
         });
       }
     } finally {
@@ -104,7 +101,7 @@ function ForgotPasswordForm() {
         setErrors({ code: 'That code is not valid.' });
       } else {
         setErrors({
-          form: clerkError?.longMessage ?? clerkError?.message ?? 'Unable to reset your password. Please try again.',
+          form: clerkMessage(error, 'Unable to reset your password. Please try again.'),
         });
       }
     } finally {
