@@ -5,7 +5,6 @@ import { revisionDraft } from '../../../components/PitchForm/pitchForm.utils';
 import { getPitch, loadPitchViewer, toPitch } from '../../../../lib/pitches';
 import { getAccount } from '../../../../lib/accounts';
 import FreelancerPage from '../page';
-import { loadAssignmentView } from '../../assignments/loadAssignmentView';
 import styles from './makeAPitch.module.css';
 
 // The freelancer desk shows behind the drawer, and it reads fresh data on every visit
@@ -35,18 +34,8 @@ async function loadRevision(pitchId: string | string[] | undefined) {
 type MakePitchPageProps = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function MakePitchPage({ searchParams }: MakePitchPageProps) {
-  // "Pitch on this" on an assignment lands here with ?assignment=<id>, which the composer preselects
   const params = await searchParams;
-  const assignmentId = params?.assignment;
   const revision = await loadRevision(params?.revise);
-  let initialAssignment: { id: string; title: string } | null = null;
-  try {
-    const view = await loadAssignmentView(typeof assignmentId === 'string' ? assignmentId : undefined);
-    if (view?.assignment.status === 'open')
-      initialAssignment = { id: view.assignment.id, title: view.assignment.title };
-  } catch (error) {
-    console.error('Failed to load the assignment for the pitch.', error);
-  }
 
   return (
     <>
@@ -84,7 +73,7 @@ export default async function MakePitchPage({ searchParams }: MakePitchPageProps
           <p className={styles.note}>
             Drafts are saved in this browser until you send them. Collaborator invitations are not connected yet.
           </p>
-          <PitchComposer initialAssignment={initialAssignment} revision={revision} />
+          <PitchComposer revision={revision} />
         </div>
       </section>
     </>

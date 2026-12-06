@@ -168,19 +168,6 @@ it('restores drafts saved before the picker existed', async () => {
   expect(screen.getByLabelText('Related assignment (optional)')).toHaveValue('');
 });
 
-it('preselects the assignment the freelancer came from, even past the first page', async () => {
-  localStorage.setItem(
-    'iij:pitch-draft:user-a',
-    JSON.stringify({ ...EMPTY_PITCH, title: 'Saved idea', assignmentId: 'a-1' })
-  );
-  render(<PitchComposer initialAssignment={{ id: 'a-9', title: 'Older open assignment' }} />);
-  await screen.findByRole('option', { name: 'School board recap' });
-
-  expect(screen.getByLabelText('Pitch title')).toHaveValue('Saved idea');
-  expect(screen.getByLabelText('Related assignment (optional)')).toHaveValue('a-9');
-  expect(screen.getByRole('option', { name: 'Older open assignment' })).toBeInTheDocument();
-});
-
 it('opens a revision filled in, without touching the new-pitch draft', async () => {
   localStorage.setItem('iij:pitch-draft:user-a', JSON.stringify({ ...EMPTY_PITCH, title: 'Unrelated idea' }));
   const draft = { ...EMPTY_PITCH, title: 'City budget (revised)', editorEmail: 'editor@example.com' };

@@ -1,20 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
-import { useOpenAssignments, type AssignmentOption } from '../../hooks/useOpenAssignments';
+import { useOpenAssignments } from '../../hooks/useOpenAssignments';
 import type { PitchDraft, PitchFormErrors } from '../../types/pitchForm.types';
 import { PitchForm } from './PitchForm';
 import styles from './PitchForm.module.css';
 import { EMPTY_PITCH, isPitchDraft, validatePitch } from './pitchForm.utils';
 
 type ComposerProps = {
-  /** the assignment the freelancer came from ("Pitch on this"); it is preselected over the saved draft's */
-  initialAssignment?: AssignmentOption | null;
   /** "Revise and pitch again": the pitch being revised and the draft it opens with */
   revision?: { pitchId: string; draft: PitchDraft } | null;
 };
 
-function AccountPitchComposer({ userId, initialAssignment, revision }: ComposerProps & { userId: string }) {
+function AccountPitchComposer({ userId, revision }: ComposerProps & { userId: string }) {
   // a revision keeps its own draft, so it neither loads nor overwrites the freelancer's new-pitch draft
   const key = revision ? `iij:pitch-draft:${userId}:revise:${revision.pitchId}` : `iij:pitch-draft:${userId}`;
   const start = revision?.draft ?? EMPTY_PITCH;
@@ -26,31 +24,22 @@ function AccountPitchComposer({ userId, initialAssignment, revision }: ComposerP
   const [sending, setSending] = useState(false);
   const openAssignments = useOpenAssignments();
 
-  const initialId = initialAssignment?.id;
-
   useEffect(() => {
-    const linked = initialId ? { assignmentId: initialId } : {};
     try {
       const saved = localStorage.getItem(key);
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (!isPitchDraft(parsed)) throw new Error('Invalid draft');
-        setDraft({ ...start, ...parsed, ...linked });
+        setDraft({ ...start, ...parsed });
       } else {
-        setDraft({ ...start, ...linked });
+        setDraft(start);
       }
     } catch {
-      setDraft({ ...start, ...linked });
+      setDraft(start);
       setError('Your saved draft could not be loaded. You can start a new draft.');
     }
     setReady(true);
-  }, [key, initialId, start]);
-
-  // the assignment we came from may be past the first page of open assignments, so make sure it is listed
-  const assignmentOptions =
-    initialAssignment && !openAssignments.assignments.some((option) => option.id === initialAssignment.id)
-      ? [initialAssignment, ...openAssignments.assignments]
-      : openAssignments.assignments;
+  }, [key, start]);
 
   // the draft saves itself in this browser on every change
   const update = (patch: Partial<PitchDraft>) => {
@@ -128,7 +117,7 @@ function AccountPitchComposer({ userId, initialAssignment, revision }: ComposerP
         onChange={update}
         onSend={() => void send()}
         sending={sending}
-        assignments={assignmentOptions}
+        assignments={openAssignments.assignments}
         assignmentsLoading={openAssignments.loading}
         assignmentsFailed={openAssignments.error}
         notice={
@@ -146,11 +135,9 @@ function AccountPitchComposer({ userId, initialAssignment, revision }: ComposerP
   );
 }
 
-export function PitchComposer({ initialAssignment, revision }: ComposerProps = {}) {
+export function PitchComposer({ revision }: ComposerProps = {}) {
   const { userId, isLoaded } = useAuth();
   if (!isLoaded) return <p role="status">Loading account…</p>;
   if (!userId) return <p>Please sign in to create a pitch.</p>;
-  return (
-    <AccountPitchComposer key={userId} userId={userId} initialAssignment={initialAssignment} revision={revision} />
-  );
+  return <AccountPitchComposer key={userId} userId={userId} revision={revision} />;
 }
