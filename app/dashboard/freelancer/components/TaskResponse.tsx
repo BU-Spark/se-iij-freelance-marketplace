@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { AssignmentResponse, AssignmentResponseInput } from '../../../types/assignments.types';
 import type { ResponseResult } from '../../../hooks/useAssignmentResponses';
+import AnswerPanel from '../../../components/AnswerPanel/AnswerPanel';
 import { DeclineDialog, NegotiateDialog } from '../../../components/ResponseDialogs/ResponseDialogs';
 import styles from './TaskResponse.module.css';
 
@@ -40,59 +41,49 @@ export function TaskResponse({ title, response, respond, withdraw }: TaskRespons
   };
 
   return (
-    <div className={styles.response}>
-      <div className={styles.row}>
-        <p className={styles.message}>{MESSAGE[kind ?? 'none']}</p>
-        <div className={styles.buttons}>
-          <button
-            type="button"
-            className={kind === 'declined' ? styles.selected : styles.secondary}
-            disabled={busy}
-            onClick={() => setDialog('decline')}
-          >
-            {kind === 'declined' ? 'Declined' : 'Decline'}
-          </button>
-          <button
-            type="button"
-            className={kind === 'negotiating' ? styles.selected : styles.secondary}
-            disabled={busy}
-            onClick={() => setDialog('negotiate')}
-          >
-            {kind === 'negotiating' ? 'Negotiating…' : 'Negotiate'}
-          </button>
-          <button
-            type="button"
-            className={kind === 'interested' ? styles.selected : styles.primary}
-            disabled={busy}
-            aria-pressed={kind === 'interested'}
-            onClick={() => run(kind === 'interested' ? withdraw : () => respond({ kind: 'interested' }))}
-          >
-            {kind === 'interested' ? 'Interested ✓' : "I'm interested"}
-          </button>
+    <>
+      <div className={styles.response}>
+        <div className={styles.row}>
+          <p className={styles.message}>{MESSAGE[kind ?? 'none']}</p>
+          <div className={styles.buttons}>
+            <button
+              type="button"
+              className={kind === 'declined' ? styles.selected : styles.secondary}
+              disabled={busy}
+              onClick={() => setDialog('decline')}
+            >
+              {kind === 'declined' ? 'Declined' : 'Decline'}
+            </button>
+            <button
+              type="button"
+              className={kind === 'negotiating' ? styles.selected : styles.secondary}
+              disabled={busy}
+              onClick={() => setDialog('negotiate')}
+            >
+              {kind === 'negotiating' ? 'Negotiating…' : 'Negotiate'}
+            </button>
+            <button
+              type="button"
+              className={kind === 'interested' ? styles.selected : styles.primary}
+              disabled={busy}
+              aria-pressed={kind === 'interested'}
+              onClick={() => run(kind === 'interested' ? withdraw : () => respond({ kind: 'interested' }))}
+            >
+              {kind === 'interested' ? 'Interested ✓' : "I'm interested"}
+            </button>
+          </div>
         </div>
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+        {response?.kind === 'declined' && (
+          <AnswerPanel title="Why you passed" reasons={response.reasons} text={response.note} />
+        )}
+        {response?.kind === 'negotiating' && <AnswerPanel title="Proposed changes sent" text={response.proposal} />}
       </div>
-      {error && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
-      {response?.kind === 'declined' && (
-        <div className={styles.panel}>
-          <p className={styles.panelTitle}>Why you passed</p>
-          <ul className={styles.chips}>
-            {response.reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          {response.note && <p className={styles.panelText}>{response.note}</p>}
-        </div>
-      )}
-      {response?.kind === 'negotiating' && (
-        <div className={styles.panel}>
-          <p className={styles.panelTitle}>Proposed changes sent</p>
-          <p className={styles.panelText}>{response.proposal}</p>
-        </div>
-      )}
+      {/* outside .response: its z-index would trap the popup under the buttons of the cards below */}
       {dialog === 'decline' && (
         <DeclineDialog
           assignmentTitle={title}
@@ -107,6 +98,6 @@ export function TaskResponse({ title, response, respond, withdraw }: TaskRespons
           onSend={(proposal) => run(() => respond({ kind: 'negotiating', proposal }))}
         />
       )}
-    </div>
+    </>
   );
 }
