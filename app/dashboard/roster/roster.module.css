@@ -180,6 +180,31 @@
   pointer-events: none;
 }
 
+/* hangs under the search box over the cards, in normal text rather than the field label's caps */
+.searchSuggestions {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.searchSuggestion {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.suggestionKind {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .filterField select:disabled {
   opacity: 0.6;
   cursor: default;

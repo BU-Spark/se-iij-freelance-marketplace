@@ -10,6 +10,7 @@ import { useFavorites } from '../../hooks/useFavorites';
 import { useRoster } from '../../hooks/useRoster';
 import { formatShortDate } from '../../utils/date.utils';
 import InvitePicker from './InvitePicker';
+import RosterSearch from './RosterSearch';
 import type { AvailabilityStatus, RosterInviteStatus, RosterMember } from '../../types/dashboard.types';
 import { memberRelevanceFields } from '../../utils/dashboard.utils';
 import {
@@ -380,19 +381,7 @@ export default function RosterBrowser({
         <>
           <section className={styles.panel} aria-label="Filter your roster">
             <div className={styles.filters}>
-              <label className={`${styles.filterField} ${styles.searchField}`}>
-                Search
-                <svg className={styles.searchIcon} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" fill="none" />
-                  <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-                <input
-                  type="search"
-                  placeholder="Name, beat, city or email"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
+              <RosterSearch value={query} onChange={setQuery} placeholder="Name, beat, city or email" />
               <label className={styles.filterField}>
                 Sort by
                 <select
