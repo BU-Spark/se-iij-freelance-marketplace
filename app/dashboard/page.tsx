@@ -11,7 +11,6 @@ import { requireWorkspace } from '../../lib/workspace';
 import { formatDeskDate, toDeskAssignment } from '../utils/dashboard.utils';
 import AssignmentDrawer from '../components/AssignmentDrawer/AssignmentDrawer';
 import { loadAssignmentView, type AssignmentView } from './assignments/loadAssignmentView';
-import { findSampleAssignment, isSampleAssignment, listSampleDeskTasks } from './sampleAssignments';
 
 /*
  * Dashboard: availability (day / week / month) on the left,
@@ -62,17 +61,12 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
   const openId = (await searchParams)?.assignment;
   let opened: AssignmentView | null = null;
   try {
-    const id = typeof openId === 'string' ? openId : undefined;
-    const sample = id ? findSampleAssignment(id) : null;
-    opened = sample ? { assignment: sample, canEdit: false } : await loadAssignmentView(id);
+    opened = await loadAssignmentView(typeof openId === 'string' ? openId : undefined);
   } catch (error) {
     console.error('Failed to load the assignment for the drawer.', error);
   }
 
-  // The editor's real posts first, with the temporary samples under them and included in the counts
-  const samples = listSampleDeskTasks();
-  const assignments = [...posted.map(toDeskAssignment), ...samples];
-  for (const sample of samples) counts = { ...counts, [sample.status]: counts[sample.status] + 1 };
+  const assignments = posted.map(toDeskAssignment);
 
   return (
     <div className={styles.shell}>
@@ -112,8 +106,6 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
         <AssignmentDrawer
           assignment={opened.assignment}
           canEdit={opened.canEdit}
-          // samples are not in the database, so there is nothing to report
-          canReport={isSampleAssignment(opened.assignment.id) ? false : undefined}
           showOrganization
           closeHref="/dashboard"
         />
