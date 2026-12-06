@@ -1,0 +1,36 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.small {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.large {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.new {
+  background: #eef2fd;
+  color: #1e3a9e;
+}
+.reviewed {
+  background: #f1eefb;
+  color: #5b3fa8;
+}
+.negotiating {
+  background: #fff4e5;
+  color: #8a4b00;
+}
+.accepted {
+  background: #e8f6ee;
+  color: #17663a;
+}
+.declined {
+  background: #fdecef;
+  color: #a3203c;
+}

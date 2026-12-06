@@ -1,6 +1,6 @@
 import Avatar from '../Avatar/Avatar';
 import type { Pitch } from '../../types/dashboard.types';
-import { PITCH_STATUS_LABEL } from '../../dashboard/pitches/constants';
+import PitchStatusPill from '../PitchStatusPill/PitchStatusPill';
 import { categoryColor } from '../../utils/category.utils';
 import { pitchHeading } from '../../utils/pitch.utils';
 import { timeAgo } from '../../utils/dashboard.utils';
@@ -29,7 +29,7 @@ export default function PitchListItem({ pitch, selected, onSelect }: PitchListIt
             <span className={styles.dot} style={{ background: categoryColor(pitch.category) }} aria-hidden="true" />
             {pitch.category}
           </span>
-          <span className={`${styles.pill} ${styles[pitch.status]}`}>{PITCH_STATUS_LABEL[pitch.status]}</span>
+          <PitchStatusPill status={pitch.status} />
         </span>
         <span className={styles.title}>{pitchHeading(pitch.slug)}</span>
         <span className={styles.meta}>

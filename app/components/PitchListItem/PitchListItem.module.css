@@ -53,34 +53,6 @@
   border-radius: 3px;
 }
 
-/* status pills */
-.pill {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-}
-.new {
-  background: #eef2fd;
-  color: #1e3a9e;
-}
-.reviewed {
-  background: #f1eefb;
-  color: #5b3fa8;
-}
-.negotiating {
-  background: #fff4e5;
-  color: #8a4b00;
-}
-.accepted {
-  background: #e8f6ee;
-  color: #17663a;
-}
-.declined {
-  background: #f0f2f5;
-  color: #4a5468;
-}
-
 .title {
   font-family: var(--font-serif);
   font-size: 17px;
