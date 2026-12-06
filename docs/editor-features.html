@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor features — Story Match</title>
+<style>
+  :root {
+    --navy: #1b3a6b;
+    --navy-deep: #0f2347;
+    --ink: #111827;
+    --muted: #5b6475;
+    --line: #e3e7ee;
+    --bg: #f7f9fc;
+    --mist: #eef2f8;
+    --blue: #2563eb;
+    --green: #2e7d32;
+    --amber: #a35f00;
+  }
+
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    size: Letter;
+    margin: 16mm 16mm 18mm;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.42;
+  }
+
+  h1, h2, h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--navy);
+    margin: 0;
+  }
+
+  p { margin: 0 0 8px; }
+  ul { margin: 0 0 10px; padding-left: 18px; break-inside: avoid; }
+  li { margin-bottom: 3px; }
+  strong { color: var(--ink); }
+
+  .cover {
+    min-height: 220mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    break-after: page;
+  }
+
+  .cover-band {
+    background: var(--navy);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 30px 30px 26px;
+  }
+
+  .cover-eyebrow {
+    font-size: 9pt;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #c8d6ec;
+    margin-bottom: 22px;
+  }
+
+  .cover h1 {
+    color: #ffffff;
+    font-size: 34pt;
+    line-height: 1.12;
+    margin-bottom: 16px;
+  }
+
+  .cover-sub {
+    color: #dbe5f4;
+    font-size: 12pt;
+    line-height: 1.5;
+    max-width: 155mm;
+    margin: 0;
+  }
+
+  .rainbow {
+    height: 6px;
+    border-radius: 99px;
+    margin: 18px 0 0;
+    background: linear-gradient(90deg, #4cbb47, #4fa3e0, #7c6fd6, #f5c842, #ef6c2b, #e5395b);
+  }
+
+  .cover-note {
+    max-width: 150mm;
+    color: var(--muted);
+    font-size: 10.5pt;
+    border-left: 3px solid var(--line);
+    padding-left: 12px;
+    margin-top: 26px;
+  }
+
+  .cover-contents {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    margin-top: 20px;
+  }
+
+  .cover-contents-label {
+    font-size: 8.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .cover-contents ol {
+    columns: 2;
+    column-gap: 34px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cover-contents li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 6px;
+    break-inside: avoid;
+    font-size: 10pt;
+  }
+
+  .cover-contents li span {
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 8.8pt;
+    min-width: 18px;
+  }
+
+  .cover-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    color: var(--muted);
+    font-size: 9.5pt;
+  }
+
+  .cover-meta strong {
+    display: block;
+    color: var(--ink);
+    font-size: 10pt;
+    margin-bottom: 2px;
+  }
+
+  .section {
+    margin-top: 26px;
+  }
+
+  .page-break {
+    break-before: page;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    break-after: avoid;
+  }
+
+  .section-head .num {
+    flex: 0 0 auto;
+    display: inline-block;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 9.5pt;
+    font-weight: 700;
+    line-height: 1;
+    padding: 6px 9px;
+    border-radius: 6px;
+  }
+
+  h2 {
+    font-size: 21pt;
+    line-height: 1.2;
+  }
+
+  h3 {
+    font-size: 12.5pt;
+    margin: 14px 0 5px;
+    break-after: avoid;
+  }
+
+  .lede {
+    color: var(--muted);
+    font-size: 11pt;
+    margin-bottom: 12px;
+    break-after: avoid;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px;
+    font-size: 9.6pt;
+  }
+
+  th, td {
+    border: 1px solid var(--line);
+    padding: 6px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--mist);
+    color: var(--navy-deep);
+    font-size: 9pt;
+    letter-spacing: 0.02em;
+  }
+
+  tbody tr { break-inside: avoid; }
+  td strong { white-space: nowrap; }
+
+  .pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 8.6pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pill.new { background: #e8f0ff; color: #1d4ed8; }
+  .pill.review { background: #fff2d9; color: var(--amber); }
+  .pill.resolved { background: #e8f5e9; color: var(--green); }
+  .pill.dismissed { background: #eceff4; color: #475569; }
+
+  .preview {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: var(--bg);
+    margin: 8px 0 10px;
+    break-inside: avoid;
+  }
+
+  .preview .eyebrow-line {
+    font-size: 8.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .preview .headline {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19pt;
+    line-height: 1.1;
+    color: var(--navy);
+    margin: 0 0 7px;
+  }
+
+  .preview .headline span { color: var(--blue); }
+
+  .preview .blurb {
+    font-size: 9.5pt;
+    color: var(--muted);
+    margin: 0;
+    max-width: 130mm;
+  }
+
+  .keep {
+    break-inside: avoid;
+  }
+
+  .small {
+    font-size: 9pt;
+    color: var(--muted);
+  }
+
+  .quick-ref { font-size: 9.1pt; break-inside: auto; }
+  .quick-ref th, .quick-ref td { padding: 4px 7px; }
+
+  .end-note {
+    border-top: 1px solid var(--line);
+    margin-top: 16px;
+    padding-top: 10px;
+    font-size: 8.8pt;
+    color: var(--muted);
+    break-inside: avoid;
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div>
+    <div class="cover-band">
+      <div class="cover-eyebrow">Story Match &middot; Editor Guide</div>
+      <h1>Editor features</h1>
+      <p class="cover-sub">The pages, actions, and limits of the Story Match editor workspace.</p>
+      <div class="rainbow" aria-hidden="true"></div>
+    </div>
+    <p class="cover-note">This guide covers what an editor can do: signing up, posting assignments, finding and saving freelancers, reviewing pitches, and managing a profile.</p>
+  </div>
+
+  <div class="cover-contents">
+    <p class="cover-contents-label">Contents</p>
+    <ol>
+      <li><span>00</span> Editor access and navigation</li>
+      <li><span>01</span> Setting up as an editor</li>
+      <li><span>02</span> Desk</li>
+      <li><span>03</span> Assignments</li>
+      <li><span>04</span> Find talent</li>
+      <li><span>05</span> Roster and favorites</li>
+      <li><span>06</span> Pitches</li>
+      <li><span>07</span> Organization</li>
+      <li><span>08</span> Inbox, profile, and reporting</li>
+      <li><span>09</span> Quick reference</li>
+    </ol>
+  </div>
+
+  <div>
+    <div class="cover-meta">
+      <div>
+        <strong>Prepared for</strong>
+        The Story Match client team
+      </div>
+      <div>
+        <strong>Date</strong>
+        December 2026
+      </div>
+      <div>
+        <strong>Scope</strong>
+        The editor workspace
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">00</span><h2>Editor access and navigation</h2></div>
+
+  <p class="lede">Editor is a marketplace role. One account can hold the editor role, the freelancer role, or both.</p>
+
+  <p>The editor workspace opens only for signed-in people who have finished onboarding with the editor role. Someone with both roles switches workspaces from the menu.</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:19%">Menu item</th><th style="width:43%">What it shows</th><th>Main actions</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Desk</strong></td><td>Roster availability and your own assignments.</td><td>Post, open, edit, delete, filter.</td></tr>
+      <tr><td><strong>Roster</strong></td><td>Freelancers you have saved.</td><td>Add, search, notify, remove.</td></tr>
+      <tr><td><strong>Favorites</strong></td><td>Freelancers you have hearted.</td><td>Search, notify, unfavorite.</td></tr>
+      <tr><td><strong>Find talent</strong></td><td>The freelancer directory.</td><td>Search, filter, save, favorite.</td></tr>
+      <tr><td><strong>Pitches</strong></td><td>Story ideas sent to you.</td><td>Read, negotiate, accept, decline, chat.</td></tr>
+      <tr><td><strong>Organization</strong></td><td>Your newsroom&rsquo;s posts and editors.</td><td>Browse, open, search the team.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Header</h3>
+  <p>Every page has the same header: the menu button, <strong>+ New Assignment</strong>, the inbox, and your avatar. Settings opens when you click your own name in the menu.</p>
+</div>
+
+<div class="section page-break">
+  <div class="section-head"><span class="num">01</span><h2>Setting up as an editor</h2></div>
+
+  <p class="lede">Onboarding creates the editor profile that freelancers read before they pitch.</p>
+
+  <h3>Age check</h3>
+  <p>Onboarding asks for a date of birth and requires an age of 18 or older. The date is not stored. The step is skipped when adding a role to an existing profile.</p>
+
+  <h3>Your newsroom</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:28%"><strong>Basics</strong></td><td>Photo (optional; JPEG, PNG, or WebP up to 5 MB), first name, last name, work email, and location.</td></tr>
+      <tr><td><strong>Work email</strong></td><td>Must be verified with a one-time code. Personal inboxes such as Gmail or Outlook are refused, and each work email can be used by one account.</td></tr>
+      <tr><td><strong>Your desk</strong></td><td>Position or title (required) and years at the desk.</td></tr>
+      <tr><td><strong>Organization</strong></td><td>Pick a newsroom from the list, or create a new organization page.</td></tr>
+      <tr><td><strong>Desks you staff</strong></td><td>At least one, chosen from the topic list.</td></tr>
+      <tr><td><strong>Short bio</strong></td><td>The kinds of stories you want to commission.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>How you work</h3>
+  <p>Everything on this step is optional: preferred pitch format, average response time in days, topics you want, editorial preferences, what you are looking for, desk hours, notification settings, and a longer bio.</p>
+
+  <div class="keep">
+    <h3>Creating an organization page</h3>
+    <p>A page can be created during onboarding, or from the <strong>Create an organization page</strong> link on the sign-up screen. It asks for the organization name, website, city, reach, tagline, a description, and at least one beat. A typical rate is optional. Each account has one page; posting again replaces it.</p>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">02</span><h2>Desk</h2></div>
+
+  <p class="lede">The Desk is the editor&rsquo;s home page: who is available on the left, assignments on the right.</p>
+
+  <h3>Status bar</h3>
+  <p>Shows today&rsquo;s date and the number of <strong>open</strong>, <strong>pending</strong>, and <strong>assigned</strong> assignments.</p>
+
+  <h3>Availability</h3>
+  <p>Lists the freelancers on your roster, with <strong>day</strong>, <strong>week</strong>, and <strong>month</strong> views. The heading shows how many are not marked off. If the roster is empty, a <strong>Build your roster</strong> link is shown.</p>
+
+  <h3>Assignment list</h3>
+  <ul>
+    <li>The list holds the assignments you posted, newest first, 20 at a time. <strong>Load more</strong> fetches the next set.</li>
+    <li>Filter by <strong>All</strong>, <strong>Open</strong>, <strong>Invited</strong>, or <strong>Assigned</strong>.</li>
+    <li>Switch between <strong>comfort</strong> (cards) and <strong>table</strong> (one row each). The choice is remembered in the browser.</li>
+    <li>Selecting an assignment opens it in a side panel.</li>
+  </ul>
+
+  <p>The Desk also lists temporary sample assignments from The Meridian Post, a fictional newsroom, with sample freelancers. They are included in the counts and cannot be edited or reported. Assigning a sample freelancer resets when the page reloads.</p>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">03</span><h2>Assignments</h2></div>
+
+  <p class="lede">An assignment is a piece of work an editor posts for freelancers.</p>
+
+  <h3>Posting</h3>
+  <p>Select <strong>+ New Assignment</strong>, fill in the form, and post it. The assignment appears on your desk and to freelancers.</p>
+
+  <table>
+    <thead><tr><th style="width:28%">Field</th><th style="width:18%">Required</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Project type</strong></td><td>Yes</td><td>Reporting/Writing, Editing, Audience Engagement, Grant/Sponsorship Proposals, or Visuals.</td></tr>
+      <tr><td><strong>Title</strong></td><td>Yes</td><td></td></tr>
+      <tr><td><strong>Compensation</strong></td><td>Yes</td><td>An amount in US dollars greater than zero.</td></tr>
+      <tr><td><strong>Point of contact</strong></td><td>No</td><td>Editor name and desk.</td></tr>
+      <tr><td><strong>Location</strong></td><td>No</td><td>Remote or an address.</td></tr>
+      <tr><td><strong>Length</strong> / <strong>Time</strong></td><td>No</td><td>Words and hours.</td></tr>
+      <tr><td><strong>Deadline</strong></td><td>No</td><td>Date and time.</td></tr>
+      <tr><td><strong>Description</strong></td><td>No</td><td>Angle, requirements, must-haves.</td></tr>
+    </tbody>
+  </table>
+
+  <p>The form also has an <strong>Invite freelancers</strong> search over your roster. See Limits below.</p>
+
+  <h3>Editing and deleting</h3>
+  <p>Only the editor who posted an assignment can change it. Open it and select <strong>Edit</strong> to update the fields, or <strong>Delete</strong> to remove it. Deleting asks for confirmation, removes the assignment from every desk, and cannot be undone.</p>
+
+  <h3>Applicants</h3>
+  <p>Your own assignment shows an <strong>Applicants</strong> list in its side panel. Each entry shows the person&rsquo;s name, when they responded, and one of three types.</p>
+  <table>
+    <tbody>
+      <tr><td style="width:28%"><strong>Applied</strong></td><td>A note, links to published work, and either a proposed rate or acceptance of the listed pay.</td></tr>
+      <tr><td><strong>Interested</strong></td><td>The freelancer signalled interest.</td></tr>
+      <tr><td><strong>Wants changes</strong></td><td>The freelancer proposed different terms.</td></tr>
+    </tbody>
+  </table>
+  <p>Declines are not shown.</p>
+
+  <h3>Assigning</h3>
+  <p>A card that lists interested or invited people has a <strong>Review candidates</strong> button, where you select <strong>Assign</strong> next to a person. At present only the sample assignments show this button.</p>
+
+  <h3>Limits</h3>
+  <p>Selections under <strong>Invite freelancers</strong> are not saved or sent, even though the button reads <strong>Send invites</strong>; the assignment is posted as open. Applicants to your own assignments are listed, but there is no <strong>Assign</strong> button for them.</p>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">04</span><h2>Find talent</h2></div>
+
+  <p class="lede">A directory of freelancers who have finished setting up their profile.</p>
+
+  <h3>Search and filters</h3>
+  <ul>
+    <li>Search by name, beat, community, or city.</li>
+    <li>The filter builder adds conditions on <strong>Beat</strong>, <strong>Medium</strong>, or <strong>Location</strong>, each set to <em>is</em> or <em>is not</em>. With several conditions, choose to match all or any.</li>
+    <li><strong>Free right now</strong> limits the list to people currently marked available.</li>
+    <li>Up to 60 people are shown. Closest matches come first.</li>
+    <li>Filter conditions are kept in the page address, so a search can be shared as a link.</li>
+  </ul>
+
+  <h3>Freelancer card</h3>
+  <table>
+    <tbody>
+      <tr><td style="width:28%"><strong>View profile</strong></td><td>Bios, location, community covered, rate, beats, mediums, tools, and work samples, where provided.</td></tr>
+      <tr><td><strong>Save</strong></td><td>Adds the person to your roster immediately, without notifying them.</td></tr>
+      <tr><td><strong>Heart</strong></td><td>Adds the person to your favorites.</td></tr>
+      <tr><td><strong>Flag</strong></td><td>Reports the account to the Story Match team.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">05</span><h2>Roster and favorites</h2></div>
+
+  <p class="lede">The roster is your saved shortlist. Freelancers do not have to accept before they appear on it.</p>
+
+  <h3>Adding people</h3>
+  <ul>
+    <li>Select <strong>Add freelancers</strong> and tick people from the list.</li>
+    <li>Use <strong>Add by email</strong> for someone who has not signed up. They appear as an invitation card and link up when they join as a freelancer.</li>
+    <li><strong>Notify them</strong> is optional and off by default. Account holders see the notice on their dashboard; an email address receives an invitation to join.</li>
+  </ul>
+
+  <h3>Managing the roster</h3>
+  <ul>
+    <li>Search by name, beat, city, or email, and filter by beat or location.</li>
+    <li>Sort by <strong>Name</strong>, <strong>Relevance</strong>, <strong>Recently added</strong>, or <strong>Available first</strong>.</li>
+    <li>Filter by <strong>All</strong>, <strong>Available</strong>, <strong>Busy</strong>, <strong>Off today</strong>, or <strong>Invited</strong>, and by <strong>Favorites only</strong>.</li>
+    <li><strong>Remove</strong> asks for confirmation before taking someone off.</li>
+  </ul>
+
+  <div class="keep">
+    <h3>Notifications</h3>
+    <table>
+      <thead><tr><th style="width:22%">Label</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Notified</strong></td><td>Sent, no answer yet.</td></tr>
+        <tr><td><strong>Accepted</strong></td><td>The freelancer said they are interested.</td></tr>
+        <tr><td><strong>Declined</strong></td><td>The freelancer said no. <strong>Notify again</strong> is available.</td></tr>
+      </tbody>
+    </table>
+    <p>An answer does not add or remove anyone from the roster.</p>
+  </div>
+
+  <h3>Favorites</h3>
+  <p>The Favorites page lists everyone you have hearted, whether or not they are on your roster. Search the list, filter by notification status, notify someone (which also adds them to your roster), or remove the heart. Favorites are saved in the current browser and do not follow you to another device.</p>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">06</span><h2>Pitches</h2></div>
+
+  <p class="lede">A pitch is a story idea a freelancer sends to a particular editor. You see the pitches sent to you.</p>
+
+  <h3>Reading</h3>
+  <p>Pitches are listed newest first. Filter by <strong>All</strong>, <strong>New</strong>, <strong>Reviewed</strong>, <strong>Negotiating</strong>, <strong>Accepted</strong>, or <strong>Declined</strong>. Opening a new pitch marks it <strong>Reviewed</strong>.</p>
+
+  <h3>Responding</h3>
+  <p>Choose an action, write comments (required), add strengths and improvements if you wish, and select <strong>Submit feedback</strong>. The freelancer can read the feedback on their pitch.</p>
+
+  <table>
+    <thead><tr><th style="width:22%">Action</th><th style="width:22%">New status</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Negotiate</strong></td><td>Negotiating</td><td>Ask for a revision. The freelancer can revise and pitch again.</td></tr>
+      <tr><td><strong>Accept</strong></td><td>Accepted</td><td>Greenlight the pitch. Chat opens.</td></tr>
+      <tr><td><strong>Decline</strong></td><td>Declined</td><td>Pass on the pitch, with your notes.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Chat</h3>
+  <p>An accepted pitch has a chat between you and the freelancer. Messages can be up to 2,000 characters. Enter sends; Shift+Enter starts a new line.</p>
+
+  <h3>Limits</h3>
+  <p>Your pitch screen shows the feedback you submitted only until the page is reloaded. The freelancer can still read it.</p>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">07</span><h2>Organization</h2></div>
+
+  <p class="lede">A shared view of the newsroom named on your editor profile.</p>
+
+  <ul>
+    <li>Counts of <strong>Open</strong>, <strong>Pending</strong>, and <strong>Assigned</strong> posts, and the number of people.</li>
+    <li>A table of the organization&rsquo;s assignments with who created each one. Only your own can be edited.</li>
+    <li>A searchable team list of editors in the same organization, with job title, location, and desks.</li>
+  </ul>
+  <p>Without an organization on the profile, the page says so, and your posts appear on your own desk only.</p>
+
+  <h3>Limits</h3>
+  <p>Assignments are not linked to newly created organization pages, and editor screens may show an internal ID in place of the organization&rsquo;s name.</p>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">08</span><h2>Inbox, profile, and reporting</h2></div>
+
+  <p class="lede">Updates, personal details, and reports to the Story Match team.</p>
+
+  <h3>Inbox</h3>
+  <p>The inbox in the header lists applications, interest, and proposed changes on your assignments; pitches sent to you; and answers to roster notices. An open page checks for new applications and pitches about every 30 seconds. Use <strong>Unread</strong> to narrow the list and <strong>Mark all read</strong> to clear it. Read status is saved in the current browser. No email is sent about pitches or applications.</p>
+
+  <h3>Profile</h3>
+  <p>Your avatar opens <strong>My profile</strong>: profile completion, the <strong>Free right now</strong> switch and its timer, basic information, and a card for each role. The same details can be edited under Settings &rarr; <strong>Profile</strong>.</p>
+
+  <h3>Sign-in and security</h3>
+  <p>Settings &rarr; <strong>Sign-in &amp; security</strong> manages your email, password, signed-in devices, and sign out.</p>
+
+  <h3>Reporting</h3>
+  <p>The flag on a freelancer card, on another person&rsquo;s assignment, or on a pitch opens a report with a reason of up to 500 characters. The Story Match team sees your name and the note.</p>
+</div>
+
+<div class="section">
+  <div class="section-head"><span class="num">09</span><h2>Quick reference</h2></div>
+
+  <p class="lede">The labels below match the editor screens.</p>
+
+  <table class="quick-ref">
+    <thead><tr><th style="width:31%">Button or label</th><th style="width:19%">Where</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><strong>+ New Assignment</strong></td><td>Header</td><td>Opens the assignment form.</td></tr>
+      <tr><td><strong>Post assignment</strong> / <strong>Send invites</strong></td><td>Assignment form</td><td>Posts the assignment.</td></tr>
+      <tr><td><strong>comfort</strong> / <strong>table</strong></td><td>Desk</td><td>Changes the assignment layout.</td></tr>
+      <tr><td><strong>Load more</strong></td><td>Desk</td><td>Shows the next set of assignments.</td></tr>
+      <tr><td><strong>Edit</strong> / <strong>Save changes</strong></td><td>Assignment panel</td><td>Updates your assignment.</td></tr>
+      <tr><td><strong>Delete</strong> / <strong>Delete assignment</strong></td><td>Assignment panel</td><td>Permanently removes your assignment.</td></tr>
+      <tr><td><strong>Review candidates</strong> / <strong>Assign</strong></td><td>Desk</td><td>Gives the work to a person.</td></tr>
+      <tr><td><strong>Save</strong></td><td>Find talent</td><td>Adds a freelancer to the roster.</td></tr>
+      <tr><td><strong>Add freelancers</strong></td><td>Roster</td><td>Adds people by selection or email.</td></tr>
+      <tr><td><strong>Notify</strong> / <strong>Notify again</strong></td><td>Roster, Favorites</td><td>Tells a freelancer they were saved.</td></tr>
+      <tr><td><strong>Remove</strong> / <strong>Yes, remove</strong></td><td>Roster</td><td>Takes someone off the roster.</td></tr>
+      <tr><td><strong>Negotiate</strong> / <strong>Accept</strong> / <strong>Decline</strong></td><td>Pitches</td><td>Chooses a response.</td></tr>
+      <tr><td><strong>Submit feedback</strong></td><td>Pitches</td><td>Saves the decision and notes.</td></tr>
+      <tr><td><strong>Mark all read</strong></td><td>Inbox</td><td>Clears unread updates.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="end-note">
+    This guide covers the editor workspace as of December 2026. It does not cover the freelancer workspace or the admin area.
+  </div>
+</div>
+
+</body>
+</html>
+</html>
