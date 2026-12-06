@@ -166,7 +166,13 @@ describe('listDeskAssignments scoping', () => {
 
 describe('creator name', () => {
   // the fixture omits the assignment columns added later, so fill them in for a complete row
-  const complete = { ...row, status: row.status as Assignment['status'], assigned_to_user_id: null };
+  const complete = {
+    ...row,
+    status: row.status as Assignment['status'],
+    assigned_to_user_id: null,
+    created_by_name: null,
+    organization_name: null,
+  };
 
   it('carries the name the query resolved', () => {
     expect(toAssignment({ ...complete, created_by_name: 'Joey Lam' }).createdByName).toBe('Joey Lam');
@@ -174,6 +180,14 @@ describe('creator name', () => {
 
   it('leaves it undefined when the join found nobody', () => {
     expect(toAssignment({ ...complete, created_by_name: null }).createdByName).toBeUndefined();
+  });
+
+  it('carries the newsroom name the query resolved', () => {
+    expect(toAssignment({ ...complete, organization_name: 'Harbor Desk' }).organizationName).toBe('Harbor Desk');
+  });
+
+  it('leaves the newsroom name undefined for a built-in sample desk', () => {
+    expect(toAssignment({ ...complete, organization_name: null }).organizationName).toBeUndefined();
   });
 });
 

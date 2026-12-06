@@ -2,6 +2,7 @@ import { getActingUserId } from '../../../lib/viewAs';
 import AssignmentDrawer from '../../components/AssignmentDrawer/AssignmentDrawer';
 import { countAssignmentsByStatus, listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import { listOrganizationTeam, type OrganizationMember } from '../../../lib/organization';
+import { findOrganizationPageName } from '../../../lib/organizationPages';
 import { requireWorkspace } from '../../../lib/workspace';
 import type { AssignmentStatus } from '../../types/dashboard.types';
 import { toDeskAssignment } from '../../utils/dashboard.utils';
@@ -33,6 +34,18 @@ export default async function OrganizationPage({ searchParams }: OrganizationPag
   const userId = await getActingUserId();
   const viewer = userId ? await loadAssignmentViewer(userId) : null;
   const organizationId = viewer?.organizationId ?? null;
+
+  // A saved newsroom page only exists in the database, so its name has to be read rather than
+  // looked up in the built-in sample desks
+  let postedName: string | null = null;
+  if (organizationId) {
+    try {
+      postedName = await findOrganizationPageName(organizationId);
+    } catch (error) {
+      console.error('Failed to read the organization name.', error);
+    }
+  }
+  const name = postedName ?? organizationName(organizationId);
 
   let team: OrganizationMember[] = [];
   let counts: Record<AssignmentStatus, number> = { open: 0, invited: 0, assigned: 0 };
@@ -68,7 +81,6 @@ export default async function OrganizationPage({ searchParams }: OrganizationPag
     href: `/dashboard/organization?assignment=${post.id}`,
   }));
 
-  const name = organizationName(organizationId);
   const total = counts.open + counts.invited + counts.assigned;
 
   return (

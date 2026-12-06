@@ -25,6 +25,8 @@ type AssignmentRow = {
   assigned_to_user_id: string | null;
   /** the editor who posted it, resolved from `users` so the organization view can name them */
   created_by_name: string | null;
+  /** the posted newsroom's name; null for the built-in sample desks, which have no row */
+  organization_name: string | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -34,7 +36,10 @@ const ASSIGNMENT_COLUMNS = `
   contact, location, length, deadline, compensation, status, assigned_to_user_id, created_at, updated_at,
   (SELECT TRIM(u.first_name || ' ' || u.last_name)
      FROM users u
-    WHERE u.id = assignments.created_by_user_id) AS created_by_name
+    WHERE u.id = assignments.created_by_user_id) AS created_by_name,
+  (SELECT o.name
+     FROM organizations o
+    WHERE o.id::text = assignments.organization_id) AS organization_name
 `;
 
 /** Who is looking at assignments, as far as visibility and editing are concerned */
@@ -52,6 +57,7 @@ export function toAssignment(row: AssignmentRow): Assignment {
   return {
     id: row.id,
     organizationId: row.organization_id,
+    organizationName: row.organization_name ?? undefined,
     createdByUserId: row.created_by_user_id,
     createdByName: row.created_by_name ?? undefined,
     title: row.title,

@@ -61,7 +61,7 @@ export default function AssignmentsTable({
         </thead>
         <tbody>
           {assignments.map((a) => {
-            const organization = organizationName(a.organizationId);
+            const organization = a.organizationName ?? organizationName(a.organizationId);
             const name = assignedName(a.assignedToId);
             const canReview =
               onReview && a.status !== 'assigned' && (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);

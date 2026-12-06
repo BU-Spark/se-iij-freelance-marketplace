@@ -3,8 +3,9 @@ import type { AssignmentStatus } from './dashboard.types';
 /** An assignment as stored in the `assignments` table */
 export type Assignment = {
   id: string;
-  /** Null until assignments are tied to a real organizations row */
   organizationId: string | null;
+  /** The newsroom's name, resolved from the organizations row; absent for the built-in sample desks */
+  organizationName?: string;
   createdByUserId: string;
   /** The editor who posted it; resolved from users so the organization view can name them */
   createdByName?: string;
