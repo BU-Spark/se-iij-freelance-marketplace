@@ -35,12 +35,12 @@ export default function RoleForm({ details, onSave, onCancel, editAvailability =
   const [saving, setSaving] = useState(false);
 
   /**
-   * The organisation options for a field. A saved page that the list does not know yet (still
-   * loading, or the read failed) stays selectable, so a real value never reads as "none chosen".
+   * The organisation options for a field. A saved page the list does not know (the read failed,
+   * or the page was removed) stays selectable, so a real value never reads as "none chosen".
    */
   const orgOptions = (fieldKey: string): OrgOption[] => {
     const saved = asText(facts[fieldKey]);
-    if (!saved || orgsLoading || orgs.some((org) => org.id === saved)) return orgs;
+    if (!saved || orgs.some((org) => org.id === saved)) return orgs;
     return [...orgs, { id: saved, name: 'Current organisation', city: '' }];
   };
 
@@ -78,14 +78,23 @@ export default function RoleForm({ details, onSave, onCancel, editAvailability =
                 <select
                   className={styles.input}
                   value={asText(facts[field.key])}
+                  disabled={orgsLoading}
                   onChange={(e) => set(field.key, e.target.value)}
                 >
-                  <option value="">Choose an organisation</option>
-                  {orgOptions(field.key).map((org) => (
-                    <option key={org.id} value={org.id}>
-                      {org.name}
-                    </option>
-                  ))}
+                  {orgsLoading ? (
+                    // the sample desks are held back until the real list is in, so no mock
+                    // newsroom (and no wrong selection) flashes in the meantime
+                    <option value={asText(facts[field.key])}>Loading organisations…</option>
+                  ) : (
+                    <>
+                      <option value="">Choose an organisation</option>
+                      {orgOptions(field.key).map((org) => (
+                        <option key={org.id} value={org.id}>
+                          {org.name}
+                        </option>
+                      ))}
+                    </>
+                  )}
                 </select>
               ) : (
                 <input

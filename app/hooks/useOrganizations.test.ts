@@ -12,6 +12,15 @@ describe('useOrganizations', () => {
     global.fetch = fetchMock;
   });
 
+  it('offers nothing until the posted pages are in, so no sample desk flashes first', () => {
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+
+    const { result } = renderHook(() => useOrganizations());
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.orgs).toEqual([]);
+  });
+
   it('lists the posted newsrooms before the built-in sample desks', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ organizations: [posted] }) });
 

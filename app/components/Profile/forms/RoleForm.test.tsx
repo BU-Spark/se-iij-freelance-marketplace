@@ -22,6 +22,16 @@ describe('RoleForm organisation picker', () => {
     global.fetch = fetchMock;
   });
 
+  it('holds the sample desks back while the real list loads', () => {
+    fetchMock.mockReturnValue(new Promise(() => undefined));
+
+    renderForm();
+
+    expect(orgSelect()).toBeDisabled();
+    expect(within(orgSelect()).queryByRole('option', { name: 'The Meridian Post' })).not.toBeInTheDocument();
+    expect(within(orgSelect()).getByRole('option', { name: 'Loading organisations…' })).toBeInTheDocument();
+  });
+
   it('offers the newsrooms posted through organization signup', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
