@@ -1,4 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
+import { UUID_PATTERN } from '../../../../utils/validation.utils';
 import { NextResponse } from 'next/server';
 import { db } from '../../../../../lib/db';
 import {
@@ -11,8 +12,6 @@ import {
 export const runtime = 'nodejs';
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Assigns a freelancer to an assignment. Only the editor who posted it may do this, and only

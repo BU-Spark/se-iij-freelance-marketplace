@@ -11,14 +11,12 @@ import {
 } from '../../../utils/availability.utils';
 import type { AvailabilityException } from '../../../types/availability.types';
 import type { ProfileRole, StoredAvailability } from '../../../types/profile.types';
+import { isRecord } from '../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isTimeZone = (value: string) => {
   try {

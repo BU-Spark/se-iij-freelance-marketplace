@@ -1,15 +1,12 @@
 import type { PoolClient } from 'pg';
+import { isoString } from '../app/utils/formatters.utils';
 import { db } from './db';
 import { sendRosterInvitation } from './invitations';
 import type { RosterInviteStatus, RosterMember } from '../app/types/dashboard.types';
 import { toContactMember, toRosterMember, type RosterContactRow, type RosterRow } from '../app/utils/roster.utils';
 
-/**
- * Every freelancer who has finished onboarding, with the answers the roster card shows.
- * The roles check matters because a role row outlives the role being unticked.
- */
-const SELECT_FREELANCERS = `
-  SELECT
+/** The freelancer columns both roster queries return */
+const ROSTER_COLUMNS = `
     u.id,
     u.first_name,
     u.last_name,
@@ -19,7 +16,14 @@ const SELECT_FREELANCERS = `
     f.beats,
     f.beat_tags,
     f.work_mediums,
-    f.availability
+    f.availability`;
+
+/**
+ * Every freelancer who has finished onboarding, with the answers the roster card shows.
+ * The roles check matters because a role row outlives the role being unticked.
+ */
+const SELECT_FREELANCERS = `
+  SELECT${ROSTER_COLUMNS}
   FROM users u
   JOIN freelancers f ON f.user_id = u.id
   WHERE 'freelancer' = ANY(u.roles)
@@ -43,17 +47,7 @@ type EditorRosterRow = RosterRow & {
  * result so the page can offer the rest as people still to save.
  */
 const SELECT_EDITOR_ROSTER = `
-  SELECT
-    u.id,
-    u.first_name,
-    u.last_name,
-    u.available_now,
-    u.available_until,
-    f.location,
-    f.beats,
-    f.beat_tags,
-    f.work_mediums,
-    f.availability,
+  SELECT${ROSTER_COLUMNS},
     r.invited_at,
     r.status,
     r.notified
@@ -82,9 +76,6 @@ export type EditorRoster = {
   /** email addresses saved before that person had an account */
   contacts: RosterMember[];
 };
-
-const isoString = (value: string | Date) =>
-  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 
 /** The signed-in person's own `users` id; null before onboarding has written their row */
 async function userIdFor(clerkId: string): Promise<string | null> {

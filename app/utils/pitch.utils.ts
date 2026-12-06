@@ -1,6 +1,6 @@
 import type { PitchDraft, PitchCompensation } from '../types/pitchForm.types';
 import type { PitchFeedback, PitchStatus } from '../types/dashboard.types';
-import { isRecord } from './assignment.utils';
+import { isRecord } from './validation.utils';
 
 /** Every status a pitch can be in; mirrors the CHECK constraint on `pitches.status` */
 export const PITCH_STATUSES: readonly PitchStatus[] = ['new', 'reviewed', 'negotiating', 'accepted', 'declined'];

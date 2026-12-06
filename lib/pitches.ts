@@ -1,4 +1,5 @@
 import { db } from './db';
+import { UUID_PATTERN } from '../app/utils/validation.utils';
 import { STATUS_FOR_DECISION } from '../app/utils/pitch.utils';
 import type { Pitch, PitchFeedback, PitchStatus } from '../app/types/dashboard.types';
 import type { Message } from '../app/types/messages.types';
@@ -65,8 +66,6 @@ export type PitchViewer = {
   userId: string;
   roles: string[];
 };
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const isEditor = (viewer: PitchViewer | null | undefined): viewer is PitchViewer =>
   Boolean(viewer?.roles.includes('editor'));

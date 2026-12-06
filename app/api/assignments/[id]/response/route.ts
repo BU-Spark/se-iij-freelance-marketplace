@@ -8,7 +8,8 @@ import {
   saveAssignmentResponse,
   type AssignmentViewer,
 } from '../../../../../lib/assignments';
-import { isRecord, parseAssignmentResponseInput } from '../../../../utils/assignment.utils';
+import { parseAssignmentResponseInput } from '../../../../utils/assignment.utils';
+import { isRecord } from '../../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 

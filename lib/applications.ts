@@ -1,7 +1,6 @@
 import { db } from './db';
+import { UUID_PATTERN } from '../app/utils/validation.utils';
 import type { Applicant, ApplicantUpdate, Application, ApplicationInput } from '../app/types/applications.types';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type ApplicationRow = { note: string; samples: string[] | null; rate: string; updated_at: Date };
 

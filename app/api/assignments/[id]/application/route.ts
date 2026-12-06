@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getActingSession } from '../../../../../lib/viewAs';
 import { deleteApplication, saveApplication } from '../../../../../lib/applications';
+import { refuse } from '../../../../../lib/apiGuards';
 import { getAssignment, loadAssignmentViewer, type AssignmentViewer } from '../../../../../lib/assignments';
 import { readApplication } from '../../../../components/ApplyPanel/application.utils';
-import { isRecord } from '../../../../utils/assignment.utils';
+import { isRecord } from '../../../../utils/validation.utils';
 
 export const runtime = 'nodejs';
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 type Gate = { blocked: NextResponse } | { viewer: AssignmentViewer };
-
-const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 async function authorizeFreelancer(): Promise<Gate> {
   const session = await getActingSession();

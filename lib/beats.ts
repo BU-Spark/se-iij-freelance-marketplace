@@ -1,4 +1,5 @@
 import { db } from './db';
+import { UUID_PATTERN } from '../app/utils/validation.utils';
 import type { Beat } from '../app/types/admin.types';
 
 /** Long enough for "Government Accountability", short enough to stay readable as a chip */
@@ -11,8 +12,6 @@ type BeatRow = {
 };
 
 const BEAT_COLUMNS = 'id, name, sort_order';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const toBeat = (row: BeatRow): Beat => ({
   id: row.id,

@@ -3,7 +3,8 @@ import { getActingUserId } from '../../../lib/viewAs';
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
 import { listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
-import { combineLengthAndTime, isRecord, parseAssignmentBody, validateAssignment } from '../../utils/assignment.utils';
+import { combineLengthAndTime, parseAssignmentBody, validateAssignment } from '../../utils/assignment.utils';
+import { isRecord } from '../../utils/validation.utils';
 import { toDeskAssignment } from '../../utils/dashboard.utils';
 import type { PoolClient } from 'pg';
 
