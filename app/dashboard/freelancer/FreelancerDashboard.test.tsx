@@ -122,3 +122,27 @@ it('combines category, location, search, and status without hiding ongoing work'
   // with nothing filtered the Clear link goes away, as on Find talent
   expect(screen.queryByRole('button', { name: /^Clear filters/ })).not.toBeInTheDocument();
 });
+
+it('switches the feed to the table view and remembers the choice', () => {
+  window.localStorage.clear();
+  render(<FreelancerDashboard assignments={tasks} freelancerId="me" />);
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'table' }));
+
+  const table = screen.getByRole('table', { name: 'Assignments' });
+  // 6 open, my invitation and my ongoing work, under one heading row
+  expect(within(table).getAllByRole('row')).toHaveLength(9);
+  for (const name of ['Status', 'Location', 'Compensation', 'Deadline', 'Your answer']) {
+    expect(within(table).getByRole('columnheader', { name })).toBeInTheDocument();
+  }
+  // the editor's columns stay on the editor desk
+  expect(within(table).queryByRole('columnheader', { name: 'Candidates' })).not.toBeInTheDocument();
+  const invitation = within(table).getByRole('row', { name: /My invitation/ });
+  expect(within(invitation).getByText('Invited')).toBeInTheDocument();
+  expect(window.localStorage.getItem('feed-assignment-view')).toBe('"table"');
+
+  fireEvent.click(screen.getByRole('button', { name: 'comfort' }));
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(feed().getAllByRole('article')).toHaveLength(8);
+});

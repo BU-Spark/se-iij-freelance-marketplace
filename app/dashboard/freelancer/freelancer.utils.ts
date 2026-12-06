@@ -1,4 +1,6 @@
 import type { DeskAssignment } from '../../types/dashboard.types';
+import { assignmentDrawerHref, formatRate } from '../../utils/dashboard.utils';
+import { formatCompensation } from '../../utils/assignment.utils';
 
 export type FeedFilter = 'all' | 'open' | 'invited' | 'in-progress';
 export const FILTERS: { value: FeedFilter; label: string }[] = [
@@ -13,6 +15,18 @@ export function taskStatus(task: DeskAssignment, freelancerId: string): Exclude<
   if (task.invitedIds?.includes(freelancerId) && task.status !== 'assigned') return 'invited';
   return 'open';
 }
+
+/** The label for a task's status as this freelancer sees it: Open, Invited or In progress */
+export const taskStatusLabel = (task: DeskAssignment, freelancerId: string) =>
+  FILTERS.find((item) => item.value === taskStatus(task, freelancerId))!.label;
+
+/** Only open work can be read in full; invitations and assigned work stay summary-only for now */
+export const taskHref = (task: DeskAssignment) =>
+  task.status === 'open' ? assignmentDrawerHref('/dashboard/freelancer', task.id) : undefined;
+
+/** The pay line on a card or table row: the structured rate if there is one, else the editor's own words */
+export const taskCompensation = (task: DeskAssignment) =>
+  task.rate ? formatRate(task.rate) : task.compensation ? formatCompensation(task.compensation) : '—';
 
 export type DeadlineState = 'overdue' | 'due-today' | 'due-soon';
 
