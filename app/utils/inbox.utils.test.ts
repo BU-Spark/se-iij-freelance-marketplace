@@ -8,8 +8,6 @@ const pitch = (status: InboxPitch['status'], id = 'p-1'): InboxPitch => ({
   submittedAt: '2026-11-20T10:00:00.000Z',
 });
 
-const NOTHING = { savedBy: [], newAssignments: [] };
-
 describe('editorUpdates', () => {
   it('announces a received pitch, handled once the editor has opened it', () => {
     const [fresh, opened] = editorUpdates([pitch('new'), pitch('reviewed', 'p-2')]);
@@ -23,30 +21,18 @@ describe('editorUpdates', () => {
 });
 
 describe('freelancerUpdates', () => {
-  it('skips pitches the editor has not touched', () => {
-    expect(freelancerUpdates([pitch('new')], NOTHING)).toEqual([]);
-  });
-
-  it('gives each pitch status its own key, so a later change is unread again', () => {
-    const [read] = freelancerUpdates([pitch('reviewed')], NOTHING);
-    const [accepted] = freelancerUpdates([pitch('accepted')], NOTHING);
-
-    expect(read.title).toBe('The editor read “Shadow budget”');
-    expect(accepted.title).toBe('“Shadow budget” was accepted');
-    expect(accepted.href).toBe('/dashboard/freelancer/pitches/p-1');
-    expect(accepted.key).not.toBe(read.key);
-  });
-
-  it('lists new assignments and editors who saved this person', () => {
-    const [assignment, saved] = freelancerUpdates([], {
-      newAssignments: [{ id: 'a-1', title: 'School reserves', editorName: 'Jordan Reyes', postedAt: '2026-11-21' }],
-      savedBy: [{ editorId: 'e-1', editorName: 'Sam Okafor', invitedAt: '2026-11-19', answered: true }],
+  it('lists editors who invited this person to their roster, handled once answered', () => {
+    const [waiting, answered] = freelancerUpdates({
+      savedBy: [
+        { editorId: 'e-1', editorName: 'Sam Okafor', invitedAt: '2026-11-19', answered: false },
+        { editorId: 'e-2', editorName: 'Jordan Reyes', invitedAt: '2026-11-18', answered: true },
+      ],
     });
 
-    expect(assignment.title).toBe('Jordan Reyes posted a new assignment: “School reserves”');
-    expect(assignment.href).toBe('/dashboard/freelancer?assignment=a-1');
-    expect(saved.title).toBe('Sam Okafor saved you to their roster');
-    expect(saved.handled).toBe(true);
+    expect(waiting.title).toBe('Sam Okafor saved you to their roster');
+    expect(waiting.href).toBe('/dashboard/freelancer');
+    expect(waiting.handled).toBe(false);
+    expect(answered.handled).toBe(true);
   });
 });
 
