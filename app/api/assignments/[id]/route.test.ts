@@ -150,6 +150,24 @@ describe('PATCH /api/assignments/[id]', () => {
     expect(queryMock).not.toHaveBeenCalled();
   });
 
+  it('rejects a new deadline that has already passed', async () => {
+    const response = await patch({ ...edit, deadline: '2020-01-01T12:00:00.000Z' });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).errors.deadline).toBe('Choose a deadline today or later.');
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  it('lets a closed post keep its past deadline while other fields are edited', async () => {
+    const deadline = new Date('2020-01-01T12:00:00.000Z');
+    getAssignmentMock.mockResolvedValue({ ...existing, deadline });
+
+    const response = await patch({ ...edit, deadline: deadline.toISOString() });
+
+    expect(response.status).toBe(200);
+    expect(queryMock).toHaveBeenCalled();
+  });
+
   it('reports a database failure', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     queryMock.mockRejectedValue(new Error('down'));

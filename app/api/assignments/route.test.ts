@@ -41,7 +41,7 @@ const validAssignment = {
   contact: 'Sam Desk',
   location: 'Remote',
   length: '800 words',
-  deadline: '2026-11-01T23:00:00.000Z',
+  deadline: '2030-11-01T23:00:00.000Z',
   compensation: '$750 flat',
 };
 
@@ -75,6 +75,16 @@ describe('POST /api/assignments', () => {
 
     expect(response.status).toBe(400);
     expect((await response.json()).errors.slug).toBe('Use lowercase letters, numbers, and single hyphens.');
+    expect(connectMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a deadline that has already passed', async () => {
+    authMock.mockResolvedValue({ userId: 'clerk-1' });
+
+    const response = await POST(post({ ...validAssignment, deadline: '2020-01-01T00:00:00.000Z' }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).errors.deadline).toBe('Choose a deadline today or later.');
     expect(connectMock).not.toHaveBeenCalled();
   });
 

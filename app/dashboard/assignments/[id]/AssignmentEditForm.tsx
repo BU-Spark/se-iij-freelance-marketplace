@@ -46,7 +46,8 @@ export default function AssignmentEditForm({ assignment: a, onCancel, onSaved }:
   };
 
   const save = async () => {
-    const nextErrors: AssignmentErrors = { ...validateAssignment(draft) };
+    // an edit may keep a deadline that has already passed, so a closed post stays editable
+    const nextErrors: AssignmentErrors = { ...validateAssignment(draft, { previousDeadline: a.deadline }) };
     const compensationError = validateCompensation(draft.compensation);
     if (compensationError) nextErrors.compensation = compensationError;
     setErrors(nextErrors);

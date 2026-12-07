@@ -44,6 +44,7 @@ const roster: RosterMember[] = [
 const fillValidDraft = () => {
   fireEvent.click(screen.getByRole('button', { name: /editing/i }));
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'City council overnight vote' } });
+  fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '2030-01-05T12:00' } });
   // the slug is made from the title on submit, so there is nothing to type for it
   fireEvent.change(screen.getByLabelText('Compensation'), { target: { value: '750' } });
 };
@@ -110,6 +111,7 @@ describe('NewAssignmentDrawer', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByText('Give the assignment a title.')).toBeInTheDocument();
     expect(screen.getByText('Pick a project type.')).toBeInTheDocument();
+    expect(screen.getByText('Pick a deadline.')).toBeInTheDocument();
     expect(screen.getByText('Enter an amount greater than $0.')).toBeInTheDocument();
   });
 
