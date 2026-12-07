@@ -1,4 +1,3 @@
-import type { ApplicantUpdate } from '../types/applications.types';
 import type { Pitch, PitchStatus } from '../types/dashboard.types';
 import type { InboxItem, InboxSources } from '../types/inbox.types';
 import { assignmentDrawerHref } from './dashboard.utils';
@@ -15,49 +14,20 @@ const STATUS_TITLES: Partial<Record<PitchStatus, (title: string) => string>> = {
   declined: (title) => `${title} was declined`,
 };
 
-const APPLICANT_TITLES: Record<ApplicantUpdate['kind'], (title: string) => string> = {
-  applied: (title) => `applied to “${title}”`,
-  interested: (title) => `is interested in “${title}”`,
-  negotiating: (title) => `proposed changes to “${title}”`,
-  declined: (title) => `declined “${title}”`,
-};
-
 const quoted = (slug: string) => `“${pitchHeading(slug)}”`;
 
-export function editorUpdates(
-  pitches: InboxPitch[],
-  answers: InboxSources['answers'],
-  applicants: ApplicantUpdate[] = []
-): InboxItem[] {
-  return [
-    ...applicants.map(
-      (applicant): InboxItem => ({
-        key: `applicant:${applicant.assignmentId}:${applicant.freelancerId}:${applicant.kind}:${applicant.at}`,
-        kind: 'assignment',
-        title: `${applicant.name} ${APPLICANT_TITLES[applicant.kind](applicant.title)}`,
-        href: assignmentDrawerHref('/dashboard', applicant.assignmentId),
-        date: new Date(applicant.at),
-      })
-    ),
-    ...pitches.map(
-      (pitch): InboxItem => ({
-        key: `pitch:${pitch.id}:received`,
-        kind: 'pitch',
-        title: `${pitch.freelancer.name} sent you a pitch: ${quoted(pitch.slug)}`,
-        href: '/dashboard/pitches',
-        date: new Date(pitch.submittedAt),
-        handled: pitch.status !== 'new',
-      })
-    ),
-    ...answers.map(
-      (answer): InboxItem => ({
-        key: `answer:${answer.freelancerId}:${answer.response}:${answer.invitedAt}`,
-        kind: 'roster',
-        title: `${answer.name} ${answer.response} your roster notice`,
-        href: '/dashboard/roster',
-      })
-    ),
-  ];
+/** An editor hears about the pitches sent to them, and nothing else */
+export function editorUpdates(pitches: InboxPitch[]): InboxItem[] {
+  return pitches.map(
+    (pitch): InboxItem => ({
+      key: `pitch:${pitch.id}:received`,
+      kind: 'pitch',
+      title: `${pitch.freelancer.name} sent you a pitch: ${quoted(pitch.slug)}`,
+      href: '/dashboard/pitches',
+      date: new Date(pitch.submittedAt),
+      handled: pitch.status !== 'new',
+    })
+  );
 }
 
 export function freelancerUpdates(

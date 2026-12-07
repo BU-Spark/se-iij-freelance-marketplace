@@ -1,5 +1,5 @@
 import { listOpenAssignments, loadAssignmentViewer } from '../../lib/assignments';
-import { listInvitesForFreelancer, loadEditorRoster } from '../../lib/roster';
+import { listInvitesForFreelancer } from '../../lib/roster';
 import type { ProfileRole } from '../types/profile.types';
 import type { InboxSources } from '../types/inbox.types';
 
@@ -30,16 +30,6 @@ async function loadSavedBy(clerkId: string): Promise<InboxSources['savedBy']> {
   }));
 }
 
-async function loadAnswers(clerkId: string): Promise<InboxSources['answers']> {
-  const { members } = await loadEditorRoster(clerkId);
-
-  return members.flatMap(({ id, name, notified, inviteStatus, invitedAt = '' }) =>
-    notified && inviteStatus && inviteStatus !== 'pending'
-      ? [{ freelancerId: id, name, invitedAt, response: inviteStatus }]
-      : []
-  );
-}
-
 /** A failed read leaves that part of the inbox empty rather than blocking the page */
 const orEmpty = <T>(load: Promise<T[]>): Promise<T[]> =>
   load.catch((error) => {
@@ -47,15 +37,14 @@ const orEmpty = <T>(load: Promise<T[]>): Promise<T[]> =>
     return [];
   });
 
-/** The inbox updates read on the server, for whichever sides of the desk this person has */
+/** The inbox updates read on the server; an editor's pitches are fetched in the browser */
 export async function loadInboxSources(clerkId: string, roles: ProfileRole[]): Promise<InboxSources> {
   const freelancer = roles.includes('freelancer');
 
-  const [newAssignments, savedBy, answers] = await Promise.all([
+  const [newAssignments, savedBy] = await Promise.all([
     freelancer ? orEmpty(loadNewAssignments(clerkId)) : [],
     freelancer ? orEmpty(loadSavedBy(clerkId)) : [],
-    roles.includes('editor') ? orEmpty(loadAnswers(clerkId)) : [],
   ]);
 
-  return { newAssignments, savedBy, answers };
+  return { newAssignments, savedBy };
 }

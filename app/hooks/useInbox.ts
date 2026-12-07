@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
-import type { ApplicantUpdate } from '../types/applications.types';
 import type { ProfileRole } from '../types/profile.types';
 import type { InboxSources } from '../types/inbox.types';
 import { editorUpdates, freelancerUpdates, sortUpdates, type InboxPitch } from '../utils/inbox.utils';
@@ -38,7 +37,7 @@ const parse = (raw: string | null): string[] => {
   }
 };
 
-const NO_SOURCES: InboxSources = { newAssignments: [], savedBy: [], answers: [] };
+const NO_SOURCES: InboxSources = { newAssignments: [], savedBy: [] };
 
 /** The list behind one of the inbox's endpoints, or null when it cannot be read right now */
 async function readItems<T>(url: string): Promise<T[] | null> {
@@ -60,7 +59,6 @@ async function readItems<T>(url: string): Promise<T[] | null> {
 export function useInbox(role: ProfileRole, accountId = '', sources: InboxSources = NO_SOURCES) {
   const pathname = usePathname();
   const [loaded, setLoaded] = useState<{ role: ProfileRole; pitches: InboxPitch[] } | null>(null);
-  const [applicants, setApplicants] = useState<ApplicantUpdate[]>([]);
   const [checks, setChecks] = useState(0);
   /** checks for new updates now, without waiting for the timer */
   const refresh = useCallback(() => setChecks((count) => count + 1), []);
@@ -71,14 +69,8 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
 
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
-      const [pitches, applied] = await Promise.all([
-        readItems<InboxPitch>(role === 'editor' ? '/api/pitches' : '/api/pitches?scope=sent'),
-        // only editors are applied to
-        role === 'editor' ? readItems<ApplicantUpdate>('/api/applications') : null,
-      ]);
-      if (cancelled) return;
-      if (pitches) setLoaded({ role, pitches });
-      if (applied) setApplicants(applied);
+      const pitches = await readItems<InboxPitch>(role === 'editor' ? '/api/pitches' : '/api/pitches?scope=sent');
+      if (!cancelled && pitches) setLoaded({ role, pitches });
     };
 
     void load();
@@ -103,10 +95,7 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
   const pitches = loaded?.role === role ? loaded.pitches : null;
 
   const items = useMemo(() => {
-    const updates =
-      role === 'editor'
-        ? editorUpdates(pitches ?? [], sources.answers, applicants)
-        : freelancerUpdates(pitches ?? [], sources);
+    const updates = role === 'editor' ? editorUpdates(pitches ?? []) : freelancerUpdates(pitches ?? [], sources);
     const read = new Set(parse(raw));
 
     return sortUpdates(
@@ -116,7 +105,7 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
         unread: raw !== null && !item.handled && !read.has(item.key),
       }))
     );
-  }, [role, pitches, applicants, sources, raw]);
+  }, [role, pitches, sources, raw]);
 
   const markRead = (keys: string[]) => {
     try {

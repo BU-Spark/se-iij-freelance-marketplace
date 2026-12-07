@@ -2,15 +2,14 @@
  * @jest-environment node
  */
 import { listOpenAssignments, loadAssignmentViewer } from '../../lib/assignments';
-import { listInvitesForFreelancer, loadEditorRoster } from '../../lib/roster';
+import { listInvitesForFreelancer } from '../../lib/roster';
 import { loadInboxSources } from './loadInboxSources';
 
 jest.mock('../../lib/assignments', () => ({ listOpenAssignments: jest.fn(), loadAssignmentViewer: jest.fn() }));
-jest.mock('../../lib/roster', () => ({ listInvitesForFreelancer: jest.fn(), loadEditorRoster: jest.fn() }));
+jest.mock('../../lib/roster', () => ({ listInvitesForFreelancer: jest.fn() }));
 
 const openMock = listOpenAssignments as jest.Mock;
 const invitesMock = listInvitesForFreelancer as jest.Mock;
-const rosterMock = loadEditorRoster as jest.Mock;
 
 const post = (id: string, daysAgo: number, createdByUserId = 'someone') => ({
   id,
@@ -25,7 +24,6 @@ describe('loadInboxSources', () => {
     (loadAssignmentViewer as jest.Mock).mockResolvedValue({ userId: 'me', roles: ['freelancer'] });
     openMock.mockResolvedValue([]);
     invitesMock.mockResolvedValue([]);
-    rosterMock.mockResolvedValue({ members: [] });
   });
 
   it('keeps only recent assignments that someone else posted', async () => {
@@ -35,22 +33,12 @@ describe('loadInboxSources', () => {
 
     expect(newAssignments.map(({ id }) => id)).toEqual(['recent']);
     expect(newAssignments[0].editorName).toBe('An editor');
-    expect(rosterMock).not.toHaveBeenCalled();
   });
 
-  it('keeps only answers to roster notices the editor sent', async () => {
-    rosterMock.mockResolvedValue({
-      members: [
-        { id: 'yes', name: 'A', notified: true, inviteStatus: 'accepted' },
-        { id: 'waiting', name: 'B', notified: true, inviteStatus: 'pending' },
-        { id: 'silent', name: 'C', notified: false, inviteStatus: 'accepted' },
-      ],
-    });
-
-    const { answers } = await loadInboxSources('clerk-1', ['editor']);
-
-    expect(answers.map(({ freelancerId }) => freelancerId)).toEqual(['yes']);
+  it('reads nothing on the server for an editor', async () => {
+    expect(await loadInboxSources('clerk-1', ['editor'])).toEqual({ newAssignments: [], savedBy: [] });
     expect(openMock).not.toHaveBeenCalled();
+    expect(invitesMock).not.toHaveBeenCalled();
   });
 
   it('keeps the rest of the inbox when one read fails', async () => {
