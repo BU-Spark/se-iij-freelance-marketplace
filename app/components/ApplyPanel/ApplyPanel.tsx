@@ -5,9 +5,8 @@ import type { Application } from '../../types/applications.types';
 import type { Assignment } from '../../types/assignments.types';
 import { formatCompensation } from '../../utils/assignment.utils';
 import ApplicationDialog, { formatDue } from './ApplicationDialog';
-import { emptyDraft, toDraft, type ApplicationDraft } from './application.utils';
+import { useApplication } from './useApplication';
 import styles from './ApplyPanel.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
 
 type ApplyPanelProps = {
   assignment: Assignment;
@@ -15,73 +14,14 @@ type ApplyPanelProps = {
   application?: Application | null;
 };
 
-// unsent changes survive closing the drawer, but not a page reload
-const drafts = new Map<string, ApplicationDraft>();
-/** the links from the last application, so they don't have to be pasted again */
-let lastSamples: string[] = [];
-
 /** The freelancer's apply bar, pinned to the bottom of the assignment drawer */
 export default function ApplyPanel({ assignment, application = null }: ApplyPanelProps) {
-  const { id, title } = assignment;
-  const [sent, setSent] = useState(application);
-  const [draft, setDraft] = useState(() => drafts.get(id));
-  const [open, setOpen] = useState(false);
+  const { title } = assignment;
+  const { sent, draft, current, open, setOpen, busy, error, change, send, withdraw } = useApplication(
+    assignment.id,
+    application
+  );
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  const current = draft ?? (sent ? toDraft(sent) : emptyDraft(lastSamples));
-  const url = `/api/assignments/${encodeURIComponent(id)}/application`;
-
-  const change = (next: ApplicationDraft) => {
-    drafts.set(id, next);
-    setDraft(next);
-    setError('');
-  };
-
-  /** One request at a time; a failure keeps what was typed and says why */
-  const call = async (init: RequestInit, fallback: string) => {
-    setBusy(true);
-    setError('');
-    try {
-      const response = await fetch(url, init);
-      const body = (await readJson(response)) as { application?: Application; error?: string } | null;
-      if (!response.ok) throw new Error(errorMessage(body, fallback));
-      return body ?? {};
-    } catch (cause) {
-      console.error(fallback, cause);
-      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : fallback);
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const send = async () => {
-    if (busy) return;
-    const body = await call(
-      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(current) },
-      'Your application could not be sent. Please try again.'
-    );
-    if (!body?.application) return;
-
-    lastSamples = current.samples.filter((sample) => sample.trim());
-    drafts.delete(id);
-    setSent(body.application);
-    setDraft(undefined);
-    setOpen(false);
-  };
-
-  const withdraw = async () => {
-    if (busy) return;
-    const body = await call({ method: 'DELETE' }, 'Your application could not be withdrawn. Please try again.');
-    if (!body) return;
-
-    // keep what they wrote as a draft, in case they apply again
-    if (sent) change(toDraft(sent));
-    setSent(null);
-    setConfirming(false);
-  };
 
   const pay = formatCompensation(assignment.compensation);
   const summary = [pay, assignment.deadline && `Due ${formatDue(assignment.deadline)}`].filter(Boolean).join(' · ');
@@ -111,7 +51,14 @@ export default function ApplyPanel({ assignment, application = null }: ApplyPane
               <button type="button" className={styles.secondary} onClick={() => setConfirming(false)}>
                 Keep it
               </button>
-              <button type="button" className={styles.danger} disabled={busy} onClick={() => void withdraw()}>
+              <button
+                type="button"
+                className={styles.danger}
+                disabled={busy}
+                onClick={async () => {
+                  if (await withdraw()) setConfirming(false);
+                }}
+              >
                 Yes, withdraw
               </button>
             </>
