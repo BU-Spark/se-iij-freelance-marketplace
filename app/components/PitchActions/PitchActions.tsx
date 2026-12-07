@@ -12,16 +12,34 @@ type PitchActionsProps = {
   freelancerName: string;
   savedFeedback?: PitchFeedback;
   onSubmitFeedback: (feedback: PitchFeedback) => void;
+  /** what the editor is reviewing; applications use the same steps with their own wording */
+  subject?: 'pitch' | 'application';
 };
 
 /** The three ways an editor can answer a pitch; this is step one of the review */
-const DECISIONS: { decision: Decision; label: string; hint: string }[] = [
-  { decision: 'revision_requested', label: 'Negotiate', hint: 'Ask for a revision before deciding' },
-  { decision: 'accepted', label: 'Accept', hint: 'Greenlight the pitch as it stands' },
-  { decision: 'rejected', label: 'Decline', hint: 'Pass on the pitch with your notes' },
+const DECISIONS: { decision: Decision; label: string }[] = [
+  { decision: 'revision_requested', label: 'Negotiate' },
+  { decision: 'accepted', label: 'Accept' },
+  { decision: 'rejected', label: 'Decline' },
 ];
 
-export default function PitchActions({ status, freelancerName, savedFeedback, onSubmitFeedback }: PitchActionsProps) {
+/** The hint under each choice, worded for whatever is being reviewed */
+function decisionHint(decision: Decision, subject: 'pitch' | 'application') {
+  if (decision === 'revision_requested') return 'Ask for a revision before deciding';
+  if (decision === 'accepted') {
+    return subject === 'application' ? 'Approve the application as it stands' : 'Greenlight the pitch as it stands';
+  }
+  return `Pass on the ${subject} with your notes`;
+}
+
+export default function PitchActions({
+  status,
+  freelancerName,
+  savedFeedback,
+  onSubmitFeedback,
+  subject = 'pitch',
+}: PitchActionsProps) {
+  const subjectArticle = subject === 'application' ? 'an application' : 'a pitch';
   // Step one picks the action, step two collects the notes that go with it.
   const [decision, setDecision] = useState<Decision | null>(savedFeedback?.decision ?? null);
   const [comments, setComments] = useState(savedFeedback?.comments ?? '');
@@ -57,21 +75,25 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
   };
 
   return (
-    <section className={styles.actions} aria-label="Review this pitch">
+    <section className={styles.actions} aria-label={`Review this ${subject}`}>
       <p className={styles.note}>
         {decision
           ? `Share notes with ${freelancerName} to go with your ${decisionLabel(decision).toLowerCase()} decision.`
           : current
             ? `You have already answered ${freelancerName}. Pick another option only to change your decision.`
-            : `Choose how to respond to ${freelancerName}. Opening a pitch only marks it reviewed — nothing is sent until you submit.`}
+            : `Choose how to respond to ${freelancerName}. Opening ${subjectArticle} only marks it reviewed — nothing is sent until you submit.`}
       </p>
       <p className={styles.currentStatus}>
         Current status: <PitchStatusPill status={status} size="large" />
       </p>
 
       {decision === null ? (
-        <div className={styles.choices} role="group" aria-label="Pitch decision">
-          {DECISIONS.map(({ decision: value, label, hint }) => (
+        <div
+          className={styles.choices}
+          role="group"
+          aria-label={subject === 'application' ? 'Application decision' : 'Pitch decision'}
+        >
+          {DECISIONS.map(({ decision: value, label }) => (
             <button
               key={value}
               type="button"
@@ -86,7 +108,7 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
                 {label}
                 {value === current && <span className={styles.currentTag}>Current decision</span>}
               </span>
-              <span className={styles.choiceHint}>{hint}</span>
+              <span className={styles.choiceHint}>{decisionHint(value, subject)}</span>
             </button>
           ))}
         </div>
@@ -140,8 +162,8 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
             </button>
             {submitted && (
               <span role="status">
-                Feedback added for this session. Current pitch status: {PITCH_STATUS_LABEL[statusForDecision(decision)]}
-                .
+                Feedback added for this session. Current {subject} status:{' '}
+                {PITCH_STATUS_LABEL[statusForDecision(decision)]}.
               </span>
             )}
           </div>
@@ -149,7 +171,7 @@ export default function PitchActions({ status, freelancerName, savedFeedback, on
       )}
 
       {savedFeedback && (
-        <section className={styles.savedFeedback} aria-label="Latest pitch feedback">
+        <section className={styles.savedFeedback} aria-label={`Latest ${subject} feedback`}>
           <h3>Latest session feedback: {decisionLabel(savedFeedback.decision)}</h3>
           <p>Comments: {savedFeedback.comments}</p>
           {savedFeedback.strengths && <p>Strengths: {savedFeedback.strengths}</p>}
