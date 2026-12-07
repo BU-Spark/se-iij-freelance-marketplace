@@ -25,7 +25,6 @@ export default function OrgDetailsForm() {
             }}
           />
         </OrgSignupShell>
-        {/* outside the shell: its panel's entrance animation would trap a fixed popup inside it */}
         {popupOpen && <OrgPostedPopup name={posted.name.trim()} onClose={() => setPopupOpen(false)} />}
       </>
     );

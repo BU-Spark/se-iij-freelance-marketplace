@@ -37,8 +37,12 @@ export default function AssignmentDrawer({
 
   useDialogBehavior(panelRef, {
     onEscape: () => router.push(closeHref, { scroll: false }),
-    // a popup open inside the drawer takes Escape for itself
-    canEscape: () => !panelRef.current?.querySelector('[role="dialog"]'),
+    // a popup opened from the drawer is portalled to the body, so it is not a DOM descendant;
+    // the dialog last in the document is the one on top and takes Escape for itself
+    canEscape: () => {
+      const open = document.querySelectorAll('[role="dialog"]');
+      return open[open.length - 1] === panelRef.current;
+    },
     restoreFocus: false,
   });
 
