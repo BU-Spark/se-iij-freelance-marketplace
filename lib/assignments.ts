@@ -354,11 +354,7 @@ export function toAssignmentResponse(row: AssignmentResponseRow): AssignmentResp
     return { kind: 'declined', at };
   }
 
-  if (row.kind === 'negotiating') {
-    return { kind: 'negotiating', proposal: row.proposal ?? '', at };
-  }
-
-  return { kind: 'interested', at };
+  return { kind: 'negotiating', proposal: row.proposal ?? '', at };
 }
 
 /** Every answer this freelancer has saved, keyed by assignment id */
@@ -367,6 +363,7 @@ export async function listAssignmentResponses(freelancerUserId: string): Promise
     `SELECT assignment_id, freelancer_user_id, kind, reasons, note, proposal, answered_at
        FROM assignment_responses
       WHERE freelancer_user_id = $1
+        AND kind IN ('declined', 'negotiating')
       ORDER BY answered_at DESC`,
     [freelancerUserId]
   );
@@ -376,7 +373,7 @@ export async function listAssignmentResponses(freelancerUserId: string): Promise
 
 /**
  * Saves the freelancer's answer, replacing any earlier one. Every kind-specific column is written
- * each time, so changing from "declined" to "interested" does not leave old reasons behind.
+ * each time, so changing from "declined" to "negotiating" does not leave old reasons behind.
  * The server stamps the time; the caller only chooses how to answer.
  */
 export async function saveAssignmentResponse(

@@ -101,7 +101,8 @@ const answersWhere = (scope: string) => `
     FROM assignment_responses x
     JOIN assignments a ON a.id = x.assignment_id
     JOIN users u ON u.id = x.freelancer_user_id
-   WHERE ${scope} AND x.freelancer_user_id <> a.created_by_user_id`;
+   WHERE ${scope} AND x.freelancer_user_id <> a.created_by_user_id
+     AND x.kind IN ('declined', 'negotiating')`;
 
 /** 42P01 = the table is not there yet, on a database that has not been migrated */
 const isMissingTable = (error: unknown) => (error as { code?: string }).code === '42P01';

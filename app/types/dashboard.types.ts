@@ -94,7 +94,6 @@ export type DeskAssignment = {
   organizationName?: string;
   /** the editor who posted it; only the organization view shows it, since the desk is your own posts */
   createdByName?: string;
-  interestedIds: string[];
   invitedIds?: string[];
   /** expanded view of the assignment; only assignments saved in the database have one */
   href?: string;

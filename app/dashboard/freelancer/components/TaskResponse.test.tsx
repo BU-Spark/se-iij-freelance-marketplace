@@ -23,7 +23,7 @@ it('offers Apply on an open call, with no decline, interest or negotiation butto
   render(<TaskResponse assignment={assignment('a-1')} respond={jest.fn(ok)} withdraw={jest.fn(ok)} />);
   expect(screen.getByText('Apply to be considered.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Apply: Budget vote' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /decline|interested|negotiate/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /decline|negotiate/i })).not.toBeInTheDocument();
 });
 
 it('opens the application form straight from the card and sends it', async () => {
@@ -64,32 +64,20 @@ it('declines an invitation in one click, with no feedback dialog', async () => {
   expect(screen.queryByRole('button', { name: 'Send decline' })).not.toBeInTheDocument();
 });
 
-it('keeps signalling interest available on an invitation', async () => {
-  const respond = jest.fn(ok);
-  render(<TaskResponse assignment={assignment('a-5')} canDecline respond={respond} withdraw={jest.fn(ok)} />);
-  expect(screen.getByText('Signal interest to be considered.')).toBeInTheDocument();
-  // an invitation cannot be applied to: the server only takes applications for open work
-  expect(screen.queryByRole('button', { name: /^Apply/ })).not.toBeInTheDocument();
+it('offers Apply and Decline on an invitation', () => {
+  render(<TaskResponse assignment={assignment('a-5')} canDecline respond={jest.fn(ok)} withdraw={jest.fn(ok)} />);
 
-  await userEvent.click(screen.getByRole('button', { name: "I'm interested" }));
-
-  expect(respond).toHaveBeenCalledWith({ kind: 'interested' });
+  expect(screen.getByText('You were invited to this assignment. Apply to be considered.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Decline' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Apply: Budget vote' })).toBeInTheDocument();
 });
 
-it('takes interest back when "Interested ✓" is clicked again', async () => {
-  const withdraw = jest.fn(ok);
-  render(
-    <TaskResponse
-      assignment={assignment('a-5')}
-      canDecline
-      response={{ kind: 'interested', at }}
-      respond={jest.fn(ok)}
-      withdraw={withdraw}
-    />
-  );
-  expect(screen.getByText("You've signaled interest. The editor will follow up.")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Interested ✓' }));
-  expect(withdraw).toHaveBeenCalled();
+it('opens the application form from an invitation too', async () => {
+  render(<TaskResponse assignment={assignment('a-5b')} canDecline respond={jest.fn(ok)} withdraw={jest.fn(ok)} />);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Apply: Budget vote' }));
+
+  expect(screen.getByRole('dialog', { name: 'Apply for this assignment' })).toBeInTheDocument();
 });
 
 it('offers Undo after hiding an invitation', async () => {

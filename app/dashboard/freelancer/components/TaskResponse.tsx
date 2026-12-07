@@ -21,17 +21,10 @@ export type TaskResponseProps = {
   hidden?: boolean;
 };
 
-const MESSAGE: Record<AssignmentResponse['kind'] | 'none', string> = {
-  none: 'Signal interest to be considered.',
-  interested: "You've signaled interest. The editor will follow up.",
-  negotiating: 'Your proposed changes are with the editor.',
-  declined: 'You passed on this assignment.',
-};
-
 /**
- * How a freelancer answers a task card. An open call takes an application, opened straight from the
- * card. An invitation can only be declined or answered with interest: declining quietly hides the
- * card from the feed, the toast takes it back, and the Hidden filter can restore it later.
+ * How a freelancer answers a task card. Both open calls and invitations take a full application,
+ * opened straight from the card. An invitation can also be declined: that quietly hides the card
+ * from the feed, the toast takes it back, and the Hidden filter can restore it later.
  */
 export function TaskResponse({
   assignment,
@@ -47,7 +40,7 @@ export function TaskResponse({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { showToast } = useToast();
-  const kind = response?.kind;
+  const declined = response?.kind === 'declined';
 
   const run = async (action: () => Promise<ResponseResult>) => {
     setBusy(true);
@@ -101,53 +94,42 @@ export function TaskResponse({
     );
   }
 
-  // an invitation has no application to offer, so it keeps the interest answer
+  // an invitation keeps the normal application flow, with a decline that only hides the card
   const invited = canDecline;
-  const message = invited
-    ? MESSAGE[kind ?? 'none']
-    : apply.sent
-      ? `✓ Applied ${formatDue(new Date(apply.sent.sentAt))}`
-      : apply.draft
-        ? 'Draft saved. Finish your application to be considered.'
+  const message = apply.sent
+    ? `✓ Applied ${formatDue(new Date(apply.sent.sentAt))}`
+    : apply.draft
+      ? 'Draft saved. Finish your application to be considered.'
+      : invited
+        ? 'You were invited to this assignment. Apply to be considered.'
         : 'Apply to be considered.';
-  const problem = error ?? (!invited && !apply.open && apply.error);
+
+  const problem = error ?? (!apply.open && apply.error);
 
   return (
     <>
       <div className={styles.response}>
         <div className={styles.row}>
-          <p className={!invited && apply.sent ? styles.applied : styles.message}>{message}</p>
+          <p className={apply.sent ? styles.applied : styles.message}>{message}</p>
           <div className={styles.buttons}>
-            {invited ? (
-              <>
-                <button
-                  type="button"
-                  className={kind === 'declined' ? styles.selected : styles.secondary}
-                  disabled={busy}
-                  onClick={() => void decline()}
-                >
-                  {kind === 'declined' ? 'Declined' : 'Decline'}
-                </button>
-                <button
-                  type="button"
-                  className={kind === 'interested' ? styles.selected : styles.primary}
-                  disabled={busy}
-                  aria-pressed={kind === 'interested'}
-                  onClick={() => run(kind === 'interested' ? withdraw : () => respond({ kind: 'interested' }))}
-                >
-                  {kind === 'interested' ? 'Interested ✓' : "I'm interested"}
-                </button>
-              </>
-            ) : (
+            {invited && (
               <button
                 type="button"
-                className={apply.sent ? styles.secondary : styles.primary}
-                aria-label={`${apply.sent ? 'View or edit application' : apply.draft ? 'Continue application' : 'Apply'}: ${title}`}
-                onClick={() => apply.setOpen(true)}
+                className={declined ? styles.selected : styles.secondary}
+                disabled={busy}
+                onClick={() => void decline()}
               >
-                {apply.sent ? 'View or edit' : apply.draft ? 'Continue application' : 'Apply'}
+                {declined ? 'Declined' : 'Decline'}
               </button>
             )}
+            <button
+              type="button"
+              className={apply.sent ? styles.secondary : styles.primary}
+              aria-label={`${apply.sent ? 'View or edit application' : apply.draft ? 'Continue application' : 'Apply'}: ${title}`}
+              onClick={() => apply.setOpen(true)}
+            >
+              {apply.sent ? 'View or edit' : apply.draft ? 'Continue application' : 'Apply'}
+            </button>
           </div>
         </div>
         {problem && (

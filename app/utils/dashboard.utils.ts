@@ -78,7 +78,7 @@ export function countByStatus(assignments: DeskAssignment[]): Record<AssignmentS
 
 /**
  * Adapts an assignment posted to the database to the desk card shape.
- * Invites, interest and a structured rate only exist in the sample desk data,
+ * Invites and a structured rate only exist in the sample desk data,
  * so those fields are left empty and the raw compensation text is shown instead.
  */
 export function toDeskAssignment(a: Assignment): DeskAssignment {
@@ -95,7 +95,6 @@ export function toDeskAssignment(a: Assignment): DeskAssignment {
     organizationId: a.organizationId,
     organizationName: a.organizationName,
     createdByName: a.createdByName,
-    interestedIds: [],
     invitedIds: a.invitedUserIds,
     assignedToId: a.assignedToUserId ?? undefined,
     updatedAt: a.updatedAt,
@@ -224,27 +223,11 @@ export function postedAssignmentRelevanceFields(assignment: Assignment): Relevan
   ];
 }
 
-/** One person in the Review candidates list */
-export type Candidate = {
-  member: RosterMember;
-  /** true = said they're interested; false = invited but hasn't answered yet */
-  interested: boolean;
-};
+/** Everyone invited to an assignment, in the order the roster lists them */
+export function invitedCandidates(assignment: DeskAssignment, roster: RosterMember[]): RosterMember[] {
+  const ids = new Set(assignment.invitedIds ?? []);
 
-/** Everyone invited to or interested in an assignment, interested people first */
-export function candidatesFor(assignment: DeskAssignment, roster: RosterMember[]): Candidate[] {
-  // join both id lists; Set removes people who are in both
-  const ids = Array.from(new Set([...assignment.interestedIds, ...(assignment.invitedIds ?? [])]));
-
-  return (
-    ids
-      // turn each id into the full roster person (skip ids that aren't on the roster)
-      .map((id) => roster.find((m) => m.id === id))
-      .filter((m): m is RosterMember => m !== undefined)
-      .map((member) => ({ member, interested: assignment.interestedIds.includes(member.id) }))
-      // interested (true) before waiting (false)
-      .sort((a, b) => Number(b.interested) - Number(a.interested))
-  );
+  return roster.filter((member) => ids.has(member.id));
 }
 /** "just now", "15m ago", "3h ago", "2d ago", or "Jun 3" for anything older than a week */
 export function timeAgo(date: Date, now: Date = new Date()): string {

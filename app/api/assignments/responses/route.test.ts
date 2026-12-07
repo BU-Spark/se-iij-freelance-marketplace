@@ -15,7 +15,7 @@ const actingMock = getActingUserId as jest.Mock;
 const viewerMock = loadAssignmentViewer as jest.Mock;
 const listMock = listAssignmentResponses as jest.Mock;
 
-const saved = { 'assignment-1': { kind: 'interested', at: '2026-12-01T09:30:00.000Z' } };
+const saved = { 'assignment-1': { kind: 'declined', at: '2026-12-01T09:30:00.000Z' } };
 
 beforeEach(() => {
   jest.resetAllMocks();

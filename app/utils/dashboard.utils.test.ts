@@ -10,7 +10,7 @@ import {
   hourSlots,
   initials,
   slotLabel,
-  candidatesFor,
+  invitedCandidates,
   assignmentRelevanceFields,
   matchesQuery,
   searchAssignments,
@@ -122,7 +122,6 @@ describe('dashboard utils', () => {
         length: '800 words',
         compensation: '750',
         organizationId: 'org-1',
-        interestedIds: [],
         invitedIds: ['u2'],
         updatedAt: new Date(2030, 0, 1),
         href: '/dashboard?assignment=a1',
@@ -133,28 +132,24 @@ describe('dashboard utils', () => {
   it('counts everyone not marked off as on the roster', () => {
     expect(countOnRoster(ROSTER)).toBe(ROSTER.length - 1);
   });
-  describe('candidatesFor', () => {
+  describe('invitedCandidates', () => {
     const byId = (id: string) => SAMPLE_ASSIGNMENTS.find((a) => a.id === id)!;
 
-    it('lists everyone invited or interested, interested first', () => {
-      const list = candidatesFor(byId('election-d4'), ROSTER);
-      expect(list.map((c) => c.member.id)).toEqual(['marcus', 'satoshi', 'amara', 'jonah']);
-      expect(list.map((c) => c.interested)).toEqual([true, true, true, false]);
+    it('lists the people invited, in roster order', () => {
+      const list = invitedCandidates(byId('election-d4'), ROSTER);
+      expect(list.map((member) => member.id)).toEqual(['marcus', 'satoshi', 'amara', 'jonah']);
     });
 
-    it('shows invited people who have not answered yet', () => {
-      const list = candidatesFor(byId('port-oped'), ROSTER);
-      expect(list).toEqual([{ member: ROSTER.find((m) => m.id === 'elena'), interested: false }]);
+    it('shows a single invited person', () => {
+      expect(invitedCandidates(byId('port-oped'), ROSTER)).toEqual([ROSTER.find((m) => m.id === 'elena')]);
     });
 
-    it('includes interested people even if they were not invited', () => {
-      const list = candidatesFor(byId('harbor-market'), ROSTER);
-      expect(list.map((c) => c.member.id)).toEqual(['amara']);
+    it('lists nobody when the assignment has no invites', () => {
+      expect(invitedCandidates(byId('harbor-market'), ROSTER)).toEqual([]);
     });
 
     it('skips ids that are not on the roster', () => {
-      const list = candidatesFor({ ...byId('port-oped'), invitedIds: ['nobody'] }, ROSTER);
-      expect(list).toEqual([]);
+      expect(invitedCandidates({ ...byId('port-oped'), invitedIds: ['nobody'] }, ROSTER)).toEqual([]);
     });
   });
 });

@@ -76,7 +76,7 @@ beforeEach(() => {
   viewerMock.mockResolvedValue(freelancer);
   getMock.mockResolvedValue(assignment);
   canAnswerMock.mockReturnValue(true);
-  saveMock.mockResolvedValue({ kind: 'interested', at: '2026-12-01T09:30:00.000Z' });
+  saveMock.mockResolvedValue({ kind: 'declined', at: '2026-12-01T09:30:00.000Z' });
   deleteMock.mockResolvedValue(true);
 });
 
@@ -84,7 +84,7 @@ describe('PUT /api/assignments/[id]/response', () => {
   it('rejects anonymous requests', async () => {
     sessionMock.mockResolvedValue(session({ actorClerkId: null, actingClerkId: null }));
 
-    const response = await put({ kind: 'interested' });
+    const response = await put({ kind: 'declined' });
 
     expect(response.status).toBe(401);
     expect(getMock).not.toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe('PUT /api/assignments/[id]/response', () => {
       session({ actorClerkId: 'clerk-admin', actingClerkId: 'clerk-5', viewAs: { targetClerkId: 'clerk-5' } })
     );
 
-    const response = await put({ kind: 'interested' });
+    const response = await put({ kind: 'declined' });
 
     expect(response.status).toBe(403);
     expect(viewerMock).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('PUT /api/assignments/[id]/response', () => {
   it('rejects editors', async () => {
     viewerMock.mockResolvedValue({ userId: 'user-1', roles: ['editor'], organizationId: 'org-1' });
 
-    const response = await put({ kind: 'interested' });
+    const response = await put({ kind: 'declined' });
 
     expect(response.status).toBe(403);
     expect(getMock).not.toHaveBeenCalled();
@@ -120,6 +120,7 @@ describe('PUT /api/assignments/[id]/response', () => {
 
   it('rejects an answer that does not match one of the kinds', async () => {
     expect((await put({ kind: 'negotiating', proposal: '   ' })).status).toBe(400);
+    expect((await put({ kind: 'interested' })).status).toBe(400);
     expect((await put({ kind: 'maybe' })).status).toBe(400);
     expect(getMock).not.toHaveBeenCalled();
   });
@@ -138,7 +139,7 @@ describe('PUT /api/assignments/[id]/response', () => {
   it('hides a missing assignment behind a 404', async () => {
     getMock.mockResolvedValue(null);
 
-    const response = await put({ kind: 'interested' });
+    const response = await put({ kind: 'declined' });
 
     expect(response.status).toBe(404);
     expect(saveMock).not.toHaveBeenCalled();
@@ -147,7 +148,7 @@ describe('PUT /api/assignments/[id]/response', () => {
   it('refuses an assignment that is no longer taking answers', async () => {
     canAnswerMock.mockReturnValue(false);
 
-    const response = await put({ kind: 'interested' });
+    const response = await put({ kind: 'declined' });
 
     expect(response.status).toBe(409);
     expect(saveMock).not.toHaveBeenCalled();
@@ -158,7 +159,7 @@ describe('PUT /api/assignments/[id]/response', () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      response: { kind: 'interested', at: '2026-12-01T09:30:00.000Z' },
+      response: { kind: 'declined', at: '2026-12-01T09:30:00.000Z' },
     });
     expect(saveMock).toHaveBeenCalledWith(ASSIGNMENT_ID, 'user-5', {
       kind: 'negotiating',

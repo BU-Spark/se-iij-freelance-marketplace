@@ -34,7 +34,7 @@ describe('isHiddenAssignment', () => {
     // an open call nobody invited them to can be ignored, not declined
     expect(isHiddenAssignment({ ...invited, invitedIds: [] }, 'me', decline)).toBe(false);
     // some other answer does not hide anything
-    expect(isHiddenAssignment(invited, 'me', { kind: 'interested', at: decline.at })).toBe(false);
+    expect(isHiddenAssignment(invited, 'me', { kind: 'negotiating', proposal: '', at: decline.at })).toBe(false);
     // an invitation for someone else is not this freelancer's to hide
     expect(isHiddenAssignment(invited, 'someone-else', decline)).toBe(false);
   });

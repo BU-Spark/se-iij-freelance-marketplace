@@ -88,7 +88,7 @@ describe('AssignmentsColumn', () => {
 
     fireEvent.click(within(cardFor(election)).getByRole('button', { name: /review candidates/i }));
     const dialog = screen.getByRole('dialog', { name: election });
-    expect(within(dialog).getByText(/4 invited · 3 signaled interest/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/4 invited\. Pick one to assign\./)).toBeInTheDocument();
     // a candidate who has not answered can still be assigned
     expect(within(dialog).getByRole('button', { name: 'Assign Jonah Weiss' })).toBeEnabled();
 
@@ -109,7 +109,7 @@ describe('AssignmentsColumn', () => {
 
     fireEvent.click(within(cardFor(election)).getByRole('button', { name: /review candidates/i }));
     const dialog = screen.getByRole('dialog', { name: election });
-    expect(within(dialog).getByText('Awaiting response')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Awaiting response')).toHaveLength(4);
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Assign Jonah Weiss' }));
 

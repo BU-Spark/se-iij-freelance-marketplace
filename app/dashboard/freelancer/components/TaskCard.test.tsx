@@ -25,7 +25,6 @@ const databaseTask: DeskAssignment = {
   location: 'Remote',
   length: '800 words',
   compensation: '750',
-  interestedIds: [],
 };
 
 it('falls back to the raw compensation when there is no structured rate', () => {

@@ -22,9 +22,9 @@ describe('listApplicantUpdates', () => {
 
   it('merges applications with answers, newest first', async () => {
     queryMock.mockResolvedValueOnce({ rows: [row('applied', '2026-12-01')] });
-    queryMock.mockResolvedValueOnce({ rows: [row('interested', '2026-12-02')] });
+    queryMock.mockResolvedValueOnce({ rows: [row('negotiating', '2026-12-02')] });
 
-    expect((await listApplicantUpdates(EDITOR)).map((item) => item.kind)).toEqual(['interested', 'applied']);
+    expect((await listApplicantUpdates(EDITOR)).map((item) => item.kind)).toEqual(['negotiating', 'applied']);
   });
 
   it('includes declines, so the editor hears about them', async () => {
@@ -38,7 +38,7 @@ describe('listApplicantUpdates', () => {
   it('still lists answers before the applications table exists', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     queryMock.mockRejectedValueOnce({ code: '42P01' });
-    queryMock.mockResolvedValueOnce({ rows: [row('interested', '2026-12-02')] });
+    queryMock.mockResolvedValueOnce({ rows: [row('negotiating', '2026-12-02')] });
 
     expect(await listApplicantUpdates(EDITOR)).toHaveLength(1);
   });

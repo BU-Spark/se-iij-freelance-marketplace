@@ -46,7 +46,6 @@ export type FreelancerDashboardProps = {
 };
 
 const ANSWER_LABEL: Record<AssignmentResponse['kind'], string> = {
-  interested: 'Interested',
   negotiating: 'Negotiating',
   declined: 'Declined',
 };

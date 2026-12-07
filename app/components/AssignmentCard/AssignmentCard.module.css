@@ -129,12 +129,12 @@
   font-weight: 500;
 }
 
-.interest {
+.candidates {
   margin: 0;
   font-size: 14px;
   color: #4a5468;
 }
-/* interest line + "Review candidates →" */
+/* invited-candidate line + "Review candidates →" */
 .footer {
   display: flex;
   align-items: center;

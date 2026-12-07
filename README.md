@@ -208,15 +208,15 @@ and, if the listed pay does not suit them, a proposed rate. Applications live in
 `assignment_applications`, one per freelancer per assignment: sending again rewrites it and
 withdrawing deletes it. Run `npm run db:migrate` to create the table.
 
-Only the editor who posted the assignment reads them. Applications, "I'm interested", negotiate
-answers and declines reach that editor's header inbox, which checks every 30 seconds, and are
-listed under Responses when the assignment is opened. No email is sent, and nobody can apply to
-their own post. Someone who is both an editor and a freelancer can also read other newsrooms' open
-assignments, so they have something to apply to.
+Only the editor who posted the assignment reads them. Applications, negotiate answers and declines
+reach that editor's header inbox, which checks every 30 seconds, and are listed under Responses when
+the assignment is opened. No email is sent, and nobody can apply to their own post. Someone who is
+both an editor and a freelancer can also read other newsrooms' open assignments, so they have
+something to apply to.
 
 Ticking freelancers in the New Assignment drawer sends invites instead of an open call: the post is
-saved as `invited`, only those freelancers see it in their feed, and their answers come back to the
-editor. An invitee's **Decline** is a quiet hide — no reasons or note are collected. The card leaves
+saved as `invited`, only those freelancers see it in their feed, and they answer by applying or
+declining. An invitee's **Decline** is a quiet hide — no reasons or note are collected. The card leaves
 the feed (with an Undo in the toast) and can be restored from the feed's **Hidden** filter. Editing
 the post clears the stored decline, so the work reaches the freelancer again. Run
 `npm run db:migrate` to create the `assignment_invites` table.

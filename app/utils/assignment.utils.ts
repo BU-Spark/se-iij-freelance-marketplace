@@ -105,11 +105,9 @@ export function parseInvitedUserIds(value: unknown): string[] | null {
 
 /**
  * Reads a freelancer's answer defensively. Returns null when the body does not match one of the
- * three kinds, so the route can reject it before touching the database.
+ * two kinds, so the route can reject it before touching the database.
  */
 export function parseAssignmentResponseInput(body: Record<string, unknown>): AssignmentResponseInput | null {
-  if (body.kind === 'interested') return { kind: 'interested' };
-
   // Declining only hides the post from this freelancer; there is no feedback to collect.
   if (body.kind === 'declined') return { kind: 'declined' };
 
