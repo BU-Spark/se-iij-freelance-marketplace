@@ -67,7 +67,7 @@ export default function FreelancerDashboard({
   const [filter, setFilter] = useState<FeedFilter>('all');
   const [conditions, setConditions] = useState<FilterCondition<AssignmentFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
-  // relevance is the default, so a search still leads with the closest match as it always has
+  // relevance is the default: the newest post first, or the closest match once someone searches
   const [sort, setSort] = useState<AssignmentSort>('relevance');
   const { responses, loading, error, respond, withdraw } = useAssignmentResponses();
   // the same comfort / table switch as the editor desk, remembered separately so each side keeps its own
@@ -84,11 +84,11 @@ export default function FreelancerDashboard({
   const active = relevant
     .filter((task) => task.status === 'assigned' && task.assignedToId === freelancerId)
     .sort(byDeadline);
-  // relevance leads with the closest match, and a search tie (or no search yet) goes to the task due soonest
+  // relevance leads with the closest match; a search tie (or no search yet) keeps the newest post first, as the
+  // feed arrives, the same as the editor desk
   const matching = searchAssignments(
     relevant.filter((task) => filter === 'all' || taskStatus(task, freelancerId) === filter),
-    { query, conditions, match, sort },
-    byDeadline
+    { query, conditions, match, sort }
   );
 
   const showStatus = (status: FeedFilter) => {
