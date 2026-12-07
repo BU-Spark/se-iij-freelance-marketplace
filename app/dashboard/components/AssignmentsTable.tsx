@@ -41,7 +41,7 @@ type AssignmentsTableProps = {
   showCreator?: boolean;
 };
 
-/** The editor's columns: who is interested and who has the work */
+/** The editor's columns: who is invited and who has the work */
 function editorColumns(assignedName: (id?: string) => string | undefined, showCreator: boolean): AssignmentColumn[] {
   return [
     { header: 'Category', cell: (a) => a.category || '—' },
@@ -53,7 +53,9 @@ function editorColumns(assignedName: (id?: string) => string | undefined, showCr
       cell: (a) =>
         a.status === 'assigned' || a.status === 'closed'
           ? '—'
-          : `${a.interestedIds.length} interested${a.invitedIds?.length ? ` · ${a.invitedIds.length} invited` : ''}`,
+          : a.invitedIds?.length
+            ? `${a.invitedIds.length} invited`
+            : 'No one invited',
     },
     { header: 'Assigned to', cell: (a) => assignedName(a.assignedToId) ?? '—' },
   ];
@@ -98,10 +100,7 @@ export default function AssignmentsTable({
             const href = hrefOf(a);
             const organization = a.organizationName ?? organizationName(a.organizationId);
             const canReview =
-              onReview &&
-              a.status !== 'assigned' &&
-              a.status !== 'closed' &&
-              (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
+              onReview && a.status !== 'assigned' && a.status !== 'closed' && (a.invitedIds?.length ?? 0) > 0;
 
             return (
               <tr

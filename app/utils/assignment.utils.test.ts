@@ -314,8 +314,8 @@ describe('parseInvitedUserIds', () => {
 });
 
 describe('parseAssignmentResponseInput', () => {
-  it('accepts interest with no extra fields', () => {
-    expect(parseAssignmentResponseInput({ kind: 'interested' })).toEqual({ kind: 'interested' });
+  it('rejects the retired interest answer', () => {
+    expect(parseAssignmentResponseInput({ kind: 'interested' })).toBeNull();
   });
 
   it('accepts a bare decline, which only hides the assignment', () => {

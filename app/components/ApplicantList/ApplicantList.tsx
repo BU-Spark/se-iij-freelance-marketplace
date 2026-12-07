@@ -8,7 +8,6 @@ import styles from './ApplicantList.module.css';
 
 const KIND_LABEL: Record<Applicant['kind'], string> = {
   applied: 'Applied',
-  interested: 'Interested',
   negotiating: 'Wants changes',
   declined: 'Declined',
 };

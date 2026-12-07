@@ -46,7 +46,6 @@ export type NewAssignment = {
 
 /** How a freelancer answered an assignment; `at` is when the server saved it (ISO 8601) */
 export type AssignmentResponse =
-  | { kind: 'interested'; at: string }
   | { kind: 'declined'; at: string }
   | { kind: 'negotiating'; proposal: string; at: string };
 
@@ -54,7 +53,4 @@ export type AssignmentResponse =
 export type AssignmentResponses = Record<string, AssignmentResponse>;
 
 /** What the freelancer sends; the server stamps the time */
-export type AssignmentResponseInput =
-  | { kind: 'interested' }
-  | { kind: 'declined' }
-  | { kind: 'negotiating'; proposal: string };
+export type AssignmentResponseInput = { kind: 'declined' } | { kind: 'negotiating'; proposal: string };

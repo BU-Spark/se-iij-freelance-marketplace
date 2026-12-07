@@ -11,7 +11,7 @@ export type Application = {
 export type ApplicationInput = Pick<Application, 'note' | 'samples' | 'rate'>;
 
 /** How a freelancer responded: a full application, or an answer on the task card */
-export type ApplicantKind = 'applied' | 'interested' | 'negotiating' | 'declined';
+export type ApplicantKind = 'applied' | 'negotiating' | 'declined';
 
 /** One person who responded, as the assignment's author reads it */
 export type Applicant = ApplicationInput & {

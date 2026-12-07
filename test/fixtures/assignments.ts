@@ -28,7 +28,6 @@ export const SAMPLE_ASSIGNMENTS: DeskAssignment[] = [
     location: 'Central City Hall',
     length: '~ 6 hours',
     rate: { amount: 1.1, unit: 'word', estimate: 1100 },
-    interestedIds: ['marcus', 'satoshi', 'amara'],
     invitedIds: ['marcus', 'satoshi', 'amara', 'jonah'],
   },
   {
@@ -42,7 +41,6 @@ export const SAMPLE_ASSIGNMENTS: DeskAssignment[] = [
     location: 'Remote',
     length: '3–4 hours',
     rate: { amount: 85, unit: 'hour', estimate: 300 },
-    interestedIds: [],
     invitedIds: ['elena'],
   },
   {
@@ -56,7 +54,6 @@ export const SAMPLE_ASSIGNMENTS: DeskAssignment[] = [
     location: 'Pier 9',
     length: '1 evening',
     rate: { amount: 450, unit: 'flat', estimate: 450 },
-    interestedIds: ['amara'],
   },
   {
     id: 'transit-data',
@@ -69,7 +66,6 @@ export const SAMPLE_ASSIGNMENTS: DeskAssignment[] = [
     location: 'Remote',
     length: '2 hours',
     rate: { amount: 70, unit: 'hour', estimate: 140 },
-    interestedIds: ['priya'],
     assignedToId: 'priya',
   },
 ];

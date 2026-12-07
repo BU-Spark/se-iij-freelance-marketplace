@@ -14,7 +14,7 @@ const election: DeskAssignment = {
   location: 'Central City Hall',
   length: '~6 hours',
   rate: { amount: 1.1, unit: 'word', estimate: 1100 },
-  interestedIds: ['marcus', 'amara', 'satoshi'],
+  invitedIds: ['marcus', 'amara', 'satoshi'],
 };
 
 describe('AssignmentCard', () => {
@@ -34,14 +34,14 @@ describe('AssignmentCard', () => {
     expect(screen.getByText('Deadline')).toBeInTheDocument();
   });
 
-  it('shows how many people are interested', () => {
+  it('shows how many people are invited', () => {
     render(<AssignmentCard assignment={election} />);
-    expect(screen.getByText('3 interested')).toBeInTheDocument();
+    expect(screen.getByText('3 invited')).toBeInTheDocument();
   });
 
-  it('says when nobody is interested yet', () => {
-    render(<AssignmentCard assignment={{ ...election, urgent: false, interestedIds: [] }} />);
-    expect(screen.getByText('No one interested yet')).toBeInTheDocument();
+  it('says when nobody is invited yet', () => {
+    render(<AssignmentCard assignment={{ ...election, urgent: false, invitedIds: [] }} />);
+    expect(screen.getByText('No one invited yet')).toBeInTheDocument();
     expect(screen.queryByText('Urgent')).not.toBeInTheDocument();
   });
 

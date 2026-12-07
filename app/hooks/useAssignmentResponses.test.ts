@@ -12,13 +12,13 @@ beforeEach(() => {
 });
 
 it('loads the saved answers from the server, not the browser', async () => {
-  fetchMock.mockResolvedValueOnce(json({ responses: { a1: { kind: 'interested', at: '2026-01-01T00:00:00.000Z' } } }));
+  fetchMock.mockResolvedValueOnce(json({ responses: { a1: { kind: 'declined', at: '2026-01-01T00:00:00.000Z' } } }));
 
   const { result } = renderHook(() => useAssignmentResponses());
 
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(fetchMock).toHaveBeenCalledWith('/api/assignments/responses');
-  expect(result.current.responses.a1?.kind).toBe('interested');
+  expect(result.current.responses.a1?.kind).toBe('declined');
 });
 
 it('shows the answer only once the server has saved it', async () => {
@@ -51,7 +51,7 @@ it('keeps the old state and passes the server message on when saving fails', asy
 
   let outcome;
   await act(async () => {
-    outcome = await result.current.respond('a1', { kind: 'interested' });
+    outcome = await result.current.respond('a1', { kind: 'declined' });
   });
 
   expect(outcome).toEqual({ ok: false, error: 'This assignment is no longer taking answers.' });
@@ -59,7 +59,7 @@ it('keeps the old state and passes the server message on when saving fails', asy
 });
 
 it('withdraws an answer', async () => {
-  fetchMock.mockResolvedValueOnce(json({ responses: { a1: { kind: 'interested', at: 'now' } } }));
+  fetchMock.mockResolvedValueOnce(json({ responses: { a1: { kind: 'declined', at: 'now' } } }));
   const { result } = renderHook(() => useAssignmentResponses());
   await waitFor(() => expect(result.current.responses.a1).toBeDefined());
 

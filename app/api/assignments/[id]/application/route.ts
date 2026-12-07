@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server';
 import { getActingSession } from '../../../../../lib/viewAs';
 import { deleteApplication, saveApplication } from '../../../../../lib/applications';
 import { refuse } from '../../../../../lib/apiGuards';
-import { getAssignment, loadAssignmentViewer, type AssignmentViewer } from '../../../../../lib/assignments';
+import {
+  getAssignment,
+  loadAssignmentViewer,
+  canAnswerAssignment,
+  type AssignmentViewer,
+} from '../../../../../lib/assignments';
 import { readApplication } from '../../../../components/ApplyPanel/application.utils';
 import { isRecord } from '../../../../utils/validation.utils';
 import type { IdRouteContext } from '../../../../types/route.types';
@@ -36,7 +41,10 @@ export async function PUT(request: Request, { params }: IdRouteContext) {
     const assignment = await getAssignment(id);
     if (!assignment) return refuse('Assignment not found.', 404);
 
-    if (assignment.status !== 'open') return refuse('This assignment is no longer taking applications.', 409);
+    // open work is open to every freelancer; invite-only work only to the people invited
+    if (!canAnswerAssignment(gate.viewer, assignment)) {
+      return refuse('This assignment is no longer taking applications.', 409);
+    }
     if (assignment.createdByUserId === gate.viewer.userId) return refuse('You posted this assignment.', 409);
 
     const read = readApplication(body, assignment);

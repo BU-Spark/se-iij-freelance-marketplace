@@ -41,20 +41,6 @@
   font-style: italic;
 }
 
-.interested {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  color: #17663a;
-}
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #23a05a;
-}
-
 .assign {
   height: 40px;
   padding: 0 18px;

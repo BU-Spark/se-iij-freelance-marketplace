@@ -17,7 +17,6 @@ const task = (id: string, deadline: Date | null): DeskAssignment => ({
   location: 'Remote',
   length: '800 words',
   compensation: '750',
-  interestedIds: [],
 });
 
 it('flags assigned work by how close its deadline is', () => {

@@ -379,7 +379,7 @@ const ANSWERED_AT = new Date('2026-12-01T09:30:00.000Z');
 const responseRow = {
   assignment_id: 'assignment-1',
   freelancer_user_id: 'user-5',
-  kind: 'interested' as const,
+  kind: 'declined' as const,
   reasons: [] as string[],
   note: '',
   proposal: '',
@@ -408,12 +408,7 @@ const freelancer: AssignmentViewer = { userId: 'user-5', roles: ['freelancer'], 
 
 describe('toAssignmentResponse', () => {
   it('maps each kind to the shape the dashboard reads', () => {
-    expect(toAssignmentResponse(responseRow)).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
-
-    expect(toAssignmentResponse({ ...responseRow, kind: 'declined' })).toEqual({
-      kind: 'declined',
-      at: ANSWERED_AT.toISOString(),
-    });
+    expect(toAssignmentResponse(responseRow)).toEqual({ kind: 'declined', at: ANSWERED_AT.toISOString() });
 
     expect(toAssignmentResponse({ ...responseRow, kind: 'negotiating', proposal: '$1.30/word' })).toEqual({
       kind: 'negotiating',
@@ -433,7 +428,7 @@ describe('listAssignmentResponses', () => {
 
     expect(String(queryMock.mock.calls[0][0])).toContain('FROM assignment_responses');
     expect(queryMock.mock.calls[0][1]).toEqual(['user-5']);
-    expect(responses['assignment-1']).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
+    expect(responses['assignment-1']).toEqual({ kind: 'declined', at: ANSWERED_AT.toISOString() });
   });
 });
 
@@ -441,12 +436,12 @@ describe('saveAssignmentResponse', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('upserts and clears the fields the chosen kind does not use', async () => {
-    queryMock.mockResolvedValue({ rows: [responseRow] });
+    queryMock.mockResolvedValue({ rows: [{ ...responseRow, kind: 'negotiating', proposal: '$1.30/word' }] });
 
     const saved = await saveAssignmentResponse(
       '11111111-1111-4111-8111-111111111111',
       'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
-      { kind: 'interested' }
+      { kind: 'negotiating', proposal: '$1.30/word' }
     );
 
     const [sql, params] = queryMock.mock.calls[0];
@@ -454,12 +449,16 @@ describe('saveAssignmentResponse', () => {
     expect(params).toEqual([
       '11111111-1111-4111-8111-111111111111',
       'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
-      'interested',
+      'negotiating',
       [],
       '',
-      '',
+      '$1.30/word',
     ]);
-    expect(saved).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
+    expect(saved).toEqual({
+      kind: 'negotiating',
+      proposal: '$1.30/word',
+      at: ANSWERED_AT.toISOString(),
+    });
   });
 
   it('clears the feedback columns for a bare decline', async () => {
@@ -480,7 +479,9 @@ describe('saveAssignmentResponse', () => {
   });
 
   it('rejects ids that are not UUIDs without touching the database', async () => {
-    await expect(saveAssignmentResponse('not-a-uuid', 'user-5', { kind: 'interested' })).resolves.toBeNull();
+    await expect(
+      saveAssignmentResponse('not-a-uuid', 'user-5', { kind: 'negotiating', proposal: '$1.30/word' })
+    ).resolves.toBeNull();
     expect(queryMock).not.toHaveBeenCalled();
   });
 });

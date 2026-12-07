@@ -2,16 +2,21 @@
  * @jest-environment node
  */
 import { saveApplication } from '../../../../../lib/applications';
-import { getAssignment, loadAssignmentViewer } from '../../../../../lib/assignments';
+import { canAnswerAssignment, getAssignment, loadAssignmentViewer } from '../../../../../lib/assignments';
 import { getActingSession } from '../../../../../lib/viewAs';
 import { PUT } from './route';
 
 jest.mock('../../../../../lib/viewAs', () => ({ getActingSession: jest.fn() }));
 jest.mock('../../../../../lib/applications', () => ({ saveApplication: jest.fn(), deleteApplication: jest.fn() }));
-jest.mock('../../../../../lib/assignments', () => ({ getAssignment: jest.fn(), loadAssignmentViewer: jest.fn() }));
+jest.mock('../../../../../lib/assignments', () => ({
+  canAnswerAssignment: jest.fn(),
+  getAssignment: jest.fn(),
+  loadAssignmentViewer: jest.fn(),
+}));
 
 const sessionMock = getActingSession as jest.Mock;
 const getMock = getAssignment as jest.Mock;
+const canAnswerMock = canAnswerAssignment as jest.Mock;
 const saveMock = saveApplication as jest.Mock;
 
 const assignment = { id: 'a-1', status: 'open', createdByUserId: 'editor-1', compensation: '750', deadline: null };
@@ -27,6 +32,7 @@ beforeEach(() => {
   sessionMock.mockResolvedValue({ actorClerkId: 'clerk-1', viewAs: null });
   (loadAssignmentViewer as jest.Mock).mockResolvedValue({ userId: 'me', roles: ['freelancer'] });
   getMock.mockResolvedValue(assignment);
+  canAnswerMock.mockReturnValue(true);
   saveMock.mockResolvedValue({ note: 'Hello' });
 });
 
@@ -44,10 +50,18 @@ describe('PUT /api/assignments/[id]/application', () => {
   it('refuses your own post, closed work, and view-as', async () => {
     getMock.mockResolvedValue({ ...assignment, createdByUserId: 'me' });
     expect((await put()).status).toBe(409);
-    getMock.mockResolvedValue({ ...assignment, status: 'assigned' });
+    canAnswerMock.mockReturnValue(false);
     expect((await put()).status).toBe(409);
     sessionMock.mockResolvedValue({ actorClerkId: 'clerk-1', viewAs: {} });
     expect((await put()).status).toBe(403);
     expect(saveMock).not.toHaveBeenCalled();
+  });
+
+  it('lets an invited freelancer apply to invite-only work', async () => {
+    getMock.mockResolvedValue({ ...assignment, status: 'invited' });
+    canAnswerMock.mockReturnValue(true);
+
+    expect((await put()).status).toBe(200);
+    expect(saveMock).toHaveBeenCalledWith('a-1', 'me', { note: 'Hello', samples: ['https://example.com/a'], rate: '' });
   });
 });
