@@ -7,7 +7,8 @@ import RosterInvites from './RosterInvites';
 const invite: RosterInvite = {
   editorId: 'editor-1',
   editorName: 'Jane Doe',
-  organizationId: 'The Ledger',
+  organizationId: 'meridian',
+  organizationName: 'The Meridian Post',
   invitedAt: '2026-11-09T10:00:00.000Z',
   status: 'pending',
 };
@@ -44,7 +45,16 @@ describe('RosterInvites', () => {
 
     expect(screen.getByRole('heading', { name: /saved by editors 1/i })).toBeInTheDocument();
     expect(screen.getByText('Jane Doe')).toBeInTheDocument();
-    expect(screen.getByText(/the ledger · saved nov 9, 2026/i)).toBeInTheDocument();
+    expect(screen.getByText(/the meridian post · saved nov 9, 2026/i)).toBeInTheDocument();
+  });
+
+  it('shows the newsroom name rather than the id behind it', () => {
+    const organizationId = '9f1d6c3e-2b4a-4c8d-9e7f-1a2b3c4d5e6f';
+
+    renderInvites([{ ...invite, organizationId, organizationName: 'Harbor Desk' }]);
+
+    expect(screen.getByText(/harbor desk · saved nov 9, 2026/i)).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(organizationId))).not.toBeInTheDocument();
   });
 
   it('accepts the notification and settles the row', async () => {

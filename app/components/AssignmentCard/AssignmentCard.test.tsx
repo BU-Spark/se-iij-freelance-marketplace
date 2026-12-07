@@ -43,6 +43,15 @@ describe('AssignmentCard', () => {
     expect(screen.getByText('The Meridian Post')).toBeInTheDocument();
   });
 
+  it('shows the posted newsroom name rather than its id', () => {
+    const organizationId = '9f1d6c3e-2b4a-4c8d-9e7f-1a2b3c4d5e6f';
+
+    render(<AssignmentCard assignment={{ ...election, organizationId, organizationName: 'Harbor Desk' }} />);
+
+    expect(screen.getByText('Harbor Desk')).toBeInTheDocument();
+    expect(screen.queryByText(organizationId)).not.toBeInTheDocument();
+  });
+
   it('leaves the organization off sample cards that have none', () => {
     render(<AssignmentCard assignment={election} />);
     expect(screen.queryByText('The Meridian Post')).not.toBeInTheDocument();
