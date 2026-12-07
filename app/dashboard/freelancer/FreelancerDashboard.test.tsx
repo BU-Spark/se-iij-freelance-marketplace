@@ -61,20 +61,30 @@ it('lists the closest match first when searching the feed', () => {
   expect(within(first).getByText('Harbor Commission vote')).toBeInTheDocument();
 });
 
-it('keeps the feed newest first under Relevance, and soonest due first under Deadline', () => {
+it('offers Relevance and Deadline in both directions without a search', () => {
   // the feed arrives newest first, so the later-due post here is the newer one
   const ranked: DeskAssignment[] = [
     { ...SAMPLE_ASSIGNMENTS[0], id: 'newer', title: 'Newer brief', deadline: new Date(2030, 0, 5), invitedIds: [] },
     { ...SAMPLE_ASSIGNMENTS[0], id: 'older', title: 'Older brief', deadline: new Date(2030, 0, 2), invitedIds: [] },
   ];
   render(<FreelancerDashboard assignments={ranked} freelancerId="me" />);
+  const first = () => within(feed().getAllByRole('article')[0]);
+  const sortBy = (value: string) => fireEvent.change(screen.getByLabelText('Sort by'), { target: { value } });
 
-  expect(within(feed().getAllByRole('article')[0]).getByText('Newer brief')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'deadline' } });
-  expect(within(feed().getAllByRole('article')[0]).getByText('Older brief')).toBeInTheDocument();
+  // relevance descending is the default: newest first, and ascending turns it round
+  expect(screen.getByLabelText('Sort by')).toHaveValue('relevance-desc');
+  expect(first().getByText('Newer brief')).toBeInTheDocument();
+  sortBy('relevance-asc');
+  expect(first().getByText('Older brief')).toBeInTheDocument();
+
+  // deadline ascending is due soonest first, descending due latest first
+  sortBy('deadline-asc');
+  expect(first().getByText('Older brief')).toBeInTheDocument();
+  sortBy('deadline-desc');
+  expect(first().getByText('Newer brief')).toBeInTheDocument();
 });
 
-it('keeps the due-soonest task first while searching when Deadline is chosen', () => {
+it('orders a search by match under Relevance and by due date under Deadline', () => {
   const ranked: DeskAssignment[] = [
     { ...SAMPLE_ASSIGNMENTS[0], id: 'later', title: 'Later brief', deadline: new Date(2030, 0, 5), invitedIds: [] },
     {
@@ -87,14 +97,20 @@ it('keeps the due-soonest task first while searching when Deadline is chosen', (
     },
   ];
   render(<FreelancerDashboard assignments={ranked} freelancerId="me" />);
+  const first = () => within(feed().getAllByRole('article')[0]);
+  const sortBy = (value: string) => fireEvent.change(screen.getByLabelText('Sort by'), { target: { value } });
 
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'brief' } });
-  // relevance leads with the title match; deadline puts the due-soonest task first instead
-  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'relevance' } });
-  expect(within(feed().getAllByRole('article')[0]).getByText('Later brief')).toBeInTheDocument();
+  // relevance descending leads with the title match, ascending with the weaker category match
+  expect(first().getByText('Later brief')).toBeInTheDocument();
+  sortBy('relevance-asc');
+  expect(first().getByText('Daily roundup')).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'deadline' } });
-  expect(within(feed().getAllByRole('article')[0]).getByText('Daily roundup')).toBeInTheDocument();
+  // deadline ignores how well each matches
+  sortBy('deadline-asc');
+  expect(first().getByText('Daily roundup')).toBeInTheDocument();
+  sortBy('deadline-desc');
+  expect(first().getByText('Later brief')).toBeInTheDocument();
 });
 
 it('handles an empty feed', () => {

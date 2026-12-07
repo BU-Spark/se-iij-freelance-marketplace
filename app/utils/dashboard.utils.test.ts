@@ -13,6 +13,7 @@ import {
   candidatesFor,
   assignmentRelevanceFields,
   matchesQuery,
+  searchAssignments,
   memberRelevanceFields,
   timeAgo,
   toDeskAssignment,
@@ -152,6 +153,28 @@ describe('dashboard utils', () => {
       const list = candidatesFor({ ...byId('port-oped'), invitedIds: ['nobody'] }, ROSTER);
       expect(list).toEqual([]);
     });
+  });
+});
+
+describe('searchAssignments sorts', () => {
+  const base = SAMPLE_ASSIGNMENTS[0];
+  // listed newest first, as the desk and the feed load them
+  const items = [
+    { ...base, id: 'newest', deadline: new Date(2030, 0, 9) },
+    { ...base, id: 'undated', deadline: null },
+    { ...base, id: 'oldest', deadline: new Date(2030, 0, 2) },
+  ];
+  const sorted = (sort: Parameters<typeof searchAssignments>[1]['sort']) =>
+    searchAssignments(items, { query: '', conditions: [], match: 'all', sort }).map((a) => a.id);
+
+  it('runs Relevance newest first when descending and oldest first when ascending', () => {
+    expect(sorted('relevance-desc')).toEqual(['newest', 'undated', 'oldest']);
+    expect(sorted('relevance-asc')).toEqual(['oldest', 'undated', 'newest']);
+  });
+
+  it('runs Deadline soonest first when ascending and latest first when descending, undated last', () => {
+    expect(sorted('deadline-asc')).toEqual(['oldest', 'newest', 'undated']);
+    expect(sorted('deadline-desc')).toEqual(['newest', 'oldest', 'undated']);
   });
 });
 
