@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useDialogBehavior } from '../../hooks/useDialogBehavior';
 import styles from './Modal.module.css';
 
@@ -16,7 +17,21 @@ type ModalProps = {
   children: ReactNode;
 };
 
-export default function Modal({ title, onClose, eyebrow, subtitle, footer, children }: ModalProps) {
+export default function Modal(props: ModalProps) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
+  useEffect(() => setHost(document.body), []);
+
+  if (!host) return null;
+  return createPortal(<ModalDialog {...props} />, host);
+}
+
+/**
+ * The dialog itself. It is portalled to the body because a transform on an ancestor (such as a
+ * filled-in entrance animation) becomes the containing block for `position: fixed`, which would
+ * trap the overlay inside a tall form and leave it unreachable once the page scroll is locked.
+ */
+function ModalDialog({ title, onClose, eyebrow, subtitle, footer, children }: ModalProps) {
   const titleId = useId(); // a unique id, so screen readers know which heading names the popup
   const boxRef = useRef<HTMLDivElement>(null);
 
