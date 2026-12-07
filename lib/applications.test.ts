@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { db } from './db';
-import { listApplicantUpdates } from './applications';
+import { listApplicantUpdates, listApplicationsBy } from './applications';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
 
@@ -41,5 +41,27 @@ describe('listApplicantUpdates', () => {
     queryMock.mockResolvedValueOnce({ rows: [row('interested', '2026-12-02')] });
 
     expect(await listApplicantUpdates(EDITOR)).toHaveLength(1);
+  });
+});
+
+describe('listApplicationsBy', () => {
+  beforeEach(() => jest.resetAllMocks());
+
+  it("keys the freelancer's applications by assignment", async () => {
+    queryMock.mockResolvedValueOnce({
+      rows: [
+        { assignment_id: 'a-1', note: 'Hi', samples: null, rate: '', updated_at: new Date('2026-12-01T00:00:00Z') },
+      ],
+    });
+
+    expect(await listApplicationsBy(EDITOR)).toEqual({
+      'a-1': { note: 'Hi', samples: [], rate: '', sentAt: '2026-12-01T00:00:00.000Z' },
+    });
+    expect(queryMock.mock.calls[0][1]).toEqual([EDITOR]);
+  });
+
+  it('asks nothing for an id that is not a user id', async () => {
+    expect(await listApplicationsBy('not-an-id')).toEqual({});
+    expect(queryMock).not.toHaveBeenCalled();
   });
 });

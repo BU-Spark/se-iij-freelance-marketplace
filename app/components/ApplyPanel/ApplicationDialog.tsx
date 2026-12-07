@@ -13,8 +13,11 @@ import {
 } from './application.utils';
 import styles from './ApplyPanel.module.css';
 
+/** What the form needs to know about the assignment, so a task card can open it as well as the drawer */
+export type ApplyingTo = Pick<Assignment, 'title' | 'compensation' | 'deadline'>;
+
 type ApplicationDialogProps = {
-  assignment: Assignment;
+  assignment: ApplyingTo;
   draft: ApplicationDraft;
   /** true when changing an application that was already sent */
   editing: boolean;

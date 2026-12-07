@@ -38,6 +38,19 @@ export async function getApplication(assignmentId: string, freelancerUserId: str
   return rows[0] ? toApplication(rows[0]) : null;
 }
 
+/** Every application this freelancer has sent, by assignment id, so the task cards can show which are applied */
+export async function listApplicationsBy(freelancerUserId: string): Promise<Record<string, Application>> {
+  if (!UUID_PATTERN.test(freelancerUserId)) return {};
+
+  const { rows } = await db.query<ApplicationRow & { assignment_id: string }>(
+    `SELECT assignment_id, note, samples, rate, updated_at
+       FROM assignment_applications
+      WHERE freelancer_user_id = $1`,
+    [freelancerUserId]
+  );
+  return Object.fromEntries(rows.map((row) => [row.assignment_id, toApplication(row)]));
+}
+
 /** Saves the application, replacing the one this freelancer sent before */
 export async function saveApplication(
   assignmentId: string,
