@@ -2,7 +2,13 @@
  * @jest-environment node
  */
 import { db } from './db';
-import { listApplicantUpdates, listApplicationsBy } from './applications';
+import {
+  listApplicantUpdates,
+  listApplicationReviews,
+  listApplicationsBy,
+  saveApplicationFeedback,
+  setApplicationStatus,
+} from './applications';
 
 jest.mock('./db', () => ({ db: { query: jest.fn() } }));
 
@@ -63,5 +69,80 @@ describe('listApplicationsBy', () => {
   it('asks nothing for an id that is not a user id', async () => {
     expect(await listApplicationsBy('not-an-id')).toEqual({});
     expect(queryMock).not.toHaveBeenCalled();
+  });
+});
+
+const ASSIGNMENT = '22222222-3333-4444-8555-666666666666';
+const FREELANCER = '77777777-8888-4999-8aaa-bbbbbbbbbbbb';
+
+const reviewRow = {
+  assignment_id: ASSIGNMENT,
+  title: 'Election night live blog',
+  category: 'Reporting/Writing',
+  location: 'Remote',
+  compensation: '750',
+  deadline: null,
+  freelancer_user_id: FREELANCER,
+  name: 'Sam Rivera',
+  note: 'I covered the last three cycles.',
+  samples: ['https://example.com/elections'],
+  rate: '$1 / word',
+  status: 'new',
+  feedback: null,
+  updated_at: new Date('2026-12-01T00:00:00Z'),
+};
+
+describe('application reviews', () => {
+  beforeEach(() => jest.resetAllMocks());
+
+  it("lists applications to the editor's assignments with their review state", async () => {
+    queryMock.mockResolvedValueOnce({ rows: [reviewRow] });
+
+    expect(await listApplicationReviews(EDITOR)).toEqual([
+      {
+        id: `${ASSIGNMENT}:${FREELANCER}`,
+        assignmentId: ASSIGNMENT,
+        assignmentTitle: 'Election night live blog',
+        category: 'Reporting/Writing',
+        location: 'Remote',
+        compensation: '750',
+        deadline: null,
+        freelancerId: FREELANCER,
+        name: 'Sam Rivera',
+        note: 'I covered the last three cycles.',
+        samples: ['https://example.com/elections'],
+        rate: '$1 / word',
+        status: 'new',
+        feedback: null,
+        submittedAt: new Date('2026-12-01T00:00:00Z'),
+      },
+    ]);
+    expect(queryMock.mock.calls[0][1]).toEqual([EDITOR]);
+  });
+
+  it('asks nothing for an id that is not a user id', async () => {
+    expect(await listApplicationReviews('not-an-id')).toEqual([]);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  it('moves an application to reviewed', async () => {
+    queryMock.mockResolvedValueOnce({ rowCount: 1 });
+
+    expect(await setApplicationStatus(ASSIGNMENT, FREELANCER, 'reviewed')).toBe(true);
+    expect(queryMock.mock.calls[0][1]).toEqual([ASSIGNMENT, FREELANCER, 'reviewed']);
+  });
+
+  it('stores a decision and the status it carries', async () => {
+    queryMock.mockResolvedValueOnce({ rowCount: 1 });
+
+    const feedback = { decision: 'accepted', comments: 'Great fit.', strengths: '', improvements: '' } as const;
+    expect(await saveApplicationFeedback(ASSIGNMENT, FREELANCER, feedback)).toBe(true);
+    expect(queryMock.mock.calls[0][1]).toEqual([ASSIGNMENT, FREELANCER, JSON.stringify(feedback), 'accepted']);
+  });
+
+  it('reports when the application is gone', async () => {
+    queryMock.mockResolvedValueOnce({ rowCount: 0 });
+
+    expect(await setApplicationStatus(ASSIGNMENT, FREELANCER, 'reviewed')).toBe(false);
   });
 });
