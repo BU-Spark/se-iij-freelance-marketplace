@@ -25,6 +25,8 @@ type AssignmentRow = {
   compensation: string;
   status: Assignment['status'];
   assigned_to_user_id: string | null;
+  /** the freelancers invited to this post, from assignment_invites */
+  invited_user_ids: string[] | null;
   /** the editor who posted it, resolved from `users` so the organization view can name them */
   created_by_name: string | null;
   /** the posted newsroom's name; null for the built-in sample desks, which have no row */
@@ -36,6 +38,9 @@ type AssignmentRow = {
 const ASSIGNMENT_COLUMNS = `
   id, organization_id, created_by_user_id, title, description, category, slug,
   contact, location, length, deadline, compensation, status, assigned_to_user_id, created_at, updated_at,
+  ARRAY(SELECT freelancer_user_id::text
+          FROM assignment_invites
+         WHERE assignment_id = assignments.id) AS invited_user_ids,
   (SELECT TRIM(u.first_name || ' ' || u.last_name)
      FROM users u
     WHERE u.id = assignments.created_by_user_id) AS created_by_name,
@@ -71,6 +76,7 @@ export function toAssignment(row: AssignmentRow, now: Date = new Date()): Assign
     compensation: row.compensation,
     status: effectiveAssignmentStatus(row.status, row.deadline, now),
     assignedToUserId: row.assigned_to_user_id,
+    invitedUserIds: row.invited_user_ids ?? [],
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
   };
@@ -121,6 +127,34 @@ export async function listOpenAssignments(viewer?: AssignmentViewer | null): Pro
     `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments
       WHERE status = 'open' AND (deadline IS NULL OR deadline >= NOW())
       ORDER BY created_at DESC`
+  );
+  return rows.map((row) => toAssignment(row));
+}
+
+/**
+ * The freelancer feed: every open post, plus invite-only posts this person was invited to.
+ * Posts past their deadline are closed and left out, the same as `listOpenAssignments`.
+ */
+export async function listFreelancerAssignments(freelancerUserId: string | null | undefined): Promise<Assignment[]> {
+  const whereInvited = `(status = 'open'
+       OR (status = 'invited'
+           AND id IN (SELECT assignment_id FROM assignment_invites WHERE freelancer_user_id = $1)))
+      AND (deadline IS NULL OR deadline >= NOW())`;
+
+  if (!freelancerUserId || !UUID_PATTERN.test(freelancerUserId)) {
+    const { rows } = await db.query<AssignmentRow>(
+      `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments
+        WHERE status = 'open' AND (deadline IS NULL OR deadline >= NOW())
+        ORDER BY created_at DESC`
+    );
+    return rows.map((row) => toAssignment(row));
+  }
+
+  const { rows } = await db.query<AssignmentRow>(
+    `SELECT ${ASSIGNMENT_COLUMNS} FROM assignments
+      WHERE ${whereInvited}
+      ORDER BY created_at DESC`,
+    [freelancerUserId]
   );
   return rows.map((row) => toAssignment(row));
 }
@@ -265,7 +299,9 @@ export function canViewAssignment(viewer: AssignmentViewer | null | undefined, a
     if (belongsToViewer(viewer, assignment)) return true;
     if (!viewer.roles.includes('freelancer')) return false;
   }
-  return assignment.status === 'open';
+  if (assignment.status === 'open') return true;
+  // an invite-only post is visible to the people the editor invited
+  return assignment.status === 'invited' && Boolean(assignment.invitedUserIds?.includes(viewer?.userId ?? ''));
 }
 
 /**
@@ -315,7 +351,7 @@ export function toAssignmentResponse(row: AssignmentResponseRow): AssignmentResp
   const at = new Date(row.answered_at).toISOString();
 
   if (row.kind === 'declined') {
-    return { kind: 'declined', reasons: row.reasons ?? [], note: row.note ?? '', at };
+    return { kind: 'declined', at };
   }
 
   if (row.kind === 'negotiating') {
@@ -350,7 +386,6 @@ export async function saveAssignmentResponse(
 ): Promise<AssignmentResponse | null> {
   if (!UUID_PATTERN.test(assignmentId) || !UUID_PATTERN.test(freelancerUserId)) return null;
 
-  const declined = input.kind === 'declined' ? input : null;
   const negotiating = input.kind === 'negotiating' ? input : null;
 
   const { rows } = await db.query<AssignmentResponseRow>(
@@ -365,14 +400,7 @@ export async function saveAssignmentResponse(
             proposal = EXCLUDED.proposal,
             answered_at = NOW()
       RETURNING assignment_id, freelancer_user_id, kind, reasons, note, proposal, answered_at`,
-    [
-      assignmentId,
-      freelancerUserId,
-      input.kind,
-      declined?.reasons ?? [],
-      declined?.note ?? '',
-      negotiating?.proposal ?? '',
-    ]
+    [assignmentId, freelancerUserId, input.kind, [], '', negotiating?.proposal ?? '']
   );
 
   return rows[0] ? toAssignmentResponse(rows[0]) : null;
@@ -390,11 +418,11 @@ export async function deleteAssignmentResponse(assignmentId: string, freelancerU
 }
 
 /**
- * True when this freelancer may answer: the post is open, or it is an invitation addressed to them.
- * No flow creates "invited" assignments yet; the second branch keeps the rule correct if one does.
+ * True when this freelancer may answer: the post is open, or it is an invite-only post addressed to
+ * them. Invite-only posts are only returned to the people the editor invited.
  */
 export function canAnswerAssignment(viewer: AssignmentViewer | null | undefined, assignment: Assignment): boolean {
   if (!viewer?.roles.includes('freelancer')) return false;
   if (assignment.status === 'open') return true;
-  return assignment.status === 'invited' && assignment.assignedToUserId === viewer.userId;
+  return assignment.status === 'invited' && Boolean(assignment.invitedUserIds?.includes(viewer.userId));
 }

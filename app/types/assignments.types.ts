@@ -21,6 +21,8 @@ export type Assignment = {
   status: AssignmentStatus;
   /** the freelancer who took it on, once an editor assigned someone; absent on older fixtures */
   assignedToUserId?: string | null;
+  /** the freelancers invited to this post; sending invites makes it invite-only */
+  invitedUserIds?: string[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -45,7 +47,7 @@ export type NewAssignment = {
 /** How a freelancer answered an assignment; `at` is when the server saved it (ISO 8601) */
 export type AssignmentResponse =
   | { kind: 'interested'; at: string }
-  | { kind: 'declined'; reasons: string[]; note: string; at: string }
+  | { kind: 'declined'; at: string }
   | { kind: 'negotiating'; proposal: string; at: string };
 
 /** Everything one freelancer has answered, keyed by assignment id */
@@ -54,5 +56,5 @@ export type AssignmentResponses = Record<string, AssignmentResponse>;
 /** What the freelancer sends; the server stamps the time */
 export type AssignmentResponseInput =
   | { kind: 'interested' }
-  | { kind: 'declined'; reasons: string[]; note?: string }
+  | { kind: 'declined' }
   | { kind: 'negotiating'; proposal: string };

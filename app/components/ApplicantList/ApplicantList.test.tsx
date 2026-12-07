@@ -24,4 +24,14 @@ describe('ApplicantList', () => {
     expect(screen.getByText("Timing doesn't work")).toBeInTheDocument();
     expect(screen.getByText('Try me again in January.')).toBeInTheDocument();
   });
+
+  it('lists a bare decline without an empty feedback panel', async () => {
+    const bare = { ...declined, note: '', reasons: [] };
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ applicants: [bare] }) });
+    render(<ApplicantList assignmentId="a-1" />);
+
+    expect(await screen.findByText('Sam Rivera')).toBeInTheDocument();
+    expect(screen.getByText(/Declined/)).toBeInTheDocument();
+    expect(screen.queryByText('Why they passed')).not.toBeInTheDocument();
+  });
 });

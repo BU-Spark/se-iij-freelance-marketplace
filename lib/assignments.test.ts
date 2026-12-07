@@ -11,6 +11,7 @@ import {
   getAssignment,
   listAssignmentResponses,
   listDeskAssignments,
+  listFreelancerAssignments,
   listOpenAssignments,
   loadAssignmentViewer,
   saveAssignmentResponse,
@@ -38,6 +39,7 @@ const row = {
   deadline: new Date('2099-11-01T23:00:00.000Z'),
   compensation: '750',
   status: 'open',
+  invited_user_ids: [] as string[],
   created_at: new Date('2026-10-01T12:00:00.000Z'),
   updated_at: new Date('2026-10-02T12:00:00.000Z'),
 };
@@ -71,6 +73,7 @@ describe('listOpenAssignments', () => {
         deadline: new Date('2099-11-01T23:00:00.000Z'),
         compensation: '750',
         status: 'open',
+        invitedUserIds: [],
         createdAt: new Date('2026-10-01T12:00:00.000Z'),
         updatedAt: new Date('2026-10-02T12:00:00.000Z'),
       },
@@ -113,6 +116,33 @@ describe('listOpenAssignments scoping', () => {
 
     const [sql, params] = queryMock.mock.calls[0];
     expect(sql).not.toContain('organization_id =');
+    expect(params).toBeUndefined();
+  });
+});
+
+describe('listFreelancerAssignments', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryMock.mockResolvedValue({ rows: [] });
+  });
+
+  it('adds the invite-only posts this freelancer was invited to', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+
+    await listFreelancerAssignments(id);
+
+    const [sql, params] = queryMock.mock.calls[0];
+    expect(sql).toContain("status = 'open'");
+    expect(sql).toContain('assignment_invites');
+    expect(params).toEqual([id]);
+  });
+
+  it('shows only open posts when nobody is signed in', async () => {
+    await listFreelancerAssignments(null);
+
+    const [sql, params] = queryMock.mock.calls[0];
+    expect(sql).toContain("status = 'open'");
+    expect(sql).not.toContain('freelancer_user_id = $1');
     expect(params).toBeUndefined();
   });
 });
@@ -334,6 +364,14 @@ describe('assignment permissions', () => {
     expect(canViewAssignment(freelancer, { ...assignment, status: 'assigned' })).toBe(false);
     expect(canEditAssignment(freelancer, assignment)).toBe(false);
   });
+
+  it('lets only the invited freelancers see an invite-only post', () => {
+    const freelancer: AssignmentViewer = { userId: 'user-5', roles: ['freelancer'], organizationId: null };
+    const invited = { ...assignment, status: 'invited' as const, invitedUserIds: ['user-5'] };
+
+    expect(canViewAssignment(freelancer, invited)).toBe(true);
+    expect(canViewAssignment({ ...freelancer, userId: 'user-6' }, invited)).toBe(false);
+  });
 });
 
 const ANSWERED_AT = new Date('2026-12-01T09:30:00.000Z');
@@ -372,9 +410,10 @@ describe('toAssignmentResponse', () => {
   it('maps each kind to the shape the dashboard reads', () => {
     expect(toAssignmentResponse(responseRow)).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
 
-    expect(
-      toAssignmentResponse({ ...responseRow, kind: 'declined', reasons: ['Too short'], note: 'Next time' })
-    ).toEqual({ kind: 'declined', reasons: ['Too short'], note: 'Next time', at: ANSWERED_AT.toISOString() });
+    expect(toAssignmentResponse({ ...responseRow, kind: 'declined' })).toEqual({
+      kind: 'declined',
+      at: ANSWERED_AT.toISOString(),
+    });
 
     expect(toAssignmentResponse({ ...responseRow, kind: 'negotiating', proposal: '$1.30/word' })).toEqual({
       kind: 'negotiating',
@@ -423,21 +462,19 @@ describe('saveAssignmentResponse', () => {
     expect(saved).toEqual({ kind: 'interested', at: ANSWERED_AT.toISOString() });
   });
 
-  it('sends the reasons and note for a declined answer', async () => {
-    queryMock.mockResolvedValue({ rows: [{ ...responseRow, kind: 'declined', reasons: ['Rate'], note: 'Low' }] });
+  it('clears the feedback columns for a bare decline', async () => {
+    queryMock.mockResolvedValue({ rows: [{ ...responseRow, kind: 'declined' }] });
 
     await saveAssignmentResponse('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', {
       kind: 'declined',
-      reasons: ['Rate'],
-      note: 'Low',
     });
 
     expect(queryMock.mock.calls[0][1]).toEqual([
       '11111111-1111-4111-8111-111111111111',
       'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
       'declined',
-      ['Rate'],
-      'Low',
+      [],
+      '',
       '',
     ]);
   });
@@ -473,11 +510,11 @@ describe('canAnswerAssignment', () => {
     expect(canAnswerAssignment(freelancer, openAssignment)).toBe(true);
   });
 
-  it('lets a freelancer answer an invitation addressed to them', () => {
-    const invited: Assignment = { ...openAssignment, status: 'invited', assignedToUserId: 'user-5' };
+  it('lets an invited freelancer answer, and nobody else', () => {
+    const invited: Assignment = { ...openAssignment, status: 'invited', invitedUserIds: ['user-5'] };
     expect(canAnswerAssignment(freelancer, invited)).toBe(true);
 
-    const someoneElse = { ...invited, assignedToUserId: 'user-9' };
+    const someoneElse = { ...invited, invitedUserIds: ['user-9'] };
     expect(canAnswerAssignment(freelancer, someoneElse)).toBe(false);
   });
 

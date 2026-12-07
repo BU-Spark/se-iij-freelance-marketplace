@@ -3,7 +3,15 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DeskAssignment } from '../../types/dashboard.types';
 import type { AssignmentResponse } from '../../types/assignments.types';
-import { taskStatus, taskStatusLabel, taskHref, taskCompensation, FILTERS, type FeedFilter } from './freelancer.utils';
+import {
+  taskStatus,
+  taskStatusLabel,
+  taskHref,
+  taskCompensation,
+  isHiddenAssignment,
+  FILTERS,
+  type FeedFilter,
+} from './freelancer.utils';
 import { TaskCard, TaskSummary, ActiveAssignments, TaskResponse } from './components';
 import { useAssignmentResponses } from '../../hooks/useAssignmentResponses';
 import useLocalStorage from '../../hooks/useLocalStorage';
@@ -41,7 +49,10 @@ const ANSWER_LABEL: Record<AssignmentResponse['kind'], string> = {
 };
 
 /** The freelancer's table: where and what it pays in place of the editor's candidates and assignee */
-function feedColumns(freelancerId: string, responses: Record<string, AssignmentResponse>): AssignmentColumn[] {
+function feedColumns(
+  freelancerId: string,
+  answer: (task: DeskAssignment) => AssignmentResponse | undefined
+): AssignmentColumn[] {
   return [
     { header: 'Category', cell: (task) => task.category || '—' },
     { header: 'Status', cell: (task) => taskStatusLabel(task, freelancerId) },
@@ -51,7 +62,7 @@ function feedColumns(freelancerId: string, responses: Record<string, AssignmentR
     {
       header: 'Your answer',
       cell: (task) => {
-        const kind = responses[task.id]?.kind;
+        const kind = answer(task)?.kind;
         return kind ? ANSWER_LABEL[kind] : '—';
       },
     },
@@ -82,13 +93,25 @@ export default function FreelancerDashboard({
   );
   const categories = [...new Set(relevant.map((task) => task.category))].sort();
   const locations = [...new Set(relevant.map((task) => task.location))].sort();
-  const active = relevant
+
+  // Declining an invitation hides it; the Hidden filter is the only place those cards appear.
+  const isHidden = (task: DeskAssignment) => isHiddenAssignment(task, freelancerId, responses[task.id]);
+  const hiddenTasks = relevant.filter(isHidden);
+  const feedTasks = relevant.filter((task) => !isHidden(task));
+  /** A decline the editor's edit has outgrown no longer counts, so the card starts fresh */
+  const answerFor = (task: DeskAssignment) => {
+    const response = responses[task.id];
+    return response?.kind === 'declined' && !isHidden(task) ? undefined : response;
+  };
+
+  const active = feedTasks
     .filter((task) => task.status === 'assigned' && task.assignedToId === freelancerId)
     .sort(byDeadline);
   // relevance leads with the closest match; a search tie (or no search yet) keeps the newest post first, as the
   // feed arrives, the same as the editor desk
+  const pool = filter === 'hidden' ? hiddenTasks : feedTasks;
   const matching = searchAssignments(
-    relevant.filter((task) => filter === 'all' || taskStatus(task, freelancerId) === filter),
+    filter === 'hidden' ? pool : pool.filter((task) => filter === 'all' || taskStatus(task, freelancerId) === filter),
     { query, conditions, match, sort }
   );
 
@@ -109,8 +132,8 @@ export default function FreelancerDashboard({
           </p>
         </div>
         <TaskSummary
-          openCount={relevant.filter((task) => taskStatus(task, freelancerId) === 'open').length}
-          invitedCount={relevant.filter((task) => taskStatus(task, freelancerId) === 'invited').length}
+          openCount={feedTasks.filter((task) => taskStatus(task, freelancerId) === 'open').length}
+          invitedCount={feedTasks.filter((task) => taskStatus(task, freelancerId) === 'invited').length}
           activeCount={active.length}
           onSelect={showStatus}
         />
@@ -146,10 +169,12 @@ export default function FreelancerDashboard({
             categories={categories}
             resultsLabel={
               matching.length
-                ? `Showing ${matching.length} of ${relevant.length} assignments`
-                : relevant.length === 0
-                  ? 'No open assignments yet. New work shows up here as editors post it.'
-                  : 'No matching tasks. Try changing or clearing your filters.'
+                ? `Showing ${matching.length} of ${pool.length} ${filter === 'hidden' ? 'hidden ' : ''}assignments`
+                : filter === 'hidden' && hiddenTasks.length === 0
+                  ? 'No hidden assignments. Declining an invitation hides it here.'
+                  : relevant.length === 0
+                    ? 'No open assignments yet. New work shows up here as editors post it.'
+                    : 'No matching tasks. Try changing or clearing your filters.'
             }
             locations={locations}
             onQueryChange={(value) => {
@@ -172,7 +197,7 @@ export default function FreelancerDashboard({
               // a row opens the drawer, where the freelancer answers, so the table only shows their answer
               <AssignmentsTable
                 assignments={matching}
-                columns={feedColumns(freelancerId, responses)}
+                columns={feedColumns(freelancerId, answerFor)}
                 hrefOf={taskHref}
               />
             )
@@ -188,7 +213,9 @@ export default function FreelancerDashboard({
                       !loading && taskStatus(task, freelancerId) !== 'in-progress' ? (
                         <TaskResponse
                           title={task.title}
-                          response={responses[task.id]}
+                          response={answerFor(task)}
+                          hidden={isHidden(task)}
+                          canDecline={taskStatus(task, freelancerId) === 'invited'}
                           respond={(input) => respond(task.id, input)}
                           withdraw={() => withdraw(task.id)}
                         />

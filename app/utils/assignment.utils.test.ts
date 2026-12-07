@@ -10,6 +10,7 @@ import {
   isPastDeadline,
   makeSeed,
   parseAssignmentResponseInput,
+  parseInvitedUserIds,
   slugify,
   splitLengthAndTime,
   toDateTimeLocal,
@@ -292,24 +293,37 @@ describe('assignmentToDraft', () => {
   });
 });
 
+describe('parseInvitedUserIds', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+
+  it('treats a missing list as an open call', () => {
+    expect(parseInvitedUserIds(undefined)).toEqual([]);
+    expect(parseInvitedUserIds(null)).toEqual([]);
+    expect(parseInvitedUserIds([])).toEqual([]);
+  });
+
+  it('keeps unique ids and drops blanks', () => {
+    expect(parseInvitedUserIds([id, ` ${id} `, ''])).toEqual([id]);
+  });
+
+  it('rejects anything that is not a list of ids', () => {
+    expect(parseInvitedUserIds('abc')).toBeNull();
+    expect(parseInvitedUserIds([1])).toBeNull();
+    expect(parseInvitedUserIds(['not-an-id'])).toBeNull();
+  });
+});
+
 describe('parseAssignmentResponseInput', () => {
   it('accepts interest with no extra fields', () => {
     expect(parseAssignmentResponseInput({ kind: 'interested' })).toEqual({ kind: 'interested' });
   });
 
-  it('keeps the reasons and trims the optional note for a decline', () => {
-    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: [' Rate ', ''], note: '  Later ' })).toEqual({
+  it('accepts a bare decline, which only hides the assignment', () => {
+    expect(parseAssignmentResponseInput({ kind: 'declined' })).toEqual({ kind: 'declined' });
+    // anything extra is ignored; there is no feedback to collect
+    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: ['Rate'], note: 'Low' })).toEqual({
       kind: 'declined',
-      reasons: ['Rate'],
-      note: 'Later',
     });
-  });
-
-  it('rejects a decline with no usable reasons', () => {
-    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: [] })).toBeNull();
-    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: ['  '] })).toBeNull();
-    expect(parseAssignmentResponseInput({ kind: 'declined', reasons: [1] })).toBeNull();
-    expect(parseAssignmentResponseInput({ kind: 'declined' })).toBeNull();
   });
 
   it('requires a proposal to negotiate', () => {

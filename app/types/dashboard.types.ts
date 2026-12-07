@@ -99,6 +99,8 @@ export type DeskAssignment = {
   /** expanded view of the assignment; only assignments saved in the database have one */
   href?: string;
   assignedToId?: string;
+  /** when the editor last changed the post; a decline before this no longer hides it */
+  updatedAt?: Date;
 };
 
 /** Where a pitch is in the editor's review */

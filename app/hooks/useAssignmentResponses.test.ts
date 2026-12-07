@@ -26,12 +26,12 @@ it('shows the answer only once the server has saved it', async () => {
   const { result } = renderHook(() => useAssignmentResponses());
   await waitFor(() => expect(result.current.loading).toBe(false));
 
-  const saved = { kind: 'declined', reasons: ['Needs more detail'], note: '', at: '2026-01-02T00:00:00.000Z' };
+  const saved = { kind: 'declined', at: '2026-01-02T00:00:00.000Z' };
   fetchMock.mockResolvedValueOnce(json({ response: saved }));
 
   let outcome;
   await act(async () => {
-    outcome = await result.current.respond('a1', { kind: 'declined', reasons: ['Needs more detail'] });
+    outcome = await result.current.respond('a1', { kind: 'declined' });
   });
 
   expect(outcome).toEqual({ ok: true });

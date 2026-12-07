@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ToastProvider } from '../../../components/Toast/ToastProvider';
 import { TaskResponse } from './TaskResponse';
 
 const ok = async () => ({ ok: true as const });
@@ -15,30 +16,52 @@ it('takes interest back when "Interested ✓" is clicked again', async () => {
   expect(withdraw).toHaveBeenCalled();
 });
 
-it('sends a decline with the reasons chosen in the dialog', async () => {
+it('declines an invitation in one click, with no feedback dialog', async () => {
   const respond = jest.fn(ok);
-  render(<TaskResponse title="Budget vote" respond={respond} withdraw={jest.fn(ok)} />);
+  render(<TaskResponse title="Budget vote" canDecline respond={respond} withdraw={jest.fn(ok)} />);
+
   await userEvent.click(screen.getByRole('button', { name: 'Decline' }));
-  await userEvent.click(screen.getByLabelText('Outside my beat'));
-  await userEvent.click(screen.getByRole('button', { name: 'Send decline' }));
-  expect(respond).toHaveBeenCalledWith({ kind: 'declined', reasons: ['Outside my beat'], note: '' });
+
+  expect(respond).toHaveBeenCalledWith({ kind: 'declined' });
   expect(screen.queryByRole('button', { name: 'Send decline' })).not.toBeInTheDocument();
 });
 
-it('shows why the freelancer passed', () => {
+it('offers Undo after hiding an invitation', async () => {
+  const withdraw = jest.fn(ok);
+  render(
+    <ToastProvider>
+      <TaskResponse title="Budget vote" canDecline respond={jest.fn(ok)} withdraw={withdraw} />
+    </ToastProvider>
+  );
+
+  await userEvent.click(screen.getByRole('button', { name: 'Decline' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+  expect(withdraw).toHaveBeenCalled();
+});
+
+it('does not offer Decline on an open call', () => {
+  render(<TaskResponse title="Budget vote" respond={jest.fn(ok)} withdraw={jest.fn(ok)} />);
+
+  expect(screen.queryByRole('button', { name: 'Decline' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: "I'm interested" })).toBeInTheDocument();
+});
+
+it('offers Show again while the card is in the Hidden view', async () => {
+  const withdraw = jest.fn(ok);
   render(
     <TaskResponse
       title="Budget vote"
-      response={{ kind: 'declined', reasons: ["Timing doesn't work"], note: 'Booked until May', at }}
+      hidden
+      response={{ kind: 'declined', at }}
       respond={jest.fn(ok)}
-      withdraw={jest.fn(ok)}
+      withdraw={withdraw}
     />
   );
-  expect(screen.getByText('You passed on this assignment.')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Declined' })).toBeInTheDocument();
-  expect(screen.getByText('Why you passed')).toBeInTheDocument();
-  expect(screen.getByText("Timing doesn't work")).toBeInTheDocument();
-  expect(screen.getByText('Booked until May')).toBeInTheDocument();
+
+  expect(screen.getByText('Hidden from your feed.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Show again' }));
+  expect(withdraw).toHaveBeenCalled();
 });
 
 it('sends a proposal and shows it as sent', async () => {

@@ -96,7 +96,9 @@ export function toDeskAssignment(a: Assignment): DeskAssignment {
     organizationName: a.organizationName,
     createdByName: a.createdByName,
     interestedIds: [],
+    invitedIds: a.invitedUserIds,
     assignedToId: a.assignedToUserId ?? undefined,
+    updatedAt: a.updatedAt,
     href: assignmentDrawerHref('/dashboard', a.id),
   };
 }

@@ -1,29 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { DeclineDialog, NegotiateDialog } from './ResponseDialogs';
-
-describe('DeclineDialog', () => {
-  it('asks for a reason before sending', async () => {
-    const onSend = jest.fn();
-    render(<DeclineDialog assignmentTitle="Budget vote" onSend={onSend} onClose={jest.fn()} />);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Send decline' }));
-
-    expect(onSend).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(/at least one reason/i);
-  });
-
-  it('sends the chosen reasons and trimmed feedback', async () => {
-    const onSend = jest.fn();
-    render(<DeclineDialog assignmentTitle="Budget vote" onSend={onSend} onClose={jest.fn()} />);
-
-    await userEvent.click(screen.getByLabelText("Timing doesn't work"));
-    await userEvent.type(screen.getByLabelText(/specific feedback/i), '  Booked until May  ');
-    await userEvent.click(screen.getByRole('button', { name: 'Send decline' }));
-
-    expect(onSend).toHaveBeenCalledWith(["Timing doesn't work"], 'Booked until May');
-  });
-});
+import { NegotiateDialog } from './ResponseDialogs';
 
 describe('NegotiateDialog', () => {
   it('needs a proposal before sending', async () => {

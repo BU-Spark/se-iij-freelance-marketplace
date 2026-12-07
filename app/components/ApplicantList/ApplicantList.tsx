@@ -67,11 +67,11 @@ export default function ApplicantList({ assignmentId }: { assignmentId: string }
                   {KIND_LABEL[person.kind]} · {timeAgo(new Date(person.at))}
                 </span>
               </p>
-              {person.kind === 'declined' ? (
-                <AnswerPanel title="Why they passed" reasons={person.reasons} text={person.note} />
-              ) : (
-                person.note && <p className={styles.text}>{person.note}</p>
-              )}
+              {person.kind === 'declined'
+                ? (person.reasons.length > 0 || person.note) && (
+                    <AnswerPanel title="Why they passed" reasons={person.reasons} text={person.note} />
+                  )
+                : person.note && <p className={styles.text}>{person.note}</p>}
               {person.proposal && <AnswerPanel title="Proposed changes" text={person.proposal} />}
               {person.kind === 'applied' && (
                 <p className={styles.muted}>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import FreelancerDashboard from './FreelancerDashboard';
 import { SAMPLE_ASSIGNMENTS } from '../../../test/fixtures/assignments';
 import type { DeskAssignment } from '../../types/dashboard.types';
@@ -20,6 +20,19 @@ const feed = () => within(screen.getByRole('region', { name: 'Task feed' }));
 // the All / Open / Invited / In progress toggle in the feed's heading, like the editor desk's
 const statusButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Filter assignments' })).getByRole('button', { name });
+
+const originalFetch = global.fetch;
+afterEach(() => {
+  global.fetch = originalFetch;
+});
+
+/** The answers the responses hook loads on mount */
+const responses = (answers: Record<string, unknown>) => {
+  global.fetch = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ responses: answers }),
+  }) as unknown as typeof fetch;
+};
 
 it('shows only personal in-progress tasks and excludes other private tasks', () => {
   render(<FreelancerDashboard assignments={tasks} freelancerId="me" />);
@@ -163,4 +176,36 @@ it('switches the feed to the table view and remembers the choice', () => {
   fireEvent.click(screen.getByRole('button', { name: 'comfort' }));
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
   expect(feed().getAllByRole('article')).toHaveLength(8);
+});
+
+it('hides a declined invitation and lists it under Hidden', async () => {
+  responses({ 'mine-invited': { kind: 'declined', at: '2026-01-02T00:00:00.000Z' } });
+  render(<FreelancerDashboard assignments={tasks} freelancerId="me" />);
+
+  await waitFor(() => expect(feed().queryByText('My invitation')).not.toBeInTheDocument());
+  expect(screen.getByText('0 invitations')).toBeInTheDocument();
+
+  fireEvent.click(statusButton('Hidden'));
+  expect(feed().getByText('My invitation')).toBeInTheDocument();
+  expect(feed().getByText('Hidden from your feed.')).toBeInTheDocument();
+  expect(feed().getByRole('button', { name: 'Show again' })).toBeInTheDocument();
+});
+
+it('shows the invitation again when the editor edits it after the decline', async () => {
+  const edited: DeskAssignment = { ...tasks[6], updatedAt: new Date('2026-02-01T00:00:00.000Z') };
+  responses({ 'mine-invited': { kind: 'declined', at: '2026-01-02T00:00:00.000Z' } });
+  render(<FreelancerDashboard assignments={[edited]} freelancerId="me" />);
+
+  // the footer appears once the saved answers have loaded
+  expect(await feed().findByRole('button', { name: 'Decline' })).toBeInTheDocument();
+  expect(feed().getByText('My invitation')).toBeInTheDocument();
+});
+
+it('treats a decline as the answer only while it is the latest word', async () => {
+  const stale: DeskAssignment = { ...tasks[6], updatedAt: new Date('2026-02-01T00:00:00.000Z') };
+  responses({ 'mine-invited': { kind: 'declined', at: '2026-01-02T00:00:00.000Z' } });
+  render(<FreelancerDashboard assignments={[stale]} freelancerId="me" />);
+
+  expect(await feed().findByRole('button', { name: 'Decline' })).toBeInTheDocument();
+  expect(feed().queryByRole('button', { name: 'Declined' })).not.toBeInTheDocument();
 });

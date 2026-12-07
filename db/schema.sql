@@ -87,6 +87,19 @@ CREATE INDEX IF NOT EXISTS assignments_created_by_idx ON assignments (created_by
 ALTER TABLE assignments ADD COLUMN IF NOT EXISTS assigned_to_user_id UUID REFERENCES users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS assignments_status_deadline_idx ON assignments (status, deadline);
 
+-- The freelancers an editor invited to one assignment. Sending invites posts the assignment as
+-- "invited", so only these people see it in their feed; their answer lives in assignment_responses.
+CREATE TABLE IF NOT EXISTS assignment_invites (
+  assignment_id UUID NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  freelancer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invited_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (assignment_id, freelancer_user_id)
+);
+
+-- The freelancer feed reads the posts someone was invited to
+CREATE INDEX IF NOT EXISTS assignment_invites_freelancer_idx
+  ON assignment_invites (freelancer_user_id);
+
 -- Columns added after the initial release; CREATE TABLE IF NOT EXISTS skips existing tables
 ALTER TABLE users ADD COLUMN IF NOT EXISTS long_bio TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT;

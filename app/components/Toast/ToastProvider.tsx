@@ -5,14 +5,18 @@ import styles from './Toast.module.css';
 
 export type ToastType = 'success' | 'error' | 'info';
 
+/** An optional button on the toast, e.g. to undo what just happened */
+export type ToastAction = { label: string; onClick: () => void };
+
 type ToastItem = {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastAction;
 };
 
 type ToastContextValue = {
-  showToast: (message: string, type?: ToastType) => void;
+  showToast: (message: string, type?: ToastType, action?: ToastAction) => void;
 };
 
 /** how long a toast stays on screen */
@@ -32,9 +36,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const showToast = useCallback(
-    (message: string, type: ToastType = 'success') => {
+    (message: string, type: ToastType = 'success', action?: ToastAction) => {
       const id = nextId.current++;
-      setToasts((list) => [...list, { id, message, type }]);
+      setToasts((list) => [...list, { id, message, type, action }]);
       // remove it automatically after a few seconds
       setTimeout(() => dismiss(id), TOAST_DURATION);
     },
@@ -56,6 +60,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               {ICON[t.type]}
             </span>
             <p className={styles.message}>{t.message}</p>
+            {t.action && (
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => {
+                  t.action?.onClick();
+                  dismiss(t.id);
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               type="button"
               className={styles.close}

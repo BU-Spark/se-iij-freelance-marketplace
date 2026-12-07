@@ -1,7 +1,7 @@
 import { getActingUserId } from '../../../lib/viewAs';
 import { listInvitesForFreelancer, type RosterInvite } from '../../../lib/roster';
 import { getApplication } from '../../../lib/applications';
-import { listOpenAssignments, loadAssignmentViewer } from '../../../lib/assignments';
+import { listFreelancerAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import type { Application } from '../../types/applications.types';
 import type { DeskAssignment } from '../../types/dashboard.types';
 import { formatDeskDate, toDeskAssignment } from '../../utils/dashboard.utils';
@@ -33,9 +33,10 @@ export default async function FreelancerPage({ searchParams }: FreelancerPagePro
   try {
     const viewer = userId ? await loadAssignmentViewer(userId) : null;
     freelancerId = viewer?.userId ?? '';
-    // Everyone's open work except their own. Not scoped to the viewer: that scoping is for the editor
-    // desk, and would hide other newsrooms from someone who both edits and freelances.
-    assignments = (await listOpenAssignments())
+    // Everyone's open work except their own, plus the invite-only posts this freelancer was invited
+    // to. Not scoped to the viewer the way the editor desk is, so someone who both edits and
+    // freelances still sees other newsrooms.
+    assignments = (await listFreelancerAssignments(freelancerId))
       .filter((assignment) => assignment.createdByUserId !== freelancerId)
       .map(toDeskAssignment);
   } catch (error) {

@@ -106,6 +106,10 @@ describe('PATCH /api/assignments/[id]', () => {
       new Date('2030-01-02T04:00:00.000Z'),
       '900',
     ]);
+    // the edit also clears declines, so the re-posted work reaches the freelancer again
+    expect(queryMock).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM assignment_responses'), [
+      'assignment-1',
+    ]);
   });
 
   it('answers 404 to a colleague in the same organization', async () => {

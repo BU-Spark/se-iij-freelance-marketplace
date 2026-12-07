@@ -11,7 +11,7 @@ jest.mock('next/navigation', () => ({
 }));
 jest.mock('../../../lib/roster', () => ({ listInvitesForFreelancer: jest.fn(async () => []) }));
 jest.mock('../../../lib/assignments', () => ({
-  listOpenAssignments: jest.fn(async () => []),
+  listFreelancerAssignments: jest.fn(async () => []),
   loadAssignmentViewer: jest.fn(async () => ({ userId: 'user-1', roles: ['freelancer'], organizationId: null })),
 }));
 jest.mock('../../../lib/applications', () => ({ getApplication: jest.fn(async () => null) }));
