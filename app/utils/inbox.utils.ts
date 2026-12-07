@@ -1,20 +1,9 @@
-import type { Pitch, PitchStatus } from '../types/dashboard.types';
+import type { Pitch } from '../types/dashboard.types';
 import type { InboxItem, InboxSources } from '../types/inbox.types';
-import { assignmentDrawerHref } from './dashboard.utils';
 import { pitchHeading } from './pitch.utils';
 
 /** A pitch as `/api/pitches` sends it, with the date still a string */
 export type InboxPitch = Pick<Pitch, 'id' | 'slug' | 'status' | 'freelancer'> & { submittedAt: string };
-
-/** What a freelancer reads when their pitch moves; a `new` pitch is not news to its author */
-const STATUS_TITLES: Partial<Record<PitchStatus, (title: string) => string>> = {
-  reviewed: (title) => `The editor read ${title}`,
-  negotiating: (title) => `The editor proposed changes to ${title}`,
-  accepted: (title) => `${title} was accepted`,
-  declined: (title) => `${title} was declined`,
-};
-
-const quoted = (slug: string) => `“${pitchHeading(slug)}”`;
 
 /** An editor hears about the pitches sent to them, and nothing else */
 export function editorUpdates(pitches: InboxPitch[]): InboxItem[] {
@@ -22,7 +11,7 @@ export function editorUpdates(pitches: InboxPitch[]): InboxItem[] {
     (pitch): InboxItem => ({
       key: `pitch:${pitch.id}:received`,
       kind: 'pitch',
-      title: `${pitch.freelancer.name} sent you a pitch: ${quoted(pitch.slug)}`,
+      title: `${pitch.freelancer.name} sent you a pitch: “${pitchHeading(pitch.slug)}”`,
       href: '/dashboard/pitches',
       date: new Date(pitch.submittedAt),
       handled: pitch.status !== 'new',
@@ -30,43 +19,18 @@ export function editorUpdates(pitches: InboxPitch[]): InboxItem[] {
   );
 }
 
-export function freelancerUpdates(
-  pitches: InboxPitch[],
-  { savedBy, newAssignments }: Pick<InboxSources, 'savedBy' | 'newAssignments'>
-): InboxItem[] {
-  return [
-    ...newAssignments.map(
-      (assignment): InboxItem => ({
-        key: `assignment:${assignment.id}`,
-        kind: 'assignment',
-        title: `${assignment.editorName} posted a new assignment: “${assignment.title}”`,
-        href: assignmentDrawerHref('/dashboard/freelancer', assignment.id),
-        date: new Date(assignment.postedAt),
-      })
-    ),
-    ...pitches.flatMap((pitch): InboxItem[] => {
-      const title = STATUS_TITLES[pitch.status]?.(quoted(pitch.slug));
-      if (!title) return [];
-      return [
-        {
-          key: `pitch:${pitch.id}:${pitch.status}`,
-          kind: 'pitch',
-          title,
-          href: `/dashboard/freelancer/pitches/${pitch.id}`,
-        },
-      ];
-    }),
-    ...savedBy.map(
-      (save): InboxItem => ({
-        key: `saved:${save.editorId}:${save.invitedAt}`,
-        kind: 'roster',
-        title: `${save.editorName} saved you to their roster`,
-        href: '/dashboard/freelancer',
-        date: new Date(save.invitedAt),
-        handled: save.answered,
-      })
-    ),
-  ];
+/** A freelancer hears about editors who invited them to their roster, and nothing else */
+export function freelancerUpdates({ savedBy }: InboxSources): InboxItem[] {
+  return savedBy.map(
+    (save): InboxItem => ({
+      key: `saved:${save.editorId}:${save.invitedAt}`,
+      kind: 'roster',
+      title: `${save.editorName} saved you to their roster`,
+      href: '/dashboard/freelancer',
+      date: new Date(save.invitedAt),
+      handled: save.answered,
+    })
+  );
 }
 
 /** Unread first, then newest; undated changes go ahead of dated ones */

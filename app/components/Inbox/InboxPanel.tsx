@@ -7,7 +7,7 @@ import type { Inbox } from '../../hooks/useInbox';
 import { timeAgo } from '../../utils/dashboard.utils';
 import styles from './Inbox.module.css';
 
-const KIND_LABELS = { pitch: 'Pitch', roster: 'Roster', assignment: 'Assignment' };
+const KIND_LABELS = { pitch: 'Pitch', roster: 'Invite' };
 
 type InboxPanelProps = { inbox: Inbox; onClose: () => void };
 

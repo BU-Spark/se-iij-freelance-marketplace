@@ -1,25 +1,6 @@
-import { listOpenAssignments, loadAssignmentViewer } from '../../lib/assignments';
 import { listInvitesForFreelancer } from '../../lib/roster';
 import type { ProfileRole } from '../types/profile.types';
 import type { InboxSources } from '../types/inbox.types';
-
-/** How long a posted assignment counts as news */
-const NEW_FOR_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** The same open assignments the freelancer dashboard lists, limited to recent ones by other people */
-async function loadNewAssignments(clerkId: string): Promise<InboxSources['newAssignments']> {
-  const viewer = await loadAssignmentViewer(clerkId);
-  const since = Date.now() - NEW_FOR_MS;
-
-  return (await listOpenAssignments())
-    .filter((post) => post.createdAt.getTime() >= since && post.createdByUserId !== viewer?.userId)
-    .map((post) => ({
-      id: post.id,
-      title: post.title,
-      editorName: post.createdByName || 'An editor',
-      postedAt: post.createdAt.toISOString(),
-    }));
-}
 
 async function loadSavedBy(clerkId: string): Promise<InboxSources['savedBy']> {
   return (await listInvitesForFreelancer(clerkId)).map((invite) => ({
@@ -30,21 +11,15 @@ async function loadSavedBy(clerkId: string): Promise<InboxSources['savedBy']> {
   }));
 }
 
-/** A failed read leaves that part of the inbox empty rather than blocking the page */
-const orEmpty = <T>(load: Promise<T[]>): Promise<T[]> =>
-  load.catch((error) => {
-    console.error('Could not load updates for the inbox.', error);
-    return [];
-  });
-
-/** The inbox updates read on the server; an editor's pitches are fetched in the browser */
+/** The inbox updates read on the server: roster invites, for someone who freelances */
 export async function loadInboxSources(clerkId: string, roles: ProfileRole[]): Promise<InboxSources> {
-  const freelancer = roles.includes('freelancer');
+  if (!roles.includes('freelancer')) return { savedBy: [] };
 
-  const [newAssignments, savedBy] = await Promise.all([
-    freelancer ? orEmpty(loadNewAssignments(clerkId)) : [],
-    freelancer ? orEmpty(loadSavedBy(clerkId)) : [],
-  ]);
-
-  return { newAssignments, savedBy };
+  try {
+    return { savedBy: await loadSavedBy(clerkId) };
+  } catch (error) {
+    // a failed read leaves the inbox empty rather than blocking the page
+    console.error('Could not load updates for the inbox.', error);
+    return { savedBy: [] };
+  }
 }

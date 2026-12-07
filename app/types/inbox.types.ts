@@ -1,8 +1,8 @@
 /** One line in the inbox */
 export type InboxItem = {
-  /** changes when the thing changes, so a new status shows up as unread again */
+  /** changes when the thing changes, so a new invite shows up as unread again */
   key: string;
-  kind: 'pitch' | 'roster' | 'assignment';
+  kind: 'pitch' | 'roster';
   title: string;
   href: string;
   /** left out when the app does not record when the change happened */
@@ -13,8 +13,6 @@ export type InboxItem = {
 
 /** The updates the server reads for the header; pitches are fetched in the browser */
 export type InboxSources = {
-  /** recently posted open assignments, for the freelancer side */
-  newAssignments: { id: string; title: string; editorName: string; postedAt: string }[];
   /** editors who saved this freelancer and chose to tell them */
   savedBy: { editorId: string; editorName: string; invitedAt: string; answered: boolean }[];
 };

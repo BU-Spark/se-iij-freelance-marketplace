@@ -7,8 +7,8 @@ const markRead = jest.fn();
 const refresh = jest.fn();
 
 const ITEMS: Inbox['items'] = [
-  { key: 'a', kind: 'assignment', title: 'New assignment posted', href: '#update', unread: true },
-  { key: 'b', kind: 'pitch', title: 'The editor read your pitch', href: '#update', unread: false },
+  { key: 'a', kind: 'roster', title: 'Sam Okafor saved you to their roster', href: '#update', unread: true },
+  { key: 'b', kind: 'pitch', title: 'Maria Lopez sent you a pitch', href: '#update', unread: false },
 ];
 
 const inboxWith = (items: Inbox['items'], loading = false): Inbox => ({
@@ -44,7 +44,7 @@ describe('InboxButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Unread 1' }));
 
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /new assignment posted/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /sam okafor saved you to their roster/i })).toBeInTheDocument();
   });
 
   it('marks every unread update read at once', async () => {
@@ -56,7 +56,7 @@ describe('InboxButton', () => {
 
   it('marks an opened update read and closes the panel', async () => {
     await open();
-    await userEvent.click(screen.getByRole('link', { name: /new assignment posted/i }));
+    await userEvent.click(screen.getByRole('link', { name: /sam okafor saved you to their roster/i }));
 
     expect(markRead).toHaveBeenCalledWith(['a']);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

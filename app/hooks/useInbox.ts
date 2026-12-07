@@ -37,7 +37,7 @@ const parse = (raw: string | null): string[] => {
   }
 };
 
-const NO_SOURCES: InboxSources = { newAssignments: [], savedBy: [] };
+const NO_SOURCES: InboxSources = { savedBy: [] };
 
 /** The list behind one of the inbox's endpoints, or null when it cannot be read right now */
 async function readItems<T>(url: string): Promise<T[] | null> {
@@ -53,24 +53,27 @@ async function readItems<T>(url: string): Promise<T[] | null> {
 }
 
 /**
- * The updates for the side of the desk being viewed. Which ones have been read is remembered in this
+ * The updates for the side of the desk being viewed: pitches sent to an editor, roster invites to a
+ * freelancer. Which ones have been read is remembered in this
  * browser, per account, so it does not follow the person to another device.
  */
 export function useInbox(role: ProfileRole, accountId = '', sources: InboxSources = NO_SOURCES) {
   const pathname = usePathname();
-  const [loaded, setLoaded] = useState<{ role: ProfileRole; pitches: InboxPitch[] } | null>(null);
+  const [pitches, setPitches] = useState<InboxPitch[] | null>(null);
   const [checks, setChecks] = useState(0);
   /** checks for new updates now, without waiting for the timer */
   const refresh = useCallback(() => setChecks((count) => count + 1), []);
 
-  // reloads on every page change too, so the count catches up after pitches have been read
+  // pitches are only news to an editor; reloads on every page change too, so the count catches up
+  // after pitches have been read
   useEffect(() => {
+    if (role !== 'editor') return;
     let cancelled = false;
 
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
-      const pitches = await readItems<InboxPitch>(role === 'editor' ? '/api/pitches' : '/api/pitches?scope=sent');
-      if (!cancelled && pitches) setLoaded({ role, pitches });
+      const received = await readItems<InboxPitch>('/api/pitches');
+      if (!cancelled && received) setPitches(received);
     };
 
     void load();
@@ -92,10 +95,8 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
     () => null
   );
 
-  const pitches = loaded?.role === role ? loaded.pitches : null;
-
   const items = useMemo(() => {
-    const updates = role === 'editor' ? editorUpdates(pitches ?? []) : freelancerUpdates(pitches ?? [], sources);
+    const updates = role === 'editor' ? editorUpdates(pitches ?? []) : freelancerUpdates(sources);
     const read = new Set(parse(raw));
 
     return sortUpdates(
@@ -119,7 +120,8 @@ export function useInbox(role: ProfileRole, accountId = '', sources: InboxSource
 
   return {
     items,
-    loading: pitches === null && items.length === 0,
+    // a freelancer's invites arrive with the page, so only an editor waits on the first load
+    loading: role === 'editor' && pitches === null && items.length === 0,
     unreadCount: items.filter((item) => item.unread).length,
     markRead,
     refresh,
