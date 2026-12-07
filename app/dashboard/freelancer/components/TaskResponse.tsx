@@ -1,14 +1,17 @@
 'use client';
 import { useState } from 'react';
+import type { Application } from '../../../types/applications.types';
 import type { AssignmentResponse, AssignmentResponseInput } from '../../../types/assignments.types';
 import type { ResponseResult } from '../../../hooks/useAssignmentResponses';
 import { useToast } from '../../../components/Toast/ToastProvider';
-import AnswerPanel from '../../../components/AnswerPanel/AnswerPanel';
-import { NegotiateDialog } from '../../../components/ResponseDialogs/ResponseDialogs';
+import ApplicationDialog, { formatDue, type ApplyingTo } from '../../../components/ApplyPanel/ApplicationDialog';
+import { useApplication } from '../../../components/ApplyPanel/useApplication';
 import styles from './TaskResponse.module.css';
 
 export type TaskResponseProps = {
-  title: string;
+  assignment: ApplyingTo & { id: string };
+  /** the application this freelancer already sent, if any */
+  application?: Application | null;
   response?: AssignmentResponse;
   respond: (input: AssignmentResponseInput) => Promise<ResponseResult>;
   withdraw: () => Promise<ResponseResult>;
@@ -26,19 +29,21 @@ const MESSAGE: Record<AssignmentResponse['kind'] | 'none', string> = {
 };
 
 /**
- * Decline / Negotiate / I'm interested on a task card. Declining an invitation quietly hides the
- * card from the feed; the toast takes it back and the Hidden filter can restore it later. Open
- * calls have no Decline, because there is no invitation to answer.
+ * How a freelancer answers a task card. An open call takes an application, opened straight from the
+ * card. An invitation can only be declined or answered with interest: declining quietly hides the
+ * card from the feed, the toast takes it back, and the Hidden filter can restore it later.
  */
 export function TaskResponse({
-  title,
+  assignment,
+  application = null,
   response,
   respond,
   withdraw,
   canDecline = false,
   hidden = false,
 }: TaskResponseProps) {
-  const [dialog, setDialog] = useState<'negotiate' | null>(null);
+  const { title } = assignment;
+  const apply = useApplication(assignment.id, application);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { showToast } = useToast();
@@ -50,7 +55,6 @@ export function TaskResponse({
     const result = await action();
     setBusy(false);
     if (!result.ok) setError(result.error);
-    else if (dialog) setDialog(null);
     return result;
   };
 
@@ -97,54 +101,72 @@ export function TaskResponse({
     );
   }
 
+  // an invitation has no application to offer, so it keeps the interest answer
+  const invited = canDecline;
+  const message = invited
+    ? MESSAGE[kind ?? 'none']
+    : apply.sent
+      ? `✓ Applied ${formatDue(new Date(apply.sent.sentAt))}`
+      : apply.draft
+        ? 'Draft saved. Finish your application to be considered.'
+        : 'Apply to be considered.';
+  const problem = error ?? (!invited && !apply.open && apply.error);
+
   return (
     <>
       <div className={styles.response}>
         <div className={styles.row}>
-          <p className={styles.message}>{MESSAGE[kind ?? 'none']}</p>
+          <p className={!invited && apply.sent ? styles.applied : styles.message}>{message}</p>
           <div className={styles.buttons}>
-            {canDecline && (
+            {invited ? (
+              <>
+                <button
+                  type="button"
+                  className={kind === 'declined' ? styles.selected : styles.secondary}
+                  disabled={busy}
+                  onClick={() => void decline()}
+                >
+                  {kind === 'declined' ? 'Declined' : 'Decline'}
+                </button>
+                <button
+                  type="button"
+                  className={kind === 'interested' ? styles.selected : styles.primary}
+                  disabled={busy}
+                  aria-pressed={kind === 'interested'}
+                  onClick={() => run(kind === 'interested' ? withdraw : () => respond({ kind: 'interested' }))}
+                >
+                  {kind === 'interested' ? 'Interested ✓' : "I'm interested"}
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                className={kind === 'declined' ? styles.selected : styles.secondary}
-                disabled={busy}
-                onClick={() => void decline()}
+                className={apply.sent ? styles.secondary : styles.primary}
+                aria-label={`${apply.sent ? 'View or edit application' : apply.draft ? 'Continue application' : 'Apply'}: ${title}`}
+                onClick={() => apply.setOpen(true)}
               >
-                {kind === 'declined' ? 'Declined' : 'Decline'}
+                {apply.sent ? 'View or edit' : apply.draft ? 'Continue application' : 'Apply'}
               </button>
             )}
-            <button
-              type="button"
-              className={kind === 'negotiating' ? styles.selected : styles.secondary}
-              disabled={busy}
-              onClick={() => setDialog('negotiate')}
-            >
-              {kind === 'negotiating' ? 'Negotiating…' : 'Negotiate'}
-            </button>
-            <button
-              type="button"
-              className={kind === 'interested' ? styles.selected : styles.primary}
-              disabled={busy}
-              aria-pressed={kind === 'interested'}
-              onClick={() => run(kind === 'interested' ? withdraw : () => respond({ kind: 'interested' }))}
-            >
-              {kind === 'interested' ? 'Interested ✓' : "I'm interested"}
-            </button>
           </div>
         </div>
-        {error && (
+        {problem && (
           <p role="alert" className={styles.error}>
-            {error}
+            {problem}
           </p>
         )}
-        {response?.kind === 'negotiating' && <AnswerPanel title="Proposed changes sent" text={response.proposal} />}
       </div>
       {/* outside .response: its z-index would trap the popup under the buttons of the cards below */}
-      {dialog === 'negotiate' && (
-        <NegotiateDialog
-          assignmentTitle={title}
-          onClose={() => setDialog(null)}
-          onSend={(proposal) => run(() => respond({ kind: 'negotiating', proposal }))}
+      {apply.open && (
+        <ApplicationDialog
+          assignment={assignment}
+          draft={apply.current}
+          editing={Boolean(apply.sent)}
+          onChange={apply.change}
+          sending={apply.busy}
+          error={apply.error}
+          onSend={() => void apply.send()}
+          onClose={() => apply.setOpen(false)}
         />
       )}
     </>

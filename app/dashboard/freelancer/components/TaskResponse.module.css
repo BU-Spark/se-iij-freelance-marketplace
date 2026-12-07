@@ -55,3 +55,9 @@
 .error {
   color: #a32020;
 }
+/* sent: the same green as the drawer's "✓ Applied" */
+.applied {
+  margin: 0;
+  font-weight: 600;
+  color: #17623a;
+}
