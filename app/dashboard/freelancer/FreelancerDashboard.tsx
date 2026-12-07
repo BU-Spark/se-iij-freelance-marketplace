@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DeskAssignment } from '../../types/dashboard.types';
 import type { AssignmentResponse } from '../../types/assignments.types';
+import type { Application } from '../../types/applications.types';
 import {
   taskStatus,
   taskStatusLabel,
@@ -37,6 +38,8 @@ import dashboardStyles from '../dashboard.module.css';
 
 export type FreelancerDashboardProps = {
   assignments: DeskAssignment[];
+  /** the applications this freelancer already sent, by assignment id */
+  applications?: Record<string, Application>;
   freelancerId: string;
   dateLabel?: string;
   children?: ReactNode;
@@ -51,6 +54,7 @@ const ANSWER_LABEL: Record<AssignmentResponse['kind'], string> = {
 /** The freelancer's table: where and what it pays in place of the editor's candidates and assignee */
 function feedColumns(
   freelancerId: string,
+  applications: Record<string, Application>,
   answer: (task: DeskAssignment) => AssignmentResponse | undefined
 ): AssignmentColumn[] {
   return [
@@ -62,6 +66,7 @@ function feedColumns(
     {
       header: 'Your answer',
       cell: (task) => {
+        if (applications[task.id]) return 'Applied';
         const kind = answer(task)?.kind;
         return kind ? ANSWER_LABEL[kind] : '—';
       },
@@ -71,6 +76,7 @@ function feedColumns(
 
 export default function FreelancerDashboard({
   assignments,
+  applications = {},
   freelancerId,
   dateLabel = formatDeskDate(new Date()),
   children,
@@ -197,7 +203,7 @@ export default function FreelancerDashboard({
               // a row opens the drawer, where the freelancer answers, so the table only shows their answer
               <AssignmentsTable
                 assignments={matching}
-                columns={feedColumns(freelancerId, answerFor)}
+                columns={feedColumns(freelancerId, applications, answerFor)}
                 hrefOf={taskHref}
               />
             )
@@ -212,7 +218,8 @@ export default function FreelancerDashboard({
                       // work already assigned to this freelancer needs no answer
                       !loading && taskStatus(task, freelancerId) !== 'in-progress' ? (
                         <TaskResponse
-                          title={task.title}
+                          assignment={{ ...task, compensation: task.compensation ?? '' }}
+                          application={applications[task.id]}
                           response={answerFor(task)}
                           hidden={isHidden(task)}
                           canDecline={taskStatus(task, freelancerId) === 'invited'}

@@ -1,6 +1,6 @@
 import { getActingUserId } from '../../../lib/viewAs';
 import { listInvitesForFreelancer, type RosterInvite } from '../../../lib/roster';
-import { getApplication } from '../../../lib/applications';
+import { getApplication, listApplicationsBy } from '../../../lib/applications';
 import { listFreelancerAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import type { Application } from '../../types/applications.types';
 import type { DeskAssignment } from '../../types/dashboard.types';
@@ -43,6 +43,14 @@ export default async function FreelancerPage({ searchParams }: FreelancerPagePro
     console.error('Failed to load assignments for the freelancer.', error);
   }
 
+  // which of them this freelancer already applied to, so each card shows Applied instead of Apply
+  let applications: Record<string, Application> = {};
+  try {
+    if (freelancerId) applications = await listApplicationsBy(freelancerId);
+  } catch (error) {
+    console.error("Failed to load the freelancer's applications.", error);
+  }
+
   // Clicking an assignment opens it in a drawer over the dashboard at ?assignment=<id>
   const openId = (await searchParams)?.assignment;
   let opened: AssignmentView | null = null;
@@ -65,7 +73,12 @@ export default async function FreelancerPage({ searchParams }: FreelancerPagePro
     // Same frame as the editor desk: status bar under the header, then two columns (see FreelancerDashboard)
     <main className={styles.main}>
       {/* declined notifications are left out: the editor sees the answer on their roster */}
-      <FreelancerDashboard assignments={assignments} freelancerId={freelancerId} dateLabel={formatDeskDate(new Date())}>
+      <FreelancerDashboard
+        assignments={assignments}
+        applications={applications}
+        freelancerId={freelancerId}
+        dateLabel={formatDeskDate(new Date())}
+      >
         <RosterInvites invites={invites.filter((invite) => invite.status !== 'declined')} />
       </FreelancerDashboard>
       {/* freelancers only read and report here: editing and deleting stay on the editor desk */}
