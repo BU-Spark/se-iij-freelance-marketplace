@@ -271,7 +271,9 @@ describe('listSavedIds', () => {
 describe('listInvitesForFreelancer', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('names the editor and puts unanswered invitations first', async () => {
+  it('names the editor, their newsroom and puts unanswered invitations first', async () => {
+    const organizationId = '9f1d6c3e-2b4a-4c8d-9e7f-1a2b3c4d5e6f';
+
     queryMock.mockResolvedValueOnce({ rows: [{ id: 'freelancer-1' }] }).mockResolvedValueOnce({
       rows: [
         {
@@ -280,7 +282,8 @@ describe('listInvitesForFreelancer', () => {
           status: 'pending',
           first_name: 'Jane',
           last_name: 'Doe',
-          organization_id: 'org-1',
+          organization_id: organizationId,
+          organization_name: 'Harbor Desk',
         },
         {
           editor_user_id: 'editor-2',
@@ -288,7 +291,17 @@ describe('listInvitesForFreelancer', () => {
           status: 'accepted',
           first_name: null,
           last_name: null,
+          organization_id: 'meridian',
+          organization_name: null,
+        },
+        {
+          editor_user_id: 'editor-3',
+          invited_at: '2026-10-01T10:00:00.000Z',
+          status: 'pending',
+          first_name: 'Sam',
+          last_name: 'Lee',
           organization_id: null,
+          organization_name: null,
         },
       ],
     });
@@ -298,14 +311,23 @@ describe('listInvitesForFreelancer', () => {
     expect(invites[0]).toEqual({
       editorId: 'editor-1',
       editorName: 'Jane Doe',
-      organizationId: 'org-1',
+      organizationId,
+      organizationName: 'Harbor Desk',
       invitedAt: '2026-11-09T10:00:00.000Z',
       status: 'pending',
     });
-    expect(invites[1]).toMatchObject({ editorName: 'An editor', status: 'accepted' });
+    // built-in newsrooms have no organizations row, so their sample name fills in
+    expect(invites[1]).toMatchObject({
+      editorName: 'An editor',
+      organizationId: 'meridian',
+      organizationName: 'The Meridian Post',
+      status: 'accepted',
+    });
+    expect(invites[2]).not.toHaveProperty('organizationName');
 
     const [sql] = queryMock.mock.calls[1] as [string];
     expect(sql).toContain("CASE r.status WHEN 'pending' THEN 0 ELSE 1 END");
+    expect(sql).toContain('LEFT JOIN organizations');
     // silent favorites are never shown to the freelancer
     expect(sql).toContain('r.notified');
   });

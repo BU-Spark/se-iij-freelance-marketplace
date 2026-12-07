@@ -75,7 +75,8 @@ export default function RosterInvites({ invites }: RosterInvitesProps) {
             <div className={styles.inviteWho}>
               <strong>{invite.editorName}</strong>
               <span>
-                {invite.organizationId ? `${invite.organizationId} · ` : ''}Saved {formatShortDate(invite.invitedAt)}
+                {invite.organizationName ? `${invite.organizationName} · ` : ''}Saved{' '}
+                {formatShortDate(invite.invitedAt)}
               </span>
             </div>
 

@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import { isoString } from '../app/utils/formatters.utils';
+import { DEFAULT_ORGS } from '../app/onboarding/constants';
 import { db } from './db';
 import { FREELANCER_COLUMNS } from './freelancerColumns';
 import { userIdFor } from './users';
@@ -315,6 +316,8 @@ export type RosterInvite = {
   editorId: string;
   editorName: string;
   organizationId?: string;
+  /** the newsroom's display name, when the editor belongs to one */
+  organizationName?: string;
   invitedAt: string;
   status: RosterInviteStatus;
 };
@@ -326,6 +329,7 @@ type InviteRow = {
   first_name: string | null;
   last_name: string | null;
   organization_id: string | null;
+  organization_name: string | null;
 };
 
 const SELECT_INVITES = `
@@ -335,10 +339,12 @@ const SELECT_INVITES = `
     r.status,
     e.first_name,
     e.last_name,
-    ed.organization_id
+    ed.organization_id,
+    o.name AS organization_name
   FROM roster_invites r
   JOIN users e ON e.id = r.editor_user_id
   LEFT JOIN editors ed ON ed.user_id = e.id
+  LEFT JOIN organizations o ON o.id::text = ed.organization_id
   WHERE r.freelancer_user_id = $1
     AND r.notified
   ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.invited_at DESC
@@ -353,11 +359,14 @@ export async function listInvitesForFreelancer(freelancerClerkId: string): Promi
 
   return rows.map((row) => {
     const name = `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim();
+    const builtIn = DEFAULT_ORGS.find((org) => org.id === row.organization_id);
+    const organizationName = row.organization_name ?? builtIn?.name;
 
     return {
       editorId: row.editor_user_id,
       editorName: name || 'An editor',
       ...(row.organization_id ? { organizationId: row.organization_id } : {}),
+      ...(organizationName ? { organizationName } : {}),
       invitedAt: isoString(row.invited_at),
       status: row.status,
     };

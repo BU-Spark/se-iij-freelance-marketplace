@@ -36,7 +36,8 @@ export default function AssignmentCard({ assignment: a, assignedName, onReview }
     a.status !== 'closed' &&
     (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
   const contactLine = [a.contact.name, a.contact.desk].filter(Boolean).join(', ');
-  const organization = organizationName(a.organizationId);
+  // a posted newsroom's name comes with the assignment; only the built-in samples need the lookup
+  const organization = a.organizationName ?? organizationName(a.organizationId);
 
   const details = [
     { label: 'Location', value: a.location || 'Not specified' },
