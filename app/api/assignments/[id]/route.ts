@@ -68,7 +68,8 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
 
     // The slug is the assignment's stable identifier, so an edit keeps the one it was posted with
     const input = { ...parseAssignmentBody(body), slug: existing.slug };
-    const errors = validateAssignment(input);
+    // an edit may keep a deadline that has already passed, so a closed post stays editable
+    const errors = validateAssignment(input, { previousDeadline: existing.deadline });
     if (Object.keys(errors).length > 0) {
       return NextResponse.json({ error: 'Please fix the highlighted fields.', errors }, { status: 400 });
     }

@@ -39,11 +39,19 @@ export const EMPTY_ASSIGNMENT: NewAssignment = {
   compensation: '',
 };
 
+export type AssignmentValidationOptions = {
+  /** The instant a new deadline has to beat; defaults to now */
+  now?: Date;
+  /** The deadline already saved when editing, so a closed post can be saved without moving its date */
+  previousDeadline?: Date | string | null;
+};
+
 /**
  * Field rules for a new assignment. Shared by the drawer (instant feedback)
  * and POST /api/assignments (authoritative check) so the two cannot drift.
  */
-export function validateAssignment(input: NewAssignment): AssignmentErrors {
+export function validateAssignment(input: NewAssignment, options: AssignmentValidationOptions = {}): AssignmentErrors {
+  const { now = new Date(), previousDeadline = null } = options;
   const errors: AssignmentErrors = {};
 
   if (!input.title.trim()) errors.title = 'Give the assignment a title.';
@@ -55,11 +63,27 @@ export function validateAssignment(input: NewAssignment): AssignmentErrors {
     errors.slug = 'Use lowercase letters, numbers, and single hyphens.';
   }
 
-  if (input.deadline && Number.isNaN(new Date(input.deadline).getTime())) {
+  // A past deadline closes a post on the spot, so only a deadline it was saved with may stay behind us
+  const deadline = input.deadline?.trim() ?? '';
+  const at = new Date(deadline);
+  if (!deadline) {
+    errors.deadline = 'Pick a deadline.';
+  } else if (Number.isNaN(at.getTime())) {
     errors.deadline = 'Enter a valid deadline.';
+  } else if (isPastDeadline(at, now) && !keepsDeadline(at, previousDeadline)) {
+    errors.deadline = 'Choose a deadline today or later.';
   }
 
   return errors;
+}
+
+/** True when the draft still carries the deadline the assignment was saved with */
+function keepsDeadline(draft: Date, saved: Date | string | null): boolean {
+  if (!saved) return false;
+  const at = saved instanceof Date ? saved : new Date(saved);
+  if (Number.isNaN(at.getTime())) return false;
+  // a datetime-local value has no seconds, so compare the two at minute precision
+  return Math.floor(at.getTime() / 60_000) === Math.floor(draft.getTime() / 60_000);
 }
 
 const isStringArray = (value: unknown): value is string[] =>

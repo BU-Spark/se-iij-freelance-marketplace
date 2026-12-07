@@ -22,7 +22,7 @@ const validAssignment = {
   title: 'City council overnight vote',
   category: 'Reporting/Writing',
   slug: 'city-council-overnight',
-  deadline: '2026-11-01T23:00',
+  deadline: '2030-11-01T23:00',
 };
 
 describe('isPastDeadline', () => {
@@ -91,8 +91,38 @@ describe('validateAssignment', () => {
     expect(validateAssignment({ ...validAssignment, deadline: 'tonight' }).deadline).toBe('Enter a valid deadline.');
   });
 
-  it('allows an empty deadline', () => {
-    expect(validateAssignment({ ...validAssignment, deadline: '' }).deadline).toBeUndefined();
+  it('requires a deadline', () => {
+    expect(validateAssignment({ ...validAssignment, deadline: '' }).deadline).toBe('Pick a deadline.');
+    expect(validateAssignment({ ...validAssignment, deadline: '  ' }).deadline).toBe('Pick a deadline.');
+  });
+
+  it('rejects a new deadline that has already passed', () => {
+    const now = new Date(2030, 0, 1, 12, 0);
+
+    expect(validateAssignment({ ...validAssignment, deadline: '2030-01-01T11:00' }, { now }).deadline).toBe(
+      'Choose a deadline today or later.'
+    );
+    expect(validateAssignment({ ...validAssignment, deadline: '2030-01-01T12:00' }, { now }).deadline).toBeUndefined();
+  });
+
+  it('lets an edit keep the deadline it was saved with, even after it has passed', () => {
+    const saved = new Date(2030, 0, 1, 11, 0);
+
+    expect(
+      validateAssignment(
+        { ...validAssignment, deadline: toDateTimeLocal(saved) },
+        { now: new Date(2030, 0, 2), previousDeadline: saved }
+      ).deadline
+    ).toBeUndefined();
+  });
+
+  it('rejects a different past deadline on an edit', () => {
+    expect(
+      validateAssignment(
+        { ...validAssignment, deadline: '2030-01-01T10:00' },
+        { now: new Date(2030, 0, 2), previousDeadline: new Date(2030, 0, 1, 11, 0) }
+      ).deadline
+    ).toBe('Choose a deadline today or later.');
   });
 });
 

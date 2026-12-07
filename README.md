@@ -115,8 +115,9 @@ An assignment closes by itself once its deadline passes. The status is worked ou
 `deadline` column on every read rather than written back, so a closed post immediately leaves
 the freelancer feed and refuses applications, answers and new assignments; it still appears on
 the editor's desk and organization page under **Closed**. Moving the deadline into the future
-reopens it, and a post with no deadline never closes. Work someone was already assigned to
-stays **Assigned**, even when it is overdue.
+reopens it, and a post with no deadline never closes. Posting and editing both require a
+deadline that is still ahead, except that an edit may keep the past deadline a closed post
+already has. Work someone was already assigned to stays **Assigned**, even when it is overdue.
 
 Onboarding lets a user pick one role or both. Each selected role gets a profile and
 a preferences step, so the flow is three steps for one role and five for both, and
