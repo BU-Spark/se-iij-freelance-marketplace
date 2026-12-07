@@ -466,7 +466,7 @@ CREATE INDEX IF NOT EXISTS pitch_messages_pitch_idx ON pitch_messages (pitch_id,
 
 -- A freelancer's application to an assignment. One per (assignment, freelancer): applying again
 -- rewrites it and restamps updated_at, and withdrawing deletes it. Only the editor who posted the
--- assignment reads other people's rows.
+-- assignment reads other people's rows and reviews them from the Pitches inbox.
 CREATE TABLE IF NOT EXISTS assignment_applications (
   assignment_id UUID NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
   freelancer_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -475,10 +475,31 @@ CREATE TABLE IF NOT EXISTS assignment_applications (
   samples TEXT[] NOT NULL DEFAULT '{}',
   -- The rate the freelancer proposes; blank means they accept what is listed
   rate TEXT NOT NULL DEFAULT '',
+  -- The editor's review, using the same states as a pitch
+  status TEXT NOT NULL DEFAULT 'new',
+  -- { decision, comments, strengths, improvements }; set when the editor shares a decision
+  feedback JSONB,
+  feedback_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (assignment_id, freelancer_user_id)
 );
+
+-- In-place migration for databases created before applications carried a review
+ALTER TABLE assignment_applications ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'new';
+ALTER TABLE assignment_applications ADD COLUMN IF NOT EXISTS feedback JSONB;
+ALTER TABLE assignment_applications ADD COLUMN IF NOT EXISTS feedback_at TIMESTAMPTZ;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'assignment_applications_status_allowed'
+  ) THEN
+    ALTER TABLE assignment_applications
+      ADD CONSTRAINT assignment_applications_status_allowed
+      CHECK (status IN ('new', 'reviewed', 'negotiating', 'accepted', 'declined'));
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS assignment_applications_freelancer_idx
   ON assignment_applications (freelancer_user_id);

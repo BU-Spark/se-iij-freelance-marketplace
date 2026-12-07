@@ -1,6 +1,16 @@
 import { db } from './db';
 import { UUID_PATTERN } from '../app/utils/validation.utils';
-import type { Applicant, ApplicantUpdate, Application, ApplicationInput } from '../app/types/applications.types';
+import { applicationReviewId } from '../app/utils/application.utils';
+import { STATUS_FOR_DECISION } from '../app/utils/pitch.utils';
+import type {
+  Applicant,
+  ApplicantUpdate,
+  Application,
+  ApplicationFeedback,
+  ApplicationInput,
+  ApplicationReview,
+  ApplicationStatus,
+} from '../app/types/applications.types';
 
 type ApplicationRow = { note: string; samples: string[] | null; rate: string; updated_at: Date };
 
@@ -13,6 +23,8 @@ type ApplicantRow = {
   note: string;
   samples: string[] | null;
   rate: string;
+  status: ApplicationStatus | null;
+  feedback: ApplicationFeedback | null;
   proposal: string;
   reasons: string[] | null;
   at: Date;
@@ -66,6 +78,10 @@ export async function saveApplication(
         SET note = EXCLUDED.note,
             samples = EXCLUDED.samples,
             rate = EXCLUDED.rate,
+            -- a revised application is news again, so the editor reviews the new version
+            status = 'new',
+            feedback = NULL,
+            feedback_at = NULL,
             updated_at = NOW()
      RETURNING note, samples, rate, updated_at`,
     [assignmentId, freelancerUserId, input.note, input.samples, input.rate]
@@ -89,7 +105,8 @@ const NAME = `TRIM(u.first_name || ' ' || u.last_name) AS name`;
 /* `scope` is one of the two fixed clauses below, never anything a caller typed */
 const applicationsWhere = (scope: string) => `
   SELECT a.id AS assignment_id, a.title, x.freelancer_user_id, ${NAME},
-         'applied' AS kind, x.note, x.samples, x.rate, '' AS proposal, '{}'::text[] AS reasons, x.updated_at AS at
+         'applied' AS kind, x.note, x.samples, x.rate, x.status, x.feedback,
+         '' AS proposal, '{}'::text[] AS reasons, x.updated_at AS at
     FROM assignment_applications x
     JOIN assignments a ON a.id = x.assignment_id
     JOIN users u ON u.id = x.freelancer_user_id
@@ -97,7 +114,8 @@ const applicationsWhere = (scope: string) => `
 
 const answersWhere = (scope: string) => `
   SELECT a.id AS assignment_id, a.title, x.freelancer_user_id, ${NAME},
-         x.kind, x.note, '{}'::text[] AS samples, '' AS rate, x.proposal, x.reasons, x.answered_at AS at
+         x.kind, x.note, '{}'::text[] AS samples, '' AS rate, NULL::text AS status, NULL::jsonb AS feedback,
+         x.proposal, x.reasons, x.answered_at AS at
     FROM assignment_responses x
     JOIN assignments a ON a.id = x.assignment_id
     JOIN users u ON u.id = x.freelancer_user_id
@@ -129,6 +147,7 @@ export async function listApplicants(assignmentId: string): Promise<Applicant[]>
     freelancerId: row.freelancer_user_id,
     name: row.name || 'A freelancer',
     kind: row.kind,
+    status: row.status ?? undefined,
     note: row.note,
     samples: row.samples ?? [],
     rate: row.rate,
@@ -150,4 +169,100 @@ export async function listApplicantUpdates(editorUserId: string): Promise<Applic
     kind: row.kind,
     at: new Date(row.at).toISOString(),
   }));
+}
+
+type ApplicationReviewRow = {
+  assignment_id: string;
+  title: string;
+  category: string;
+  location: string;
+  compensation: string;
+  deadline: Date | null;
+  freelancer_user_id: string;
+  name: string;
+  note: string;
+  samples: string[] | null;
+  rate: string;
+  status: ApplicationStatus;
+  feedback: ApplicationFeedback | null;
+  updated_at: Date;
+};
+
+/**
+ * Every application to an assignment this editor posted, newest first, as the Pitches inbox
+ * reviews them. A database that has not run the migration yet shows an empty list.
+ */
+export async function listApplicationReviews(editorUserId: string): Promise<ApplicationReview[]> {
+  if (!UUID_PATTERN.test(editorUserId)) return [];
+
+  const { rows } = await db
+    .query<ApplicationReviewRow>(
+      `SELECT x.assignment_id, a.title, a.category, a.location, a.compensation, a.deadline,
+              x.freelancer_user_id, ${NAME}, x.note, x.samples, x.rate, x.status, x.feedback, x.updated_at
+         FROM assignment_applications x
+         JOIN assignments a ON a.id = x.assignment_id
+         JOIN users u ON u.id = x.freelancer_user_id
+        WHERE a.created_by_user_id = $1 AND x.freelancer_user_id <> a.created_by_user_id
+        ORDER BY x.updated_at DESC`,
+      [editorUserId]
+    )
+    .catch((error) => {
+      if (!isMissingTable(error)) throw error;
+      console.error('Run `npm run db:migrate` to create the assignment_applications table.');
+      return { rows: [] as ApplicationReviewRow[] };
+    });
+
+  return rows.map((row) => ({
+    id: applicationReviewId(row.assignment_id, row.freelancer_user_id),
+    assignmentId: row.assignment_id,
+    assignmentTitle: row.title,
+    category: row.category,
+    location: row.location,
+    compensation: row.compensation,
+    deadline: row.deadline ? new Date(row.deadline) : null,
+    freelancerId: row.freelancer_user_id,
+    name: row.name || 'A freelancer',
+    note: row.note,
+    samples: row.samples ?? [],
+    rate: row.rate,
+    status: row.status,
+    feedback: row.feedback,
+    submittedAt: new Date(row.updated_at),
+  }));
+}
+
+/** Moves an application along the desk's review. False means there is no such application. */
+export async function setApplicationStatus(
+  assignmentId: string,
+  freelancerUserId: string,
+  status: ApplicationStatus
+): Promise<boolean> {
+  if (!UUID_PATTERN.test(assignmentId) || !UUID_PATTERN.test(freelancerUserId)) return false;
+
+  const result = await db.query(
+    `UPDATE assignment_applications
+        SET status = $3
+      WHERE assignment_id = $1 AND freelancer_user_id = $2`,
+    [assignmentId, freelancerUserId, status]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+/** Stores the editor's decision + notes and moves the application to the matching status */
+export async function saveApplicationFeedback(
+  assignmentId: string,
+  freelancerUserId: string,
+  feedback: ApplicationFeedback
+): Promise<boolean> {
+  if (!UUID_PATTERN.test(assignmentId) || !UUID_PATTERN.test(freelancerUserId)) return false;
+
+  const result = await db.query(
+    `UPDATE assignment_applications
+        SET feedback = $3::jsonb,
+            feedback_at = NOW(),
+            status = $4
+      WHERE assignment_id = $1 AND freelancer_user_id = $2`,
+    [assignmentId, freelancerUserId, JSON.stringify(feedback), STATUS_FOR_DECISION[feedback.decision]]
+  );
+  return (result.rowCount ?? 0) > 0;
 }

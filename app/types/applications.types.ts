@@ -1,3 +1,11 @@
+import type { PitchFeedback, PitchStatus } from './dashboard.types';
+
+/** An application moves through the same review states as a pitch */
+export type ApplicationStatus = PitchStatus;
+
+/** The editor's decision and notes for one application, stored like a pitch's feedback */
+export type ApplicationFeedback = PitchFeedback;
+
 /** A freelancer's saved application to one assignment */
 export type Application = {
   note: string;
@@ -18,11 +26,30 @@ export type Applicant = ApplicationInput & {
   freelancerId: string;
   name: string;
   kind: ApplicantKind;
+  /** where the editor's review stands; only applications carry one */
+  status?: ApplicationStatus;
   /** the changes they proposed, for a negotiating answer */
   proposal: string;
   /** why they passed, kept for answers saved before declining stopped asking; usually empty */
   reasons: string[];
   at: string;
+};
+
+/** One application as the editor reviews it in the Pitches inbox */
+export type ApplicationReview = ApplicationInput & {
+  /** `${assignmentId}:${freelancerId}`, the same id the inbox and a deep link use */
+  id: string;
+  assignmentId: string;
+  assignmentTitle: string;
+  category: string;
+  location: string;
+  compensation: string;
+  deadline: Date | null;
+  freelancerId: string;
+  name: string;
+  status: ApplicationStatus;
+  feedback: ApplicationFeedback | null;
+  submittedAt: Date;
 };
 
 /** A response to one of the editor's assignments, for the inbox */
