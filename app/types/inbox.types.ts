@@ -17,6 +17,4 @@ export type InboxSources = {
   newAssignments: { id: string; title: string; editorName: string; postedAt: string }[];
   /** editors who saved this freelancer and chose to tell them */
   savedBy: { editorId: string; editorName: string; invitedAt: string; answered: boolean }[];
-  /** freelancers who answered this editor's roster notice */
-  answers: { freelancerId: string; name: string; invitedAt: string; response: 'accepted' | 'declined' }[];
 };

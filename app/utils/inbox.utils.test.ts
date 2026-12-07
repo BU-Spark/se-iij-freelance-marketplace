@@ -12,23 +12,13 @@ const NOTHING = { savedBy: [], newAssignments: [] };
 
 describe('editorUpdates', () => {
   it('announces a received pitch, handled once the editor has opened it', () => {
-    const [fresh, opened] = editorUpdates([pitch('new'), pitch('reviewed', 'p-2')], []);
+    const [fresh, opened] = editorUpdates([pitch('new'), pitch('reviewed', 'p-2')]);
 
     expect(fresh.title).toBe('Maria Lopez sent you a pitch: “Shadow budget”');
+    expect(fresh.href).toBe('/dashboard/pitches');
     expect(fresh.handled).toBe(false);
     expect(fresh.date).toEqual(new Date('2026-11-20T10:00:00.000Z'));
     expect(opened.handled).toBe(true);
-  });
-
-  it('reports an answer to a roster notice without inventing a date', () => {
-    const [answer] = editorUpdates(
-      [],
-      [{ freelancerId: 'f-1', name: 'Devon Carter', invitedAt: '2026-11-01', response: 'declined' }]
-    );
-
-    expect(answer.title).toBe('Devon Carter declined your roster notice');
-    expect(answer.href).toBe('/dashboard/roster');
-    expect(answer.date).toBeUndefined();
   });
 });
 
