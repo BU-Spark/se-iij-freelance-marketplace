@@ -40,6 +40,31 @@
   color: var(--ink);
 }
 
+/* the application's review pill beside its state and time */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* the whole applied row opens the review in the Pitches inbox */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.review:hover .open {
+  text-decoration: underline;
+}
+.open {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-blue);
+}
+
 .text {
   margin: 0;
   line-height: 1.5;
