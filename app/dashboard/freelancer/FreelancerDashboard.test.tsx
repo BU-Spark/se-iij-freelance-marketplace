@@ -61,15 +61,17 @@ it('lists the closest match first when searching the feed', () => {
   expect(within(first).getByText('Harbor Commission vote')).toBeInTheDocument();
 });
 
-it('keeps the feed in deadline order until someone searches', () => {
+it('keeps the feed newest first under Relevance, and soonest due first under Deadline', () => {
+  // the feed arrives newest first, so the later-due post here is the newer one
   const ranked: DeskAssignment[] = [
-    { ...SAMPLE_ASSIGNMENTS[0], id: 'later', title: 'Later brief', deadline: new Date(2030, 0, 5), invitedIds: [] },
-    { ...SAMPLE_ASSIGNMENTS[0], id: 'sooner', title: 'Sooner brief', deadline: new Date(2030, 0, 2), invitedIds: [] },
+    { ...SAMPLE_ASSIGNMENTS[0], id: 'newer', title: 'Newer brief', deadline: new Date(2030, 0, 5), invitedIds: [] },
+    { ...SAMPLE_ASSIGNMENTS[0], id: 'older', title: 'Older brief', deadline: new Date(2030, 0, 2), invitedIds: [] },
   ];
   render(<FreelancerDashboard assignments={ranked} freelancerId="me" />);
 
-  const [first] = feed().getAllByRole('article');
-  expect(within(first).getByText('Sooner brief')).toBeInTheDocument();
+  expect(within(feed().getAllByRole('article')[0]).getByText('Newer brief')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'deadline' } });
+  expect(within(feed().getAllByRole('article')[0]).getByText('Older brief')).toBeInTheDocument();
 });
 
 it('keeps the due-soonest task first while searching when Deadline is chosen', () => {

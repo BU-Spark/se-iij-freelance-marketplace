@@ -74,9 +74,9 @@ function matchesQuery(member: RosterMember, query: string) {
 
 function compare(sort: SortKey) {
   return (a: RosterMember, b: RosterMember) => {
-    if (sort === 'recent') return (b.invitedAt ?? '').localeCompare(a.invitedAt ?? '');
+    // relevance runs newest to oldest like the assignment lists: before a search, and among equal matches
+    if (sort === 'recent' || sort === 'relevance') return (b.invitedAt ?? '').localeCompare(a.invitedAt ?? '');
     if (sort === 'availability' && a.status !== b.status) return STATUS_RANK[a.status] - STATUS_RANK[b.status];
-    // relevance settles its own ties, and with no search text there is nothing else to rank
     return a.name.localeCompare(b.name);
   };
 }
