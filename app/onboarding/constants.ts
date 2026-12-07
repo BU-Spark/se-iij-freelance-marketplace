@@ -1,7 +1,6 @@
 import type { Weekday } from '../types/availability.types';
 import type { RateUnit } from '../types/dashboard.types';
 import type { OrgOption, ProfileData } from '../types/onboarding.types';
-import type { UserPreferences } from '../types/user.types';
 
 /* ------------------------------------------------------------------ */
 /*  Built-in onboarding data                                           */
@@ -132,14 +131,6 @@ export const MEDIUMS = ['Text', 'Photo', 'Video', 'Audio', 'Data', 'Illustration
 
 /** How an editor likes to receive pitches */
 export const PITCH_FORMATS = ['Email pitch', 'Pitch form', 'Shared doc', 'Any format'];
-
-export const THEMES: { id: UserPreferences['theme']; label: string }[] = [
-  { id: 'system', label: 'System' },
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-];
-
-export const LANGUAGES = ['English', 'Spanish', 'French', 'Portuguese', 'German', 'Mandarin', 'Arabic', 'Other'];
 
 export const RATE_UNITS: { id: RateUnit; label: string }[] = [
   { id: 'word', label: 'Per word' },

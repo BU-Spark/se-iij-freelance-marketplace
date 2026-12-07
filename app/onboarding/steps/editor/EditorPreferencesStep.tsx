@@ -3,7 +3,6 @@ import shared from '../../onboarding.module.css';
 import FormStep from '../FormStep';
 import AvailabilityFields from '../../fields/AvailabilityFields';
 import LongBioField from '../../fields/LongBioField';
-import NotificationFields from '../../fields/NotificationFields';
 import { PITCH_FORMATS, TOPICS } from '../../constants';
 import { fieldError } from '../../helpers';
 import type {
@@ -35,7 +34,7 @@ type EditorPreferencesStepProps = {
   submitLabel?: string;
 };
 
-/** Editor step 3: how they want to be pitched, when they're around, and their settings */
+/** Editor step 3: how they want to be pitched and when they're around */
 export default function EditorPreferencesStep(p: EditorPreferencesStepProps) {
   const { data, update, touch } = p;
   const err = fieldError(p.errors, p.touched);
@@ -118,8 +117,6 @@ export default function EditorPreferencesStep(p: EditorPreferencesStepProps) {
         update={update}
         touch={touch}
       />
-
-      <NotificationFields emailLabel="Email me about new pitches" data={data} update={update} />
 
       <LongBioField
         data={data}

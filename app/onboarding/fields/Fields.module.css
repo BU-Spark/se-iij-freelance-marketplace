@@ -1,4 +1,4 @@
-/* Fields: weekday picker and notification toggles shared by both role flows */
+/* Fields: weekday picker shared by both role flows */
 .days {
   display: flex;
   flex-wrap: wrap;
@@ -27,23 +27,3 @@
   font-weight: 600;
 }
 
-.toggles {
-  margin-top: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 15px;
-  color: var(--ink);
-  cursor: pointer;
-}
-.toggle input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--c-blue);
-  cursor: pointer;
-}

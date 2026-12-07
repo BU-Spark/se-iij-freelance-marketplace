@@ -3,7 +3,6 @@ import shared from '../../onboarding.module.css';
 import FormStep from '../FormStep';
 import AvailabilityFields from '../../fields/AvailabilityFields';
 import LongBioField from '../../fields/LongBioField';
-import NotificationFields from '../../fields/NotificationFields';
 import { RATE_UNITS } from '../../constants';
 import { fieldError, singleChoice } from '../../helpers';
 import type {
@@ -31,7 +30,7 @@ type FreelancerPreferencesStepProps = {
   submitLabel?: string;
 };
 
-/** Freelancer step 3: what they charge, when they're free, and their settings */
+/** Freelancer step 3: what they charge and when they're free */
 export default function FreelancerPreferencesStep(p: FreelancerPreferencesStepProps) {
   const { data, update, touch } = p;
   const err = fieldError(p.errors, p.touched);
@@ -104,8 +103,6 @@ export default function FreelancerPreferencesStep(p: FreelancerPreferencesStepPr
         update={update}
         touch={touch}
       />
-
-      <NotificationFields emailLabel="Email me about new assignments" data={data} update={update} />
 
       <LongBioField
         data={data}
