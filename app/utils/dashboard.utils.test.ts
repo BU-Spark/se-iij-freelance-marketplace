@@ -106,6 +106,7 @@ describe('dashboard utils', () => {
         deadline: new Date(2030, 0, 1, 23, 0),
         compensation: '750',
         status: 'open' as const,
+        invitedUserIds: ['u2'],
         createdAt: new Date(2030, 0, 1),
         updatedAt: new Date(2030, 0, 1),
       };
@@ -122,6 +123,8 @@ describe('dashboard utils', () => {
         compensation: '750',
         organizationId: 'org-1',
         interestedIds: [],
+        invitedIds: ['u2'],
+        updatedAt: new Date(2030, 0, 1),
         href: '/dashboard?assignment=a1',
       });
     });

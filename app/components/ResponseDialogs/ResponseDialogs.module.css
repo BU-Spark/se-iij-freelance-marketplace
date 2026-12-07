@@ -15,46 +15,9 @@
   font-weight: 600;
 }
 
-/* legends ignore the fieldset's grid gap */
-legend.label {
-  margin-bottom: 8px;
-}
-
 /* the label sits right above its textarea */
 .label + .textarea {
   margin-top: -12px;
-}
-
-.reasons {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.reason {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.reason:hover {
-  background: #f4f6fa;
-}
-
-.checkbox {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--navy-deep);
-  cursor: pointer;
 }
 
 .textarea {
@@ -126,8 +89,7 @@ legend.label {
 }
 
 .primary:focus-visible,
-.secondary:focus-visible,
-.checkbox:focus-visible {
+.secondary:focus-visible {
   outline: 2px solid var(--c-blue);
   outline-offset: 2px;
 }

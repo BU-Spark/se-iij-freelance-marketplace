@@ -97,6 +97,9 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
       return NextResponse.json({ error: 'Assignment not found.' }, { status: 404 });
     }
 
+    // An edited post starts fresh for anyone who passed: dropping their declines lets it reach them again.
+    await db.query("DELETE FROM assignment_responses WHERE assignment_id = $1 AND kind = 'declined'", [existing.id]);
+
     return NextResponse.json({ saved: true, id: existing.id });
   } catch (error) {
     console.error('Failed to update assignment.', error);

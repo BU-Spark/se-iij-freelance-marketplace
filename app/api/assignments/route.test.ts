@@ -16,12 +16,15 @@ type FakeClient = { query: jest.Mock; release: jest.Mock };
 type FakeClientOptions = {
   /** Row returned by the users/editors lookup, or undefined when onboarding is incomplete */
   author?: { id: string; roles: string[]; organization_id: string | null };
+  /** Freelancer accounts the invite list resolves to */
+  invitees?: { id: string }[];
   /** Error thrown by the INSERT, e.g. a unique violation */
   insertError?: unknown;
 };
 
-function makeClient({ author, insertError }: FakeClientOptions = {}): FakeClient {
+function makeClient({ author, invitees, insertError }: FakeClientOptions = {}): FakeClient {
   const query = jest.fn(async (sql: string) => {
+    if (sql.includes('id = ANY')) return { rows: invitees ?? [] };
     if (sql.includes('FROM users')) return { rows: author ? [author] : [] };
     if (sql.includes('INSERT INTO assignments')) {
       if (insertError) throw insertError;
@@ -130,8 +133,50 @@ describe('POST /api/assignments', () => {
     const insert = client.query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO assignments'));
     expect(insert[1].slice(0, 2)).toEqual(['org-1', 'user-1']);
     expect(insert[1][9]).toEqual(new Date(validAssignment.deadline));
+    expect(insert[1][11]).toBe('open');
+    expect(client.query).not.toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO assignment_invites'),
+      expect.anything()
+    );
     expect(client.query).toHaveBeenCalledWith('COMMIT');
     expect(client.release).toHaveBeenCalled();
+  });
+
+  it('posts invite-only work and saves the invitees', async () => {
+    const invited = ['11111111-1111-4111-8111-111111111111'];
+    authMock.mockResolvedValue({ userId: 'clerk-1' });
+    const client = makeClient({ author: editor, invitees: invited.map((id) => ({ id })) });
+    connectMock.mockResolvedValue(client);
+
+    const response = await POST(post({ ...validAssignment, invitedUserIds: invited }));
+
+    expect(response.status).toBe(201);
+    const insert = client.query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO assignments'));
+    expect(insert[1][11]).toBe('invited');
+    const inviteInsert = client.query.mock.calls.find(([sql]) =>
+      String(sql).includes('INSERT INTO assignment_invites')
+    );
+    expect(inviteInsert[1]).toEqual(['assignment-1', invited]);
+  });
+
+  it('rejects an invite list that is not made of ids before touching the database', async () => {
+    authMock.mockResolvedValue({ userId: 'clerk-1' });
+
+    const response = await POST(post({ ...validAssignment, invitedUserIds: ['not-an-id'] }));
+
+    expect(response.status).toBe(400);
+    expect(connectMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects ids that are not freelancer accounts', async () => {
+    authMock.mockResolvedValue({ userId: 'clerk-1' });
+    const client = makeClient({ author: editor, invitees: [] });
+    connectMock.mockResolvedValue(client);
+
+    const response = await POST(post({ ...validAssignment, invitedUserIds: ['11111111-1111-4111-8111-111111111111'] }));
+
+    expect(response.status).toBe(400);
+    expect(client.query).toHaveBeenCalledWith('ROLLBACK');
   });
 
   it('reports a duplicate slug as a conflict', async () => {

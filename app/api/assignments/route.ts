@@ -3,7 +3,12 @@ import { getActingUserId } from '../../../lib/viewAs';
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
 import { listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
-import { combineLengthAndTime, parseAssignmentBody, validateAssignment } from '../../utils/assignment.utils';
+import {
+  combineLengthAndTime,
+  parseAssignmentBody,
+  parseInvitedUserIds,
+  validateAssignment,
+} from '../../utils/assignment.utils';
 import { isRecord } from '../../utils/validation.utils';
 import { toDeskAssignment } from '../../utils/dashboard.utils';
 import type { PoolClient } from 'pg';
@@ -54,6 +59,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Please fix the highlighted fields.', errors }, { status: 400 });
   }
 
+  const invitedUserIds = parseInvitedUserIds(body.invitedUserIds);
+  if (!invitedUserIds) {
+    return NextResponse.json({ error: 'Choose the freelancers to invite.' }, { status: 400 });
+  }
+
   let client: PoolClient | undefined;
 
   try {
@@ -87,12 +97,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Only editors can create assignments.' }, { status: 403 });
     }
 
+    // Invites decide whether the post is an open call or addressed to specific freelancers. Only
+    // current freelancer accounts are accepted, so an id from another desk cannot be smuggled in.
+    let invited: string[] = [];
+    if (invitedUserIds.length > 0) {
+      const invitees = await connection.query<{ id: string }>(
+        `SELECT id FROM users WHERE id = ANY($1::uuid[]) AND 'freelancer' = ANY(roles)`,
+        [invitedUserIds]
+      );
+      invited = invitees.rows.map((row) => row.id);
+
+      if (invited.length !== invitedUserIds.length) {
+        await connection.query('ROLLBACK');
+        return NextResponse.json({ error: 'Invite freelancers from your roster.' }, { status: 400 });
+      }
+    }
+
     const inserted = await connection.query<{ id: string }>(
       `INSERT INTO assignments (
          organization_id, created_by_user_id, title, description, category, slug,
-         contact, location, length, deadline, compensation
+         contact, location, length, deadline, compensation, status
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
       [
         author.organization_id,
@@ -106,8 +132,18 @@ export async function POST(request: Request) {
         combineLengthAndTime(input.length, input.time),
         input.deadline ? new Date(input.deadline) : null,
         input.compensation,
+        invited.length > 0 ? 'invited' : 'open',
       ]
     );
+
+    if (invited.length > 0 && inserted.rows[0]) {
+      await connection.query(
+        `INSERT INTO assignment_invites (assignment_id, freelancer_user_id)
+         SELECT $1, unnest($2::uuid[])
+         ON CONFLICT DO NOTHING`,
+        [inserted.rows[0].id, invited]
+      );
+    }
 
     await connection.query('COMMIT');
     return NextResponse.json({ saved: true, id: inserted.rows[0]?.id }, { status: 201 });

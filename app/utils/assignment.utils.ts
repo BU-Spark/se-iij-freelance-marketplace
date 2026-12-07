@@ -1,6 +1,7 @@
 import type { Assignment, AssignmentResponseInput, NewAssignment } from '../types/assignments.types';
 import type { AssignmentStatus, DeskAssignment } from '../types/dashboard.types';
 import { formatRate } from './dashboard.utils';
+import { UUID_PATTERN } from './validation.utils';
 
 /** Lowercase kebab-case, e.g. "city-council-overnight" */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -91,20 +92,26 @@ const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 /**
+ * Reads the list of freelancers to invite. A missing list means an open call; anything that is
+ * not a list of UUIDs is rejected so the route can answer 400 before touching the database.
+ */
+export function parseInvitedUserIds(value: unknown): string[] | null {
+  if (value === undefined || value === null) return [];
+  if (!isStringArray(value)) return null;
+
+  const ids = [...new Set(value.map((id) => id.trim()).filter(Boolean))];
+  return ids.every((id) => UUID_PATTERN.test(id)) ? ids : null;
+}
+
+/**
  * Reads a freelancer's answer defensively. Returns null when the body does not match one of the
  * three kinds, so the route can reject it before touching the database.
  */
 export function parseAssignmentResponseInput(body: Record<string, unknown>): AssignmentResponseInput | null {
   if (body.kind === 'interested') return { kind: 'interested' };
 
-  if (body.kind === 'declined') {
-    if (!isStringArray(body.reasons)) return null;
-    const reasons = body.reasons.map((reason) => reason.trim()).filter(Boolean);
-    if (reasons.length === 0) return null;
-
-    const note = typeof body.note === 'string' ? body.note.trim() : '';
-    return { kind: 'declined', reasons, note };
-  }
+  // Declining only hides the post from this freelancer; there is no feedback to collect.
+  if (body.kind === 'declined') return { kind: 'declined' };
 
   if (body.kind === 'negotiating') {
     const proposal = typeof body.proposal === 'string' ? body.proposal.trim() : '';

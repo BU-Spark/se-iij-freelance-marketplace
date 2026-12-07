@@ -20,7 +20,7 @@ export type Applicant = ApplicationInput & {
   kind: ApplicantKind;
   /** the changes they proposed, for a negotiating answer */
   proposal: string;
-  /** why they passed, for a declined answer; their feedback is in `note` */
+  /** why they passed, kept for answers saved before declining stopped asking; usually empty */
   reasons: string[];
   at: string;
 };

@@ -52,6 +52,21 @@
   color: var(--ink);
 }
 
+.action {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #d9dde5;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.action:hover {
+  background: #f0f2f5;
+}
+
 .close {
   display: inline-flex;
   align-items: center;

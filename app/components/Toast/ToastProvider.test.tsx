@@ -11,6 +11,16 @@ function Trigger({ message, type }: { message: string; type?: ToastType }) {
   );
 }
 
+// a toast with a button, e.g. the "Undo" on a hidden assignment
+function ActionTrigger({ onClick }: { onClick: () => void }) {
+  const { showToast } = useToast();
+  return (
+    <button type="button" onClick={() => showToast('Assignment hidden', 'info', { label: 'Undo', onClick })}>
+      Show
+    </button>
+  );
+}
+
 describe('ToastProvider', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -58,6 +68,20 @@ describe('ToastProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     expect(screen.getAllByText('Invites sent')).toHaveLength(2);
+  });
+
+  it('runs the action and closes the toast', () => {
+    const onClick = jest.fn();
+    render(
+      <ToastProvider>
+        <ActionTrigger onClick={onClick} />
+      </ToastProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Assignment hidden')).not.toBeInTheDocument();
   });
 
   it('does nothing (and does not crash) without the provider', () => {

@@ -84,6 +84,8 @@ export default function NewAssignmentDrawer({ closeHref, roster }: NewAssignment
           ...toSave,
           // datetime-local values have no timezone; send an absolute instant
           deadline: toSave.deadline ? new Date(toSave.deadline).toISOString() : '',
+          // ticked roster members make this an invite-only post instead of an open call
+          invitedUserIds: invited,
         }),
       });
       const payload = (await readJson(response)) as CreateAssignmentResponse | null;
@@ -167,7 +169,6 @@ export default function NewAssignmentDrawer({ closeHref, roster }: NewAssignment
 
         <div className={styles.foot}>
           <p className={styles.footNote}>{footNote}</p>
-          {/* TODO: persist the invite selection once the invites table exists */}
           <button type="button" className={styles.send} onClick={submitAssignment} disabled={submitting}>
             {submitting ? 'Posting…' : n === 0 ? 'Post assignment' : 'Send invites'}
           </button>

@@ -119,10 +119,20 @@ describe('PUT /api/assignments/[id]/response', () => {
   });
 
   it('rejects an answer that does not match one of the kinds', async () => {
-    expect((await put({ kind: 'declined', reasons: [] })).status).toBe(400);
     expect((await put({ kind: 'negotiating', proposal: '   ' })).status).toBe(400);
     expect((await put({ kind: 'maybe' })).status).toBe(400);
     expect(getMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts a bare decline, which only hides the invitation', async () => {
+    getMock.mockResolvedValue(assignment);
+    canAnswerMock.mockReturnValue(true);
+    saveMock.mockResolvedValue({ kind: 'declined', at: '2026-01-02T00:00:00.000Z' });
+
+    const response = await put({ kind: 'declined' });
+
+    expect(response.status).toBe(200);
+    expect(saveMock).toHaveBeenCalledWith(ASSIGNMENT_ID, 'user-5', { kind: 'declined' });
   });
 
   it('hides a missing assignment behind a 404', async () => {

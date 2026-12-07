@@ -1,16 +1,18 @@
+import type { AssignmentResponse } from '../../types/assignments.types';
 import type { DeskAssignment } from '../../types/dashboard.types';
 import { assignmentDrawerHref } from '../../utils/dashboard.utils';
 import { assignmentPay } from '../../utils/assignment.utils';
 
-export type FeedFilter = 'all' | 'open' | 'invited' | 'in-progress';
+export type FeedFilter = 'all' | 'open' | 'invited' | 'in-progress' | 'hidden';
 export const FILTERS: { value: FeedFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'open', label: 'Open' },
   { value: 'invited', label: 'Invited' },
   { value: 'in-progress', label: 'In progress' },
+  { value: 'hidden', label: 'Hidden' },
 ];
 
-export function taskStatus(task: DeskAssignment, freelancerId: string): Exclude<FeedFilter, 'all'> {
+export function taskStatus(task: DeskAssignment, freelancerId: string): 'open' | 'invited' | 'in-progress' {
   if (task.assignedToId === freelancerId && task.status === 'assigned') return 'in-progress';
   if (task.invitedIds?.includes(freelancerId) && task.status !== 'assigned') return 'invited';
   return 'open';
@@ -19,6 +21,17 @@ export function taskStatus(task: DeskAssignment, freelancerId: string): Exclude<
 /** The label for a task's status as this freelancer sees it: Open, Invited or In progress */
 export const taskStatusLabel = (task: DeskAssignment, freelancerId: string) =>
   FILTERS.find((item) => item.value === taskStatus(task, freelancerId))!.label;
+
+/**
+ * Declining hides an invited assignment from the freelancer's feed. If the editor changes the post
+ * after the answer, the decline no longer counts and the assignment shows up again.
+ */
+export function isHiddenAssignment(task: DeskAssignment, freelancerId: string, response?: AssignmentResponse): boolean {
+  if (response?.kind !== 'declined') return false;
+  if (taskStatus(task, freelancerId) !== 'invited') return false;
+  if (!task.updatedAt) return true;
+  return new Date(response.at).getTime() >= task.updatedAt.getTime();
+}
 
 /** Only open work can be read in full; invitations and assigned work stay summary-only for now */
 export const taskHref = (task: DeskAssignment) =>
