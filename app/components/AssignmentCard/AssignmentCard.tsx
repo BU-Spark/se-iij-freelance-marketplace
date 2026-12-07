@@ -1,8 +1,5 @@
 import type { AssignmentStatus, DeskAssignment } from '../../types/dashboard.types';
-import { formatCompensation } from '../../utils/assignment.utils';
-import { formatRate } from '../../utils/dashboard.utils';
-import { organizationName } from '../../utils/organization.utils';
-import AssignmentCardLayout from './AssignmentCardLayout';
+import DeskAssignmentCard from './DeskAssignmentCard';
 import styles from './AssignmentCard.module.css';
 
 const STATUS_LABEL: Record<AssignmentStatus, string> = {
@@ -35,29 +32,13 @@ export default function AssignmentCard({ assignment: a, assignedName, onReview }
     a.status !== 'assigned' &&
     a.status !== 'closed' &&
     (a.interestedIds.length > 0 || (a.invitedIds?.length ?? 0) > 0);
-  const contactLine = [a.contact.name, a.contact.desk].filter(Boolean).join(', ');
-  // a posted newsroom's name comes with the assignment; only the built-in samples need the lookup
-  const organization = a.organizationName ?? organizationName(a.organizationId);
 
-  const details = [
-    { label: 'Location', value: a.location || 'Not specified' },
-    { label: 'Length', value: a.length || 'Not specified' },
-  ];
-  if (a.type) details.push({ label: 'Type', value: a.type });
-  if (a.rate) details.push({ label: 'Rate', value: formatRate(a.rate) });
-  else if (a.compensation) details.push({ label: 'Compensation', value: formatCompensation(a.compensation) });
-
+  // the same card the freelancer sees; only the status wording and the footer are the editor's own
   return (
-    <AssignmentCardLayout
-      title={a.title}
-      category={a.category}
+    <DeskAssignmentCard
+      assignment={a}
       status={{ tone: a.status, label: STATUS_LABEL[a.status] }}
-      urgent={a.urgent}
-      deadline={a.deadline}
       href={a.href}
-      organization={organization ?? undefined}
-      contact={contactLine && `Point of contact: ${contactLine}`}
-      details={details}
       footer={
         <div className={styles.footer}>
           <p className={styles.interest}>{interestText(a, assignedName)}</p>

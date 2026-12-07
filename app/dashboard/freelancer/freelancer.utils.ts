@@ -1,6 +1,6 @@
 import type { DeskAssignment } from '../../types/dashboard.types';
-import { assignmentDrawerHref, formatRate } from '../../utils/dashboard.utils';
-import { formatCompensation } from '../../utils/assignment.utils';
+import { assignmentDrawerHref } from '../../utils/dashboard.utils';
+import { assignmentPay } from '../../utils/assignment.utils';
 
 export type FeedFilter = 'all' | 'open' | 'invited' | 'in-progress';
 export const FILTERS: { value: FeedFilter; label: string }[] = [
@@ -25,8 +25,7 @@ export const taskHref = (task: DeskAssignment) =>
   task.status === 'open' ? assignmentDrawerHref('/dashboard/freelancer', task.id) : undefined;
 
 /** The pay line on a card or table row: the structured rate if there is one, else the editor's own words */
-export const taskCompensation = (task: DeskAssignment) =>
-  task.rate ? formatRate(task.rate) : task.compensation ? formatCompensation(task.compensation) : '—';
+export const taskCompensation = assignmentPay;
 
 export type DeadlineState = 'overdue' | 'due-today' | 'due-soon';
 

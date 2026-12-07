@@ -1,5 +1,6 @@
 import type { Assignment, AssignmentResponseInput, NewAssignment } from '../types/assignments.types';
-import type { AssignmentStatus } from '../types/dashboard.types';
+import type { AssignmentStatus, DeskAssignment } from '../types/dashboard.types';
+import { formatRate } from './dashboard.utils';
 
 /** Lowercase kebab-case, e.g. "city-council-overnight" */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -182,6 +183,10 @@ export function formatCompensation(value: string): string {
   const trimmed = value.trim();
   return /^\d+(?:\.\d+)?$/.test(trimmed) ? `$${trimmed}` : trimmed;
 }
+
+/** The pay line on a card or table row: the structured rate if there is one, else the editor's own words */
+export const assignmentPay = (a: DeskAssignment): string =>
+  a.rate ? formatRate(a.rate) : a.compensation ? formatCompensation(a.compensation) : '—';
 
 /** Keeps only digits, for whole-number fields such as a word count. "1,2a00" → "1200" */
 export function cleanWholeNumber(value: string): string {

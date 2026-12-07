@@ -49,20 +49,6 @@
   padding: 0;
   list-style: none;
 }
-.taskCard {
-  height: 100%;
-  box-sizing: border-box;
-  overflow-wrap: anywhere;
-}
-/* task cards show four details, all the same width */
-.feed dl {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-@media (max-width: 720px) {
-  .feed dl {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* roster invitations waiting on this freelancer */
 .invites {
