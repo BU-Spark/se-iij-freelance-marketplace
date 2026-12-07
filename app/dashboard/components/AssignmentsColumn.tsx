@@ -11,6 +11,7 @@ import { useToast } from '../../components/Toast/ToastProvider';
 import type { DeskAssignment, DeskFilter, RosterMember } from '../../types/dashboard.types';
 import {
   filterAssignments,
+  DEFAULT_ASSIGNMENT_SORT,
   searchAssignments,
   type AssignmentFilterField,
   type AssignmentSort,
@@ -52,7 +53,7 @@ export default function AssignmentsColumn({ assignments, roster, nextCursor = nu
   const [query, setQuery] = useState('');
   const [conditions, setConditions] = useState<FilterCondition<AssignmentFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
-  const [sort, setSort] = useState<AssignmentSort>('relevance');
+  const [sort, setSort] = useState<AssignmentSort>(DEFAULT_ASSIGNMENT_SORT);
   // remembered between visits, so an editor who prefers rows keeps rows
   const [view, setView] = useLocalStorage<AssignmentView>('desk-assignment-view', 'comfort');
   // which assignment's "Review candidates" popup is open (none = undefined)

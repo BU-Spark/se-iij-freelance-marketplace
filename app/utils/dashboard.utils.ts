@@ -110,11 +110,18 @@ export function filterAssignments(assignments: DeskAssignment[], filter: DeskFil
   return filter === 'all' ? assignments : assignments.filter((a) => a.status === filter);
 }
 
-/** Relevance ranks against the search box; Deadline keeps the due-soonest assignment first */
-export type AssignmentSort = 'relevance' | 'deadline';
+/**
+ * Relevance, descending: newest first, or the closest match first once someone searches. Ascending is
+ * the same list the other way round. Deadline, ascending: due soonest first; descending: due latest
+ * first. An assignment with no deadline goes last under both Deadline sorts.
+ */
+export type AssignmentSort = 'relevance-desc' | 'relevance-asc' | 'deadline-asc' | 'deadline-desc';
+export const DEFAULT_ASSIGNMENT_SORT: AssignmentSort = 'relevance-desc';
 export const ASSIGNMENT_SORTS: { value: AssignmentSort; label: string }[] = [
-  { value: 'relevance', label: 'Relevance' },
-  { value: 'deadline', label: 'Deadline' },
+  { value: 'relevance-desc', label: 'Relevance (descending)' },
+  { value: 'relevance-asc', label: 'Relevance (ascending)' },
+  { value: 'deadline-asc', label: 'Deadline (ascending)' },
+  { value: 'deadline-desc', label: 'Deadline (descending)' },
 ];
 
 /** The fields the assignment filter builder offers, on the editor desk and the freelancer feed */
@@ -123,6 +130,10 @@ export type AssignmentFilterField = 'category' | 'location';
 /** Due soonest first; an assignment with no deadline goes last */
 export const byDeadline = (a: DeskAssignment, b: DeskAssignment) =>
   (a.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER) - (b.deadline?.getTime() ?? Number.MAX_SAFE_INTEGER);
+
+/** Due latest first; an assignment with no deadline still goes last */
+export const byDeadlineLatest = (a: DeskAssignment, b: DeskAssignment) =>
+  (b.deadline?.getTime() ?? Number.MIN_SAFE_INTEGER) - (a.deadline?.getTime() ?? Number.MIN_SAFE_INTEGER);
 
 export type AssignmentSearch = {
   query: string;
@@ -152,10 +163,12 @@ export function searchAssignments(
       )
   );
 
-  // Deadline ignores the search for ordering, so the due-soonest assignment stays first while you narrow the list
-  return sort === 'relevance'
-    ? rankBy(matching, normalized, assignmentRelevanceFields, relevanceTieBreak)
-    : rankBy(matching, '', assignmentRelevanceFields, byDeadline);
+  // Deadline ignores the search for ordering, so the chosen end of the calendar stays first while you narrow the list
+  if (sort === 'deadline-asc') return [...matching].sort(byDeadline);
+  if (sort === 'deadline-desc') return [...matching].sort(byDeadlineLatest);
+
+  const ranked = rankBy(matching, normalized, assignmentRelevanceFields, relevanceTieBreak);
+  return sort === 'relevance-asc' ? [...ranked].reverse() : ranked;
 }
 
 /**

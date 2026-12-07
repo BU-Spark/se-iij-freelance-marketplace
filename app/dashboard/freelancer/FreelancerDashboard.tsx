@@ -18,6 +18,7 @@ import {
   byDeadline,
   formatDeadline,
   formatDeskDate,
+  DEFAULT_ASSIGNMENT_SORT,
   searchAssignments,
   type AssignmentFilterField,
   type AssignmentSort,
@@ -68,7 +69,7 @@ export default function FreelancerDashboard({
   const [conditions, setConditions] = useState<FilterCondition<AssignmentFilterField>[]>([]);
   const [match, setMatch] = useState<FilterMatch>('all');
   // relevance is the default: the newest post first, or the closest match once someone searches
-  const [sort, setSort] = useState<AssignmentSort>('relevance');
+  const [sort, setSort] = useState<AssignmentSort>(DEFAULT_ASSIGNMENT_SORT);
   const { responses, loading, error, respond, withdraw } = useAssignmentResponses();
   // the same comfort / table switch as the editor desk, remembered separately so each side keeps its own
   const [view, setView] = useLocalStorage<AssignmentView>('feed-assignment-view', 'comfort');

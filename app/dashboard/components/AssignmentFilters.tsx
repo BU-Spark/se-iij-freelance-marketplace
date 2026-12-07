@@ -1,6 +1,11 @@
 import { FilterBuilder } from '../../components';
 import type { FilterCondition, FilterFieldOption, FilterMatch } from '../../utils/filter.utils';
-import { ASSIGNMENT_SORTS, type AssignmentFilterField, type AssignmentSort } from '../../utils/dashboard.utils';
+import {
+  ASSIGNMENT_SORTS,
+  DEFAULT_ASSIGNMENT_SORT,
+  type AssignmentFilterField,
+  type AssignmentSort,
+} from '../../utils/dashboard.utils';
 // the editor's Find talent filter panel, so every list in the app filters the same way
 import styles from '../roster/roster.module.css';
 
@@ -67,7 +72,7 @@ export default function AssignmentFilters({
           <select
             value={sort}
             // relevance is the default, so it reads like the unpicked placeholder
-            data-default={sort === 'relevance' || undefined}
+            data-default={sort === DEFAULT_ASSIGNMENT_SORT || undefined}
             onChange={(event) => onSortChange(event.target.value as AssignmentSort)}
           >
             {ASSIGNMENT_SORTS.map((option) => (
