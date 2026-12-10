@@ -16,7 +16,8 @@ import type { FilterFieldOption } from '../../utils/filter.utils';
 import { TALENT_PAGE_SIZE, talentQueryString } from '../../utils/talent.utils';
 import rosterStyles from '../roster/roster.module.css';
 import talentStyles from './talent.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { errorMessage, requestJson } from '../../utils/api.utils';
+import { useApiAction } from '../../hooks/useApiAction';
 
 const styles = { ...rosterStyles, ...talentStyles };
 
@@ -54,6 +55,7 @@ export default function TalentSearch({
   const router = useRouter();
   const pathname = usePathname();
   const { showToast } = useToast();
+  const { run } = useApiAction<void>();
   const [isPending, startTransition] = useTransition();
 
   const [query, setQuery] = useState(filters.q ?? '');
@@ -96,25 +98,25 @@ export default function TalentSearch({
   };
 
   const save = async (member: TalentMember) => {
-    try {
-      const response = await fetch('/api/roster/invites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ freelancerIds: [member.id], notify: false }),
-      });
+    await run(
+      member.id,
+      async () => {
+        const { ok, body } = await requestJson<{ error?: string }>('/api/roster/invites', {
+          method: 'POST',
+          body: { freelancerIds: [member.id], notify: false },
+        });
 
-      if (!response.ok) {
-        const body = (await readJson(response)) as { error?: string } | null;
-        showToast(errorMessage(body, 'Could not save them right now.'), 'error');
-        return;
-      }
+        if (!ok) {
+          showToast(errorMessage(body, 'Could not save them right now.'), 'error');
+          return;
+        }
 
-      setSaved((list) => (list.includes(member.id) ? list : [...list, member.id]));
-      showToast(`Saved ${member.name} to your roster`);
-    } catch (error) {
-      console.error('Could not save the freelancer to the roster.', error);
-      showToast('Could not save them right now.', 'error');
-    }
+        setSaved((list) => (list.includes(member.id) ? list : [...list, member.id]));
+        showToast(`Saved ${member.name} to your roster`);
+      },
+      'Could not save them right now.',
+      'Could not save the freelancer to the roster.'
+    );
   };
 
   if (loadFailed) {
