@@ -27,6 +27,8 @@ PostgreSQL via `pg` · an S3-compatible bucket for profile photos · deployed on
   [viewing as a user](#viewing-the-app-as-a-user) · [free right now timer](#free-right-now-timer)
 - [Deployment](#deployment)
 - [Troubleshooting](#troubleshooting)
+- [Known issues and limitations](#known-issues-and-limitations)
+- [Handoff notes](#handoff-notes)
 - [Contributing](#contributing)
 - [Credits](#credits)
 - [License](#license)
@@ -592,6 +594,26 @@ storage bucket. Railway deploys `main` to production, so merging a pull request 
 | Photo uploads are rejected | Set `AWS_S3_BUCKET_NAME` and the other `AWS_*` variables |
 | The seeded admin is asked for an email code | `example.com` cannot receive mail; see [Seeding a dev admin account](#seeding-a-dev-admin-account) |
 | "View as" says it is not configured | Set `VIEW_AS_SECRET` or `CLERK_SECRET_KEY` |
+
+## Known issues and limitations
+
+- Some sample data and placeholder content remain.
+- Parts of the assignment and application workflow could be more complete.
+- Notifications are limited.
+- Some checks and preferences are handled only in the browser.
+- Parts of the feature guides in [`docs/`](./docs) are out of date.
+
+## Handoff notes
+
+For the team that picks this up next.
+
+- **Get access first:** Railway (hosting, database and photo bucket), the Clerk Dashboard and this
+  repository. Ask BU Spark! for them.
+- **Merging releases:** whatever reaches `main` is deployed to production.
+- **Migrate by hand:** after a change to [`db/schema.sql`](./db/schema.sql), run `npm run db:migrate`
+  against the production database.
+- **Client decision:** the Institute's logo and its animation stay as they are.
+- **Where to start:** review [Known issues](#known-issues-and-limitations) with the client and agree on priorities.
 
 ## Contributing
 
