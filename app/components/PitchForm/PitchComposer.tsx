@@ -99,6 +99,9 @@ function AccountPitchComposer({ userId, revision }: ComposerProps & { userId: st
 
       // Only forget the draft once the desk actually has it
       localStorage.removeItem(key);
+      // and clear the form so the next pitch starts from the empty placeholders
+      setDraft(EMPTY_PITCH);
+      setErrors({});
       setMessage('Pitch sent. The editor will see it in their inbox.');
     } catch (cause) {
       console.error('Failed to send a pitch.', cause);

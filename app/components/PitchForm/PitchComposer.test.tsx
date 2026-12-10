@@ -81,7 +81,9 @@ it('validates the pitch, sends it, and forgets the saved draft', async () => {
   expect(fetchMock).toHaveBeenCalledWith('/api/pitches', expect.objectContaining({ method: 'POST' }));
   // the draft is only forgotten once the API has it
   expect(localStorage.getItem('iij:pitch-draft:user-a')).toBeNull();
-  expect(screen.getByLabelText('Pitch title')).toHaveValue('City budget investigation');
+  // the form clears back to its placeholders for the next pitch
+  expect(screen.getByLabelText('Pitch title')).toHaveValue('');
+  expect(screen.getByLabelText('Summary')).toHaveValue('');
 });
 
 it('shows the field errors the API reports', async () => {
