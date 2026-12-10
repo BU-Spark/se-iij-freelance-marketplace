@@ -23,7 +23,7 @@ import { rankBy } from '../../utils/relevance.utils';
 import { US_STATE_NAMES, matchesLocation, usStateOf } from '../../utils/location.utils';
 import { isValidEmail } from '../../utils/validation.utils';
 import styles from './roster.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { errorMessage, requestJson } from '../../utils/api.utils';
 
 type RosterBrowserProps = {
   /** whose favorites the hearts show */
@@ -219,18 +219,15 @@ export default function RosterBrowser({
 
     try {
       if (chosen.length > 0) {
-        const response = await fetch('/api/roster/invites', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ freelancerIds: chosen.map((member) => member.id), notify: notifyOnAdd }),
-        });
-
-        const body = (await readJson(response)) as {
+        const { ok, body } = await requestJson<{
           saved?: { freelancerId: string; invitedAt: string }[];
           error?: string;
-        } | null;
+        }>('/api/roster/invites', {
+          method: 'POST',
+          body: { freelancerIds: chosen.map((member) => member.id), notify: notifyOnAdd },
+        });
 
-        if (!response.ok) {
+        if (!ok) {
           failure = errorMessage(body, 'Could not add them to your roster right now.');
         } else {
           const savedAt = new Map((body?.saved ?? []).map((row) => [row.freelancerId, row.invitedAt]));
@@ -249,19 +246,16 @@ export default function RosterBrowser({
       }
 
       if (address) {
-        const response = await fetch('/api/roster/contacts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: address, notify: notifyOnAdd }),
-        });
-
-        const body = (await readJson(response)) as {
+        const { ok, body } = await requestJson<{
           contact?: { id: string; email: string; invitedAt: string; notified: boolean };
           member?: { freelancerId: string; invitedAt: string; status: RosterInviteStatus; notified: boolean } | null;
           error?: string;
-        } | null;
+        }>('/api/roster/contacts', {
+          method: 'POST',
+          body: { email: address, notify: notifyOnAdd },
+        });
 
-        if (!response.ok) {
+        if (!ok) {
           failure = errorMessage(body, 'Could not add that email right now.');
         } else if (body?.member) {
           const memberId = body.member.freelancerId;

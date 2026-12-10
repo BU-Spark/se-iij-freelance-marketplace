@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Application } from '../../types/applications.types';
 import { emptyDraft, toDraft, type ApplicationDraft } from './application.utils';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { sendJson, type JsonRequestInit } from '../../utils/api.utils';
 
 // unsent changes survive closing the form, but not a page reload
 const drafts = new Map<string, ApplicationDraft>();
@@ -40,13 +40,11 @@ export function useApplication(assignmentId: string, application: Application | 
   };
 
   /** One request at a time; a failure keeps what was typed and says why */
-  const call = async (init: RequestInit, fallback: string) => {
+  const call = async (init: JsonRequestInit, fallback: string) => {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch(url, init);
-      const body = (await readJson(response)) as { application?: Application; error?: string } | null;
-      if (!response.ok) throw new Error(errorMessage(body, fallback));
+      const body = await sendJson<{ application?: Application; error?: string }>(url, init, fallback);
       return body ?? {};
     } catch (cause) {
       console.error(fallback, cause);

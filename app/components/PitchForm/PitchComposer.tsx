@@ -6,6 +6,7 @@ import type { PitchDraft, PitchFormErrors } from '../../types/pitchForm.types';
 import { PitchForm } from './PitchForm';
 import styles from './PitchForm.module.css';
 import { EMPTY_PITCH, isPitchDraft, validatePitch } from './pitchForm.utils';
+import { requestJson } from '../../utils/api.utils';
 
 type ComposerProps = {
   /** "Revise and pitch again": the pitch being revised and the draft it opens with */
@@ -77,25 +78,23 @@ function AccountPitchComposer({ userId, revision }: ComposerProps & { userId: st
     setError('');
     setMessage('');
     try {
-      const response = await fetch('/api/pitches', {
+      const { ok, status, body } = await requestJson<{ error?: string; errors?: PitchFormErrors }>('/api/pitches', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draft),
+        body: draft,
       });
 
-      if (response.status === 400) {
-        const body = (await response.json()) as { error?: string; errors?: PitchFormErrors };
-        if (body.errors) setErrors(body.errors);
-        setError(body.error ?? 'Please correct the highlighted fields before sending.');
+      if (status === 400) {
+        if (body?.errors) setErrors(body.errors);
+        setError(body?.error ?? 'Please correct the highlighted fields before sending.');
         return;
       }
 
-      if (response.status === 409) {
+      if (status === 409) {
         setError('You have already sent this pitch to that editor.');
         return;
       }
 
-      if (!response.ok) throw new Error(`The pitch could not be sent (${response.status}).`);
+      if (!ok) throw new Error(`The pitch could not be sent (${status}).`);
 
       // Only forget the draft once the desk actually has it
       localStorage.removeItem(key);

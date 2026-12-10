@@ -11,10 +11,11 @@ import { accountQueryString, type AccountFilters } from '../../utils/admin.utils
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { sendJson } from '../../utils/api.utils';
+import { formatMonthYear } from '../../utils/date.utils';
+import { roleSummary } from '../../utils/role.utils';
 
 const STATUS_LABELS: Record<AccountStatus, string> = { active: 'Active', suspended: 'Suspended' };
-const ROLE_LABELS: Record<ProfileRole, string> = { freelancer: 'Freelancer', editor: 'Editor' };
 
 /** Editor first, so someone with both roles always sees the same order */
 const ROLE_ORDER: ProfileRole[] = ['editor', 'freelancer'];
@@ -28,46 +29,32 @@ const ROLE_FILTERS: { label: string; value: ProfileRole | undefined }[] = [
 /** Let the typing settle before asking the server for a new page */
 const TYPING_DELAY_MS = 300;
 
-const joined = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-
 /** Ask the admin API to suspend or reactivate one account; the server bans in Clerk as well */
 const saveStatus = async (account: AdminAccount, status: AccountStatus, reason: string) => {
-  const response = await fetch(`/api/admin/accounts/${account.id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(status === 'suspended' ? { status, reason } : { status }),
-  });
-
-  const body = (await readJson(response)) as { account?: AdminAccount; error?: string } | null;
-
-  if (!response.ok) {
-    throw new Error(errorMessage(body, 'Unable to update this account right now.'));
-  }
+  const body = await sendJson<{ account?: AdminAccount; error?: string }>(
+    `/api/admin/accounts/${account.id}`,
+    { method: 'PATCH', body: status === 'suspended' ? { status, reason } : { status } },
+    'Unable to update this account right now.'
+  );
 
   return body?.account ?? null;
 };
 
-/** "Freelancer", "Editor", or "Editor and Freelancer" when someone works both sides */
-const roleSummary = (roles: ProfileRole[]) =>
-  ROLE_ORDER.filter((role) => roles.includes(role))
-    .map((role) => ROLE_LABELS[role])
-    .join(' and ') || 'No role';
+/** "Freelancer", "Editor", or "Editor and Freelancer" when someone works both sides; "No role" is ours */
+const roleSummaryFor = (roles: ProfileRole[]) => roleSummary(roles, ROLE_ORDER) || 'No role';
 
 /** The roles this person can be viewed as, in a stable order */
 const viewableRoles = (account: AdminAccount) => ROLE_ORDER.filter((role) => account.roles.includes(role));
 
 /** Ask the admin API for a read-only view of one account; it sets the cookie and says where to go */
 const startViewing = async (account: AdminAccount, role: ProfileRole) => {
-  const response = await fetch(`/api/admin/accounts/${account.id}/view-as`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role }),
-  });
-  const body = (await readJson(response)) as { redirectTo?: string; error?: string } | null;
+  const body = await sendJson<{ redirectTo?: string; error?: string }>(
+    `/api/admin/accounts/${account.id}/view-as`,
+    { method: 'POST', body: { role } },
+    'Unable to open this account.'
+  );
 
-  if (!response.ok || !body?.redirectTo) {
-    throw new Error(errorMessage(body, 'Unable to open this account.'));
-  }
+  if (!body?.redirectTo) throw new Error('Unable to open this account.');
 
   return body.redirectTo;
 };
@@ -238,7 +225,7 @@ export default function AccountList({
                 <div>
                   <h2 className={styles.rowTitle}>{account.name}</h2>
                   <p className={styles.meta}>
-                    {roleSummary(account.roles)} · {account.email}
+                    {roleSummaryFor(account.roles)} · {account.email}
                   </p>
                 </div>
                 <span className={clsx(styles.status, styles[account.status])}>{STATUS_LABELS[account.status]}</span>
@@ -276,7 +263,7 @@ export default function AccountList({
                 </form>
               ) : (
                 <div className={clsx(styles.rowFooter, styles.spaced)}>
-                  <p className={styles.meta}>Joined {joined(account.joinedAt)}</p>
+                  <p className={styles.meta}>Joined {formatMonthYear(account.joinedAt)}</p>
                   <div className={styles.actions} role="group" aria-label={`Actions for ${account.name}`}>
                     {viewableRoles(account).map((role) => (
                       <button

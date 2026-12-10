@@ -6,48 +6,31 @@ import type { Beat } from '../../types/admin.types';
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { sendJson } from '../../utils/api.utils';
 
 /** Ask the admin API to add a beat; the server owns ordering and the duplicate check */
 const saveBeat = async (name: string) => {
-  const response = await fetch('/api/admin/beats', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name }),
-  });
-
-  const body = (await readJson(response)) as { beat?: Beat; error?: string } | null;
-
-  if (!response.ok) {
-    throw new Error(errorMessage(body, 'Unable to add this beat right now.'));
-  }
+  const body = await sendJson<{ beat?: Beat; error?: string }>(
+    '/api/admin/beats',
+    { method: 'POST', body: { name } },
+    'Unable to add this beat right now.'
+  );
 
   return body?.beat ?? null;
 };
 
 /** Ask the admin API to take a beat out of the onboarding picker */
 const deleteBeat = async (beat: Beat) => {
-  const response = await fetch(`/api/admin/beats/${beat.id}`, { method: 'DELETE' });
-  const body = (await readJson(response)) as { error?: string } | null;
-
-  if (!response.ok) {
-    throw new Error(errorMessage(body, 'Unable to remove this beat right now.'));
-  }
+  await sendJson(`/api/admin/beats/${beat.id}`, { method: 'DELETE' }, 'Unable to remove this beat right now.');
 };
 
 /** Ask the admin API to move a beat one place; it answers with the whole list in its new order */
 const reorderBeats = async (beat: Beat, direction: 'up' | 'down') => {
-  const response = await fetch(`/api/admin/beats/${beat.id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ direction }),
-  });
-
-  const body = (await readJson(response)) as { beats?: Beat[]; error?: string } | null;
-
-  if (!response.ok) {
-    throw new Error(errorMessage(body, 'Unable to move this beat right now.'));
-  }
+  const body = await sendJson<{ beats?: Beat[]; error?: string }>(
+    `/api/admin/beats/${beat.id}`,
+    { method: 'PATCH', body: { direction } },
+    'Unable to move this beat right now.'
+  );
 
   return body?.beats ?? null;
 };

@@ -5,7 +5,7 @@ import { FormEvent, useState } from 'react';
 import { Field, IIJLogo } from '../components';
 import { isValidEmail } from '../utils/validation.utils';
 import styles from './appeal.module.css';
-import { readJson, errorMessage } from '../utils/api.utils';
+import { errorMessage, requestJson } from '../utils/api.utils';
 
 type Errors = { email?: string; message?: string; form?: string };
 
@@ -40,14 +40,12 @@ export default function AppealPage() {
     setSubmitting(true);
     setErrors({});
     try {
-      const response = await fetch('/api/appeals', {
+      const { ok, body } = await requestJson<{ error?: string }>('/api/appeals', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), message: message.trim() }),
+        body: { email: email.trim(), message: message.trim() },
       });
 
-      if (!response.ok) {
-        const body = (await readJson(response)) as { error?: string } | null;
+      if (!ok) {
         setErrors({ form: errorMessage(body, 'Could not send your appeal. Please try again.') });
         return;
       }

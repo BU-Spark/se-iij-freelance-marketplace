@@ -8,7 +8,7 @@ import Field from '../../components/Field/Field';
 import InfoCard from '../../components/InfoCard/InfoCard';
 import { useToast } from '../../components/Toast/ToastProvider';
 import styles from './account.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { sendJson } from '../../utils/api.utils';
 
 const SAVE_FAILED = 'Could not save your name. Please try again.';
 
@@ -45,16 +45,11 @@ export default function AdminAccountForm() {
     try {
       await user.update({ firstName: nextFirst, lastName: nextLast });
 
-      const response = await fetch('/api/admin/me', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName: nextFirst, lastName: nextLast }),
-      });
-
-      if (!response.ok) {
-        const body = (await readJson(response)) as { error?: string } | null;
-        throw new Error(errorMessage(body, SAVE_FAILED));
-      }
+      await sendJson(
+        '/api/admin/me',
+        { method: 'PATCH', body: { firstName: nextFirst, lastName: nextLast } },
+        SAVE_FAILED
+      );
 
       showToast('Name saved', 'success');
       setFirstName(null);

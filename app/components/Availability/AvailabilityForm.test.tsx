@@ -99,14 +99,20 @@ describe('AvailabilityForm', () => {
     expect(screen.getByLabelText('Start time')).toHaveValue('10:00');
     expect(screen.getByLabelText('End time')).toHaveValue('18:00');
     expect(screen.getByLabelText('Saturday')).toBeChecked();
-    expect(fetchMock).toHaveBeenCalledWith('/api/profile/availability', { cache: 'no-store' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/profile/availability',
+      expect.objectContaining({ cache: 'no-store', method: 'GET', body: undefined })
+    );
   });
 
   it("asks for one role's pattern and saves only that one", async () => {
     render(<AvailabilityForm userId="user-a" role="editor" />);
     await screen.findByLabelText('Time zone');
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/profile/availability?role=editor', { cache: 'no-store' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/profile/availability?role=editor',
+      expect.objectContaining({ cache: 'no-store', method: 'GET', body: undefined })
+    );
 
     fetchMock.mockResolvedValueOnce(ok({ saved: true }));
     save();

@@ -6,7 +6,7 @@ import { useToast } from '../Toast/ToastProvider';
 import type { FlagTarget } from '../../types/admin.types';
 import { MAX_REPORT_REASON_LENGTH } from '../../utils/validation.utils';
 import styles from './ReportButton.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { errorMessage, requestJson } from '../../utils/api.utils';
 
 const TARGET_NAME: Record<FlagTarget, string> = {
   account: 'account',
@@ -50,14 +50,12 @@ export default function ReportButton({ targetType, targetId, targetLabel, compac
     setError('');
 
     try {
-      const response = await fetch('/api/flags', {
+      const { ok, body } = await requestJson<{ error?: string; duplicate?: boolean }>('/api/flags', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType, targetId, reason: trimmed }),
+        body: { targetType, targetId, reason: trimmed },
       });
-      const body = (await readJson(response)) as { error?: string; duplicate?: boolean } | null;
 
-      if (!response.ok) {
+      if (!ok) {
         setError(errorMessage(body, 'Unable to send the report right now.'));
         return;
       }
