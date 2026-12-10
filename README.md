@@ -9,26 +9,74 @@ PostgreSQL via `pg` · an S3-compatible bucket for profile photos · deployed on
 
 ## Contents
 
+- [What is in the app](#what-is-in-the-app)
+- [Project layout](#project-layout)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
 - [Testing and Git hooks](#testing-and-git-hooks)
 - [Database setup](#database-setup) — schema, seeding an admin, CI and Railway
-- Features: [applying to assignments](#applying-to-assignments) · [beats](#beats) ·
+- Features: [signing up and settings](#signing-up-signing-in-and-settings) ·
+  [the editor desk](#the-editor-desk) · [applying to assignments](#applying-to-assignments) ·
+  [pitches and the inbox](#pitches-and-the-inbox) · [beats](#beats) ·
   [homepage copy](#homepage-copy) · [filter builder](#filter-builder) ·
   [search ranking](#search-ranking) · [work email verification](#work-business-email-verification) ·
   [age verification](#age-verification) · [profile photos](#profile-photo-uploads) ·
   [reports](#reporting-accounts-assignments-and-pitches) ·
-  [rosters](#rosters-and-favorites) · [viewing as a user](#viewing-the-app-as-a-user) ·
-  [free right now timer](#free-right-now-timer)
+  [suspensions and appeals](#suspensions-and-appeals) · [rosters](#rosters-and-favorites) ·
+  [organizations and editors](#organizations-and-editors) ·
+  [viewing as a user](#viewing-the-app-as-a-user) · [free right now timer](#free-right-now-timer)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
+
+## What is in the app
+
+One account can be an editor, a freelancer or both, and switches between the two from the menu. Admin
+is a separate permission.
+
+| Who | Menu | Starts at |
+|---|---|---|
+| Editor | Desk · Roster · Find talent · Pitches · Organization | `/dashboard` |
+| Freelancer | Available assignments · My pitches · Organizations · Editors | `/dashboard/freelancer` |
+| Admin | Overview · Inbox · Beats · Homepage · Accounts · My account | `/admin` |
+
+Signed-out visitors get the homepage, sign-up, log-in, password reset and the appeal form. A newsroom
+can register at `/organizations/signup`.
+
+Screen-by-screen guides are in [`docs/`](./docs): [editor](./docs/editor-features.pdf),
+[freelancer](./docs/freelancer-features.pdf) and [admin](./docs/admin-features.pdf). Parts of them are
+out of date; where a guide and this README differ, trust this README.
+
+## Project layout
+
+| Path | Contains |
+|---|---|
+| `app/dashboard/` | Editor and freelancer pages |
+| `app/admin/` | Admin pages |
+| `app/onboarding/`, `app/organizations/` | Profile setup and organization sign-up |
+| `app/api/` | API routes |
+| `app/components/`, `app/hooks/`, `app/utils/`, `app/types/` | Shared UI, hooks, helpers and types |
+| `lib/` | Server-only code: database queries, photo storage and access checks |
+| `db/schema.sql` | The whole database schema |
+| `scripts/` | Database migration and admin seeding |
+| `middleware.ts` | Who can open which page, and the read-only "view as" rules |
+
+Pages are guarded by [`middleware.ts`](./middleware.ts). API routes check the signed-in person
+themselves.
 
 ## Getting started
 
-You need Node.js 22.20.0 (see `.nvmrc`), a PostgreSQL database and a Clerk development instance.
+You need Node.js 22.20.0 (see `.nvmrc`), a PostgreSQL database and a Clerk development instance. To
+work on the deployed app you also need access to Railway (hosting, database and photo bucket) and to
+the Clerk Dashboard.
 
 ```bash
 nvm use                       # Node version from .nvmrc
 npm install                   # also installs the Husky Git hooks
 # create .env.local first (see Environment variables)
+export DOTENV_CONFIG_PATH=.env.local   # the two scripts below read .env unless told otherwise
 npm run db:migrate            # apply db/schema.sql (safe to re-run)
 npm run seed:admin            # optional: create a dev admin account
 npm run dev
@@ -73,6 +121,10 @@ Only `NEXT_PUBLIC_` variables reach the browser, so never put a secret in one.
 See the [Next.js environment variable docs](https://nextjs.org/docs/app/guides/environment-variables)
 for how Next.js loads these files.
 
+`npm run db:migrate` and `npm run seed:admin` run outside Next.js and read `.env`, not `.env.local`.
+Set `DOTENV_CONFIG_PATH=.env.local` in the shell before running them, as in
+[Getting started](#getting-started).
+
 ## Testing and Git hooks
 
 Tests use [Jest](https://jestjs.io/) and
@@ -90,6 +142,9 @@ npm run test:coverage   # write a report to coverage/
 files) and `npm test` before every commit, and `npm test` before every push. A failure stops the
 commit or push.
 
+On pushes and pull requests to `main`, `dev` and `version-2`, [CI](./.github/workflows/ci.yml) also
+runs ESLint, the tests with coverage and a production build.
+
 ## Database setup
 
 Onboarding profiles are saved through `POST /api/onboarding` to PostgreSQL using the
@@ -100,11 +155,9 @@ tables are `users`, `editors`, and `freelancers`, matching the domain models in
 `app/types/user.types.ts`.
 
 Editors publish assignments through `POST /api/assignments`, which stores them in the
-`assignments` table. The `/dashboard/assignments` discovery page reads the open rows
-directly from that table on the server and is rendered dynamically, so a newly posted
-assignment appears on the next request. The editor dashboard and the freelancer task feed
-load the same rows, so what people see is exactly what an organization posted — there is no
-sample data to fall back on, and an empty desk simply says nothing is open.
+`assignments` table. The editor desk and the freelancer task feed read those rows on the
+server, so what people see is exactly what an editor posted — there is no sample data to
+fall back on, and an empty desk simply says nothing is open.
 
 Whoever wrote a post is the only person who may edit, delete or assign it. Colleagues in the
 same organization can read it on the organization page, and freelancers can read it while it
@@ -201,16 +254,33 @@ Set the app service's `DATABASE_URL` to the PostgreSQL service reference
 name). The private hostname is available from Railway services, not from a local
 computer.
 
+## Signing up, signing in and settings
+
+New accounts sign up with an email and a password of at least 15 characters, then confirm the address
+with a code Clerk emails. **Forgot password?** on the log-in page sends a reset code. After signing in,
+admins land in `/admin` and everyone else in `/dashboard`.
+
+The avatar opens **My profile**, with profile completion, basic information and a card for each role.
+The same details can be edited under **Settings → Profile**, and **Settings → Sign-in & security**
+manages email, password, signed-in devices and sign out. Settings opens when you click your own name
+in the menu.
+
+## The editor desk
+
+The desk (`/dashboard`) shows roster availability beside the editor's own assignments. Availability has
+**day**, **week** and **month** views. Assignments can be searched, filtered by status, category and
+location, and shown as cards or as a table; the layout is remembered in the browser. The list loads 20
+at a time.
+
 ## Applying to assignments
 
-A freelancer applies from an open assignment on their desk with a note, links to published work
-and, if the listed pay does not suit them, a proposed rate. Applications live in
-`assignment_applications`, one per freelancer per assignment: sending again rewrites it and
-withdrawing deletes it. Run `npm run db:migrate` to create the table.
+A freelancer applies from an open assignment or an invitation with a note (up to 1,000 characters),
+one to three links to published work and, if the listed pay does not suit them, a proposed rate.
+Applications live in `assignment_applications`, one per freelancer per assignment: sending again
+rewrites it and withdrawing deletes it. Run `npm run db:migrate` to create the table.
 
-Only the editor who posted the assignment reads them. Applications, negotiate answers and declines
-reach that editor's header inbox, which checks every 30 seconds, and are listed under Responses when
-the assignment is opened. Each applied row links to that application's review in
+Only the editor who posted the assignment reads them. They are listed under Responses when the
+assignment is opened. Each applied row links to that application's review in
 [Pitches](./app/dashboard/pitches/PitchInbox.tsx), under the **Applied** tab. Accept, Negotiate and
 Decline with notes are stored on the application (`status`, `feedback`, `feedback_at`), and a
 freelancer who edits a reviewed application puts it back in **New**. No email is sent, and nobody can
@@ -223,6 +293,29 @@ declining. An invitee's **Decline** is a quiet hide — no reasons or note are c
 the feed (with an Undo in the toast) and can be restored from the feed's **Hidden** filter. Editing
 the post clears the stored decline, so the work reaches the freelancer again. Run
 `npm run db:migrate` to create the `assignment_invites` table.
+
+Accepting an application records the decision; assigning is a separate step. An editor assigns from
+the desk with **Review candidates**, which is offered on invite-only posts.
+
+## Pitches and the inbox
+
+A pitch is a story idea a freelancer sends to one editor, using **+ Make a Pitch**. The recipient must
+be the email of an editor on Story Match, and the same pitch cannot be sent to the same editor twice.
+The draft is saved in the browser as it is typed and cleared once sent.
+
+| Status | Set when | The freelancer can |
+|---|---|---|
+| New | The pitch arrives | Wait |
+| Reviewed | The editor opens it | Wait |
+| Negotiating | The editor asks for changes | Revise and pitch again |
+| Accepted | The editor accepts it | Chat with the editor |
+| Declined | The editor passes | Read the feedback |
+
+Pitches live in `pitches` and chat messages (up to 2,000 characters) in `pitch_messages`.
+
+The header inbox lists pitches for an editor, checking every 30 seconds, and roster notices for a
+freelancer. Freelancer pages also reload their data every 30 seconds and announce a pitch that has
+changed status. What has been read is remembered in the browser only.
 
 ## Beats
 
@@ -261,7 +354,7 @@ row cannot be read, the homepage falls back to the built-in copy in
 
 ## Filter builder
 
-**Find talent**, the **roster** and the freelancer **task feed** let people compose their own filters
+**Find talent**, the **roster**, the editor desk and the freelancer **task feed** let people compose their own filters
 instead of picking from fixed dropdowns. Each row picks a **field** (e.g. Beat, Medium or Location),
 an **operator** (`is` or `is not`) and a value, and **Add filter** starts a new row. With more than
 one row, **Match all** (AND, the default) or **Match any** (OR) decides whether an item has to
@@ -274,8 +367,8 @@ be shared. Each is `field:operator:value`, e.g.
 `?f=beat:is:Politics&f=location:is-not:Leeds,+UK&match=any`; only the first two colons split it, so a
 value may contain more. `match=any` is written only when OR is chosen, and `all` is the default.
 Links made before the builder (`?beat=Politics&medium=Audio&location=Leeds`) still open, read as a
-single `is` condition per field. The roster and the task feed keep their conditions in page state, so
-they reset on a reload. The `available=1` chip, the search box and the conditions are all applied
+single `is` condition per field. The roster, the desk and the task feed keep their conditions in page
+state, so they reset on a reload. The `available=1` chip, the search box and the conditions are all applied
 together.
 
 ## Search ranking
@@ -289,14 +382,12 @@ mention buried in a bio, and a word that starts a value outranks one found in th
   best matches rather than the first 60, and a beat-condition hit on a headline beat (+6) outranks
   one where the beat is only tagged (+3). With several beat conditions the best hit counts. Free
   right now, then name, still settle ties.
-- **Assignments** (the freelancer directory, the task feed and the editor desk's assignment column)
-  rank the list they already filtered with [`rankBy`](./app/utils/relevance.utils.ts), with recency
-  or deadline as the tie-break. The desk's roster column ranks people the same way.
+- **Assignments** (the task feed and the editor desk) rank the list they already filtered with
+  [`rankBy`](./app/utils/relevance.utils.ts). *Sort by* offers **Relevance** and **Deadline**, each
+  ascending or descending. **Relevance (descending)** is the default: newest first until someone
+  searches, then closest match. **Deadline** ignores the search when ordering.
 - **The roster page** keeps its own order control: choosing **Relevance** under *Sort by* ranks the
   roster against its search box, so an editor can hunt through a long shortlist the same way.
-- **The freelancer task feed** has the same *Sort by* choice: **Relevance** (the default) leads with
-  the closest match and falls back to deadline, while **Deadline** keeps the due-soonest task first
-  even while a search narrows the list.
 
 The weights live in `RELEVANCE_WEIGHTS` in
 [`app/utils/relevance.utils.ts`](./app/utils/relevance.utils.ts) and are interpolated into the SQL
@@ -393,6 +484,15 @@ dismiss it, and every decision stays in the Done tab where it can be changed or 
 [`PATCH /api/admin/flags/[id]`](<./app/api/admin/flags/[id]/route.ts>) is admin-only. Run
 `npm run db:migrate` to add the `content_flags` table.
 
+## Suspensions and appeals
+
+**Admin → Accounts** suspends or reactivates a person. Suspending needs a reason of up to 500
+characters and blocks sign-in; it deletes nothing, and an admin cannot suspend their own account.
+
+A suspended person can appeal at `/appeal` with up to 2,000 characters. The form gives everyone the
+same answer, so it cannot be used to find out who is suspended. Appeals land in the admin inbox, and
+reactivating the account closes any that are waiting.
+
 ## Rosters and favorites
 
 An editor's roster is a saved shortlist, not a membership request. Saving someone from
@@ -415,6 +515,20 @@ the address is still saved so the editor can try again.
 Saving an account is one row in `roster_invites`; saving an email is one row in
 `roster_contacts`. Removing either deletes that row. Run `npm run db:migrate` to add the
 `roster_invites.notified` column and the `roster_contacts` table.
+
+The heart on a freelancer card marks a favorite. Favorites are kept in the current browser, separate
+from the roster, and the roster can be filtered to them.
+
+## Organizations and editors
+
+A newsroom page is created at `/organizations/signup` or during editor onboarding. It needs a name,
+website, city, reach (**Local**, **US only** or **Global**), tagline, description and at least one
+beat; a typical rate is optional. Each account has one page, and posting again replaces it. Pages live
+in the `organizations` table.
+
+Freelancers browse posted pages under **Organizations**, and the editors who have signed up under
+**Editors**. An editor's own **Organization** page shows the posts and colleagues of the newsroom on
+their profile.
 
 ## Viewing the app as a user
 
@@ -454,3 +568,48 @@ profile and availability APIs all check the timestamp, and the roster note reads
 timer and stays free until the person switches it off.
 
 Run `npm run db:migrate` to add the `users.available_until` column.
+
+Apart from this switch, a freelancer sets a time zone, usual working days and hours, and single dates
+that differ. Editors see the result on their roster and in Find talent.
+
+## Deployment
+
+The app runs on [Railway](https://railway.com/) as an app service with a PostgreSQL service and a
+storage bucket. Railway deploys `main` to production, so merging a pull request releases it.
+
+- Set the [environment variables](#environment-variables) on the app service.
+- A deploy does not change the database. When a change touches [`db/schema.sql`](./db/schema.sql),
+  run `npm run db:migrate` against the production database ([details](#migrations-in-ci)).
+- Profile photos need the bucket credentials ([details](#profile-photo-uploads)).
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| `DATABASE_URL is required to run the database migration` | The script did not read `.env.local`. Run `export DOTENV_CONFIG_PATH=.env.local` and try again |
+| `db:migrate` cannot reach a Railway database from your computer | The private hostname works only inside Railway; use the database's public connection string |
+| A page or API fails on a missing table or column | Run `npm run db:migrate` against that database |
+| Photo uploads are rejected | Set `AWS_S3_BUCKET_NAME` and the other `AWS_*` variables |
+| The seeded admin is asked for an email code | `example.com` cannot receive mail; see [Seeding a dev admin account](#seeding-a-dev-admin-account) |
+| "View as" says it is not configured | Set `VIEW_AS_SECRET` or `CLERK_SECRET_KEY` |
+
+## Contributing
+
+1. Branch from `main`.
+2. Make the change, with tests beside the code, and update this README if behaviour changes.
+3. Run `npm run lint` and `npm test`.
+4. Open a pull request against `main` using the [template](./.github/pull_request_template.md), and check
+   that CI passes before merging.
+
+Schema changes go in [`db/schema.sql`](./db/schema.sql) and must be safe to run more than once.
+[`VERSIONING.md`](./VERSIONING.md) explains how dependency and Node versions are managed.
+
+## Credits
+
+Story Match is built with [BU Spark!](https://github.com/BU-Spark) for the Institute for Independent
+Journalists. See the
+[contributors](https://github.com/BU-Spark/se-iij-freelance-marketplace/graphs/contributors).
+
+## License
+
+Released under the [GNU General Public License v3.0](./LICENSE).
