@@ -22,20 +22,21 @@ import type {
   RoleValue,
 } from '../types/profile.types';
 import { PROFILE_ROLE_ORDER } from '../types/profile.types';
+import { asList, asText } from './value.utils';
 
 /* ------------------------------------------------------------------ */
 /*  Reads: database row -> the shape the profile panel renders         */
 /* ------------------------------------------------------------------ */
 
+// read-path values are rendered as stored, so this one deliberately does not trim (unlike asText)
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
-const list = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 
 const pitchPreferences = (raw: Record<string, unknown> | null) => ({
   preferredPitchFormat: str(raw?.preferredPitchFormat),
   averageResponseTime: typeof raw?.averageResponseTime === 'number' ? raw.averageResponseTime : 0,
-  interestedTopics: list(raw?.interestedTopics),
-  editorialPreferences: list(raw?.editorialPreferences),
-  lookingFor: list(raw?.lookingFor),
+  interestedTopics: asList(raw?.interestedTopics),
+  editorialPreferences: asList(raw?.editorialPreferences),
+  lookingFor: asList(raw?.lookingFor),
 });
 
 const DAY_ORDER: Weekday[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -72,7 +73,7 @@ const editorDetails = (row: ProfileRow): RoleDetails => {
     facts: {
       organizationId: str(row.organization_id),
       jobTitle: str(row.job_title),
-      desks: list(row.desks),
+      desks: asList(row.desks),
       yearsAtDesk: typeof row.years_at_desk === 'number' ? row.years_at_desk : 0,
       location: str(row.editor_location),
       preferredPitchFormat: pitch.preferredPitchFormat,
@@ -91,12 +92,12 @@ const freelancerDetails = (row: ProfileRow): RoleDetails => ({
     location: str(row.freelancer_location),
     rate: str(row.rate),
     communityCovered: str(row.community_covered),
-    reportingBeats: list(row.beats),
+    reportingBeats: asList(row.beats),
     beatOther: str(row.beat_other),
-    skills: list(row.skills),
-    beatTags: list(row.beat_tags),
-    workMediums: list(row.work_mediums),
-    tools: list(row.tools),
+    skills: asList(row.skills),
+    beatTags: asList(row.beat_tags),
+    workMediums: asList(row.work_mediums),
+    tools: asList(row.tools),
     availability: storedAvailability(row.freelancer_availability),
   },
 });
@@ -106,7 +107,7 @@ const freelancerDetails = (row: ProfileRow): RoleDetails => ({
  * before the role arrays agreed still renders everything.
  */
 export const profileRoles = (row: ProfileRow): ProfileRole[] => {
-  const present = new Set<string>(list(row.roles));
+  const present = new Set<string>(asList(row.roles));
   if (row.editor_id) present.add('editor');
   if (row.freelancer_id) present.add('freelancer');
   return PROFILE_ROLE_ORDER.filter((role) => present.has(role));
@@ -161,8 +162,7 @@ export function factText(value: RoleValue | undefined, resolveOrganization?: (id
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
-const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-const optional = (value: unknown) => text(value) || null;
+const optional = (value: unknown) => asText(value) || null;
 const chips = (value: unknown) =>
   Array.isArray(value)
     ? value
@@ -173,7 +173,7 @@ const chips = (value: unknown) =>
 
 /** Coerces a number field, returning null when the input isn't a non-negative number */
 const count = (value: unknown): number | null => {
-  const parsed = typeof value === 'number' ? value : Number(text(value));
+  const parsed = typeof value === 'number' ? value : Number(asText(value));
   return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
 };
 
@@ -198,9 +198,9 @@ export type CleanBasic = {
 /** Coerces whatever the client sent into the four columns we write; non-strings become '' */
 export function cleanBasic(input: Record<string, unknown>): CleanBasic {
   return {
-    firstName: text(input.firstName),
-    lastName: text(input.lastName),
-    email: text(input.email),
+    firstName: asText(input.firstName),
+    lastName: asText(input.lastName),
+    email: asText(input.email),
     shortBio: optional(input.shortBio),
     longBio: optional(input.longBio),
   };
@@ -237,7 +237,7 @@ export type CleanRole =
   | { ok: false; error: string };
 
 export function cleanEditorFacts(facts: Record<string, unknown>): CleanRole {
-  const jobTitle = text(facts.jobTitle);
+  const jobTitle = asText(facts.jobTitle);
   if (!jobTitle) return { ok: false, error: 'Add the job title for this desk.' };
 
   const yearsAtDesk = count(facts.yearsAtDesk ?? 0);
@@ -255,7 +255,7 @@ export function cleanEditorFacts(facts: Record<string, unknown>): CleanRole {
       desks: chips(facts.desks),
       yearsAtDesk,
       location: optional(facts.location),
-      preferredPitchFormat: text(facts.preferredPitchFormat),
+      preferredPitchFormat: asText(facts.preferredPitchFormat),
       averageResponseTime,
       interestedTopics: chips(facts.interestedTopics),
       editorialPreferences: chips(facts.editorialPreferences),
@@ -322,17 +322,17 @@ export function toOnboardingData(row: ProfileRow): Partial<ProfileData> {
     rateAmount: rate.rateAmount,
     rateUnit: rate.rateUnit,
     communityCovered: str(row.community_covered),
-    reportingBeats: list(row.beats),
+    reportingBeats: asList(row.beats),
     beatOther: str(row.beat_other),
-    skills: list(row.skills),
-    beatTags: list(row.beat_tags),
-    workMediums: list(row.work_mediums),
-    tools: list(row.tools),
+    skills: asList(row.skills),
+    beatTags: asList(row.beat_tags),
+    workMediums: asList(row.work_mediums),
+    tools: asList(row.tools),
     portfolio: Array.isArray(row.portfolio) ? (row.portfolio as PortfolioItem[]) : [],
     jobTitle: str(row.job_title),
     yearsAtDesk: typeof row.years_at_desk === 'number' ? row.years_at_desk : 0,
     organizationId: str(row.organization_id),
-    desks: list(row.desks),
+    desks: asList(row.desks),
     preferredPitchFormat: pitch.preferredPitchFormat,
     averageResponseTime: pitch.averageResponseTime,
     interestedTopics: pitch.interestedTopics,

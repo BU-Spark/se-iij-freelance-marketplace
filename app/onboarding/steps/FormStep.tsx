@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { PreviewCard } from '../../components';
 import shared from '../onboarding.module.css';
 import type { OnboardingRole, OrgOption, ProfileData } from '../../types/onboarding.types';
+import { ROLE_LABEL } from '../../utils/role.utils';
 
 type FormStepProps = {
   role: OnboardingRole;
@@ -31,7 +32,7 @@ export default function FormStep(p: FormStepProps) {
           {p.backLabel}
         </button>
         <p className={shared.roleTag} data-role={p.role}>
-          {p.role === 'editor' ? 'Editor' : 'Freelancer'}
+          {ROLE_LABEL[p.role]}
         </p>
         <h1 className={shared.h1}>{p.title}</h1>
         <p className={shared.lead}>{p.lead}</p>

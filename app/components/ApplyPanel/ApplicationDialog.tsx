@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { Assignment } from '../../types/assignments.types';
 import { formatCompensation } from '../../utils/assignment.utils';
+import { formatWeekdayDate } from '../../utils/date.utils';
 import Modal from '../Modal/Modal';
 import {
   MAX_NOTE,
@@ -30,8 +31,7 @@ type ApplicationDialogProps = {
   onClose: () => void;
 };
 
-export const formatDue = (date: Date) =>
-  new Date(date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+export const formatDue = (date: Date) => formatWeekdayDate(date);
 
 /** The application form: a note, work samples, pay and deadline */
 export default function ApplicationDialog({

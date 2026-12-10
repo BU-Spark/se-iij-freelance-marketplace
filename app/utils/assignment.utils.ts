@@ -2,6 +2,7 @@ import type { Assignment, AssignmentResponseInput, NewAssignment } from '../type
 import type { AssignmentStatus, DeskAssignment } from '../types/dashboard.types';
 import { formatRate } from './dashboard.utils';
 import { UUID_PATTERN } from './validation.utils';
+import { asText } from './value.utils';
 
 /** Lowercase kebab-case, e.g. "city-council-overnight" */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -119,21 +120,19 @@ export function parseAssignmentResponseInput(body: Record<string, unknown>): Ass
   return null;
 }
 
-const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-
 /** Reads a request body defensively; anything that is not a string becomes '' */
 export function parseAssignmentBody(body: Record<string, unknown>): NewAssignment {
   return {
-    title: text(body.title),
-    description: text(body.description),
-    category: text(body.category),
-    slug: text(body.slug),
-    contact: text(body.contact),
-    location: text(body.location),
-    length: text(body.length),
-    time: text(body.time),
-    deadline: text(body.deadline),
-    compensation: text(body.compensation),
+    title: asText(body.title),
+    description: asText(body.description),
+    category: asText(body.category),
+    slug: asText(body.slug),
+    contact: asText(body.contact),
+    location: asText(body.location),
+    length: asText(body.length),
+    time: asText(body.time),
+    deadline: asText(body.deadline),
+    compensation: asText(body.compensation),
   };
 }
 

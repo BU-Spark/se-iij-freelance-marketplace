@@ -1,5 +1,6 @@
 import { clerkClient } from '@clerk/nextjs/server';
 import { isoString } from '../app/utils/formatters.utils';
+import { displayName } from '../app/utils/value.utils';
 import { db } from './db';
 import type { AccountStatus, AdminAccount } from '../app/types/admin.types';
 import type { ProfileRole } from '../app/types/profile.types';
@@ -36,7 +37,7 @@ const isProfileRole = (value: string): value is ProfileRole => value === 'editor
 
 /** A database row as the Accounts tab shows it: suspended means "can no longer sign in" */
 export function toAdminAccount(row: AccountRow): AdminAccount {
-  const name = `${row.first_name} ${row.last_name}`.trim();
+  const name = displayName(row.first_name, row.last_name);
 
   return {
     id: row.id,
