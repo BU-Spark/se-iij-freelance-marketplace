@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { ClerkProvider } from '@clerk/nextjs';
 import { useSignIn } from '@clerk/nextjs/legacy';
-import { Field, IIJLogo, PasswordField } from '../components';
+import { AuthPanel, Field, PasswordField } from '../components';
 import { MIN_PASSWORD_LENGTH, validatePassword, validatePasswordConfirmation } from '../utils/password.utils';
 import { clerkMessage, firstClerkError } from '../utils/clerk.utils';
 import { isValidEmail } from '../utils/validation.utils';
@@ -118,110 +118,104 @@ function ForgotPasswordForm() {
   };
 
   return (
-    <main className={styles.main}>
-      <div className={styles.colorBand} aria-hidden="true" />
-      <section className={styles.panel} aria-labelledby="forgot-password-title">
-        <Link href="/" className={styles.brand} aria-label="StoryMatch home">
-          <IIJLogo size={92} />
-        </Link>
-
-        <p className={styles.eyebrow}>Account help</p>
-        <h1 id="forgot-password-title">{step === 'email' ? 'Reset your password' : 'Check your email'}</h1>
-        <p className={styles.intro}>
-          {step === 'email'
-            ? "Enter the email you signed up with and we'll send you a reset code."
-            : `We sent a reset code to ${email}. Enter it below with a new password.`}
-        </p>
-
-        {step === 'email' ? (
-          <form className={styles.form} onSubmit={sendResetCode} noValidate>
-            <Field label="Email" error={errors.email}>
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  clearErrors('email', 'form');
-                }}
-                aria-invalid={!!errors.email}
-              />
-            </Field>
-            {errors.form && <p role="alert">{errors.form}</p>}
-            <button type="submit" className={styles.submit} disabled={submitting}>
-              {submitting ? (
-                'Sending…'
-              ) : (
-                <>
-                  Send reset code <span aria-hidden="true">→</span>
-                </>
-              )}
-            </button>
-          </form>
-        ) : (
-          <form className={styles.form} onSubmit={resetPassword} noValidate>
-            <Field label="Reset code" error={errors.code}>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(event) => {
-                  setCode(event.target.value);
-                  clearErrors('code', 'form');
-                }}
-                aria-invalid={!!errors.code}
-              />
-            </Field>
-            <PasswordField
-              label="New password"
-              name="new-password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(value) => {
-                setPassword(value);
-                clearErrors('password', 'confirmPassword', 'form');
+    <AuthPanel
+      eyebrow="Account help"
+      title={step === 'email' ? 'Reset your password' : 'Check your email'}
+      titleId="forgot-password-title"
+      intro={
+        step === 'email'
+          ? "Enter the email you signed up with and we'll send you a reset code."
+          : `We sent a reset code to ${email}. Enter it below with a new password.`
+      }
+    >
+      {step === 'email' ? (
+        <form className={styles.form} onSubmit={sendResetCode} noValidate>
+          <Field label="Email" error={errors.email}>
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                clearErrors('email', 'form');
               }}
-              error={errors.password}
-              hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
-              hintMet={password.length >= MIN_PASSWORD_LENGTH}
+              aria-invalid={!!errors.email}
             />
-            <PasswordField
-              label="Confirm new password"
-              name="confirm-password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(value) => {
-                setConfirmPassword(value);
-                clearErrors('confirmPassword', 'form');
+          </Field>
+          {errors.form && <p role="alert">{errors.form}</p>}
+          <button type="submit" className={styles.submit} disabled={submitting}>
+            {submitting ? (
+              'Sending…'
+            ) : (
+              <>
+                Send reset code <span aria-hidden="true">→</span>
+              </>
+            )}
+          </button>
+        </form>
+      ) : (
+        <form className={styles.form} onSubmit={resetPassword} noValidate>
+          <Field label="Reset code" error={errors.code}>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+                clearErrors('code', 'form');
               }}
-              error={errors.confirmPassword}
+              aria-invalid={!!errors.code}
             />
-            {errors.form && <p role="alert">{errors.form}</p>}
-            <button type="submit" className={styles.submit} disabled={submitting}>
-              {submitting ? (
-                'Resetting…'
-              ) : (
-                <>
-                  Reset password <span aria-hidden="true">→</span>
-                </>
-              )}
+          </Field>
+          <PasswordField
+            label="New password"
+            name="new-password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(value) => {
+              setPassword(value);
+              clearErrors('password', 'confirmPassword', 'form');
+            }}
+            error={errors.password}
+            hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            hintMet={password.length >= MIN_PASSWORD_LENGTH}
+          />
+          <PasswordField
+            label="Confirm new password"
+            name="confirm-password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(value) => {
+              setConfirmPassword(value);
+              clearErrors('confirmPassword', 'form');
+            }}
+            error={errors.confirmPassword}
+          />
+          {errors.form && <p role="alert">{errors.form}</p>}
+          <button type="submit" className={styles.submit} disabled={submitting}>
+            {submitting ? (
+              'Resetting…'
+            ) : (
+              <>
+                Reset password <span aria-hidden="true">→</span>
+              </>
+            )}
+          </button>
+          <div className={styles.formMeta}>
+            <button type="button" className={styles.linkButton} onClick={backToEmail}>
+              Use a different email
             </button>
-            <div className={styles.formMeta}>
-              <button type="button" className={styles.linkButton} onClick={backToEmail}>
-                Use a different email
-              </button>
-            </div>
-          </form>
-        )}
+          </div>
+        </form>
+      )}
 
-        <p className={styles.signupPrompt}>
-          Remembered it? <Link href="/login">Back to log in</Link>
-        </p>
-      </section>
-    </main>
+      <p className={styles.signupPrompt}>
+        Remembered it? <Link href="/login">Back to log in</Link>
+      </p>
+    </AuthPanel>
   );
 }
 
