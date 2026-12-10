@@ -5,6 +5,7 @@
  * import { ChipGroup, Field } from '@/app/components';
  */
 
+export { default as AuthPanel } from './AuthPanel/AuthPanel';
 export { default as ChipGroup } from './ChipGroup/ChipGroup';
 export { default as FilterBuilder } from './FilterBuilder/FilterBuilder';
 export type { FilterBuilderProps } from './FilterBuilder/FilterBuilder';
