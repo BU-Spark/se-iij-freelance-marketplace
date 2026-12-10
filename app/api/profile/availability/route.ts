@@ -1,5 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { getActingUserId } from '../../../../lib/viewAs';
+import { readJsonBody } from '../../../../lib/apiGuards';
 import { NextResponse } from 'next/server';
 import { db } from '../../../../lib/db';
 import {
@@ -155,12 +156,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'You must be signed in to change your availability.' }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The availability payload is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The availability payload is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return NextResponse.json({ error: 'The availability payload is invalid.' }, { status: 400 });

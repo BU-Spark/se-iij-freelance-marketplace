@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { getActingUserId } from '../../../lib/viewAs';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '../../../lib/apiGuards';
 import { db } from '../../../lib/db';
 import { listDeskAssignments, loadAssignmentViewer } from '../../../lib/assignments';
 import {
@@ -42,12 +43,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'You must be signed in to create an assignment.' }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The assignment payload is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The assignment payload is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return NextResponse.json({ error: 'The assignment payload is invalid.' }, { status: 400 });

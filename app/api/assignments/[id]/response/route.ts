@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getActingSession } from '../../../../../lib/viewAs';
+import { readJsonBody } from '../../../../../lib/apiGuards';
 import {
   canAnswerAssignment,
   deleteAssignmentResponse,
@@ -48,12 +49,9 @@ export async function PUT(request: Request, { params }: IdRouteContext) {
     const gate = await authorizeFreelancer();
     if ('blocked' in gate) return gate.blocked;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'The answer is not valid JSON.' }, { status: 400 });
-    }
+    const parsed = await readJsonBody(request, 'The answer is not valid JSON.');
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.body;
 
     if (!isRecord(body)) {
       return NextResponse.json({ error: 'The answer is invalid.' }, { status: 400 });

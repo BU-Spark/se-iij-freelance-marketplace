@@ -1,6 +1,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { db } from '../../../lib/db';
+import { readJsonBody } from '../../../lib/apiGuards';
 import { linkRosterContacts } from '../../../lib/roster';
 import { isPhotoKeyFor } from '../../../lib/s3';
 import { isRecord } from '../../utils/validation.utils';
@@ -27,12 +28,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'You must be signed in to save onboarding.' }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The onboarding payload is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The onboarding payload is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body) || !isRoleList(body.roles) || !isUser(body.user)) {
     return NextResponse.json({ error: 'The onboarding payload is invalid.' }, { status: 400 });

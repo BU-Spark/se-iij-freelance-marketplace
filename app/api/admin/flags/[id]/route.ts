@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { setFlagStatus } from '../../../../../lib/flags';
-import { requireTeam } from '../../../../../lib/apiGuards';
+import { readJsonBody, requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
 import type { FlagStatus } from '../../../../types/admin.types';
 import type { IdRouteContext } from '../../../../types/route.types';
@@ -24,12 +24,9 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
   });
   if (!guard.allowed) return guard.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The flag update is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The flag update is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return NextResponse.json({ error: 'The flag update is invalid.' }, { status: 400 });

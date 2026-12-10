@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireProfileRole } from '../../../../../lib/apiGuards';
+import { readJsonBody, requireProfileRole } from '../../../../../lib/apiGuards';
 import { removeFromRoster, respondToInvite } from '../../../../../lib/roster';
 import { UUID_PATTERN } from '../../../../utils/validation.utils';
 import type { IdRouteContext } from '../../../../types/route.types';
@@ -67,12 +67,9 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
     return NextResponse.json({ error: 'That editor is not a valid account.' }, { status: 400 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The answer is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The answer is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   const response = (body as { response?: unknown } | null)?.response;
 

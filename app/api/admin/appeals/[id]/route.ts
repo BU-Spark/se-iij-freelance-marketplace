@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { setAppealStatus, type AppealDecision } from '../../../../../lib/appeals';
-import { requireTeam } from '../../../../../lib/apiGuards';
+import { readJsonBody, requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
 import type { IdRouteContext } from '../../../../types/route.types';
 
@@ -24,12 +24,9 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
   });
   if (!guard.allowed) return guard.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The appeal update is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The appeal update is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return NextResponse.json({ error: 'The appeal update is invalid.' }, { status: 400 });
