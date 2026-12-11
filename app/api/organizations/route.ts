@@ -1,5 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { readJsonBody } from '../../../lib/apiGuards';
 import { listOrganizationPages, saveOrganizationPage } from '../../../lib/organizationPages';
 import { REACH_LABEL, type OrgReach } from '../../dashboard/freelancer/organizations/constants';
 import type { OrgDetails } from '../../organizations/signup/orgSignup';
@@ -58,7 +59,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Log in to post your organization.' }, { status: 401 });
   }
 
-  const details = readDetails(await request.json().catch(() => null));
+  // A malformed body and a malformed shape answer with the same wording
+  const parsed = await readJsonBody(request, 'Some of those details are missing or too long.');
+  if (!parsed.ok) return parsed.response;
+
+  const details = readDetails(parsed.body);
   if (!details) {
     return NextResponse.json({ error: 'Some of those details are missing or too long.' }, { status: 400 });
   }

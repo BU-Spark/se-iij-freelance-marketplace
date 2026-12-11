@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { refuse, requireTeam } from '../../../../lib/apiGuards';
+import { readJsonBody, refuse, requireTeam } from '../../../../lib/apiGuards';
 import { db } from '../../../../lib/db';
 import { isRecord } from '../../../utils/validation.utils';
 
@@ -17,12 +17,9 @@ export async function PATCH(request: Request) {
   });
   if (!guard.allowed) return guard.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return refuse('The account details are not valid JSON.', 400);
-  }
+  const parsed = await readJsonBody(request, 'The account details are not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return refuse('The account details are invalid.', 400);

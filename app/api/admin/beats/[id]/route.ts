@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isMoveDirection, moveBeat, removeBeat } from '../../../../../lib/beats';
-import { refuse, requireTeam } from '../../../../../lib/apiGuards';
+import { readJsonBody, refuse, requireTeam } from '../../../../../lib/apiGuards';
 import { isRecord } from '../../../../utils/validation.utils';
 import type { IdRouteContext } from '../../../../types/route.types';
 
@@ -21,12 +21,9 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
   const guard = await requireTeam(beatGuard);
   if (!guard.allowed) return guard.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return refuse('The beat update is not valid JSON.', 400);
-  }
+  const parsed = await readJsonBody(request, 'The beat update is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body) || !isMoveDirection(body.direction)) {
     return refuse('Choose whether to move the beat up or down.', 400);

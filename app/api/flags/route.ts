@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 import { submitFlag } from '../../../lib/flags';
+import { readJsonBody } from '../../../lib/apiGuards';
 import { isRecord, MAX_REPORT_REASON_LENGTH } from '../../utils/validation.utils';
 import type { FlagTarget } from '../../types/admin.types';
 
@@ -22,12 +23,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'You must be signed in to report something.' }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The report is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The report is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return NextResponse.json({ error: 'The report is invalid.' }, { status: 400 });

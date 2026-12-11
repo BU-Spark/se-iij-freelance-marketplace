@@ -2,6 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { UUID_PATTERN } from '../../../../utils/validation.utils';
 import { NextResponse } from 'next/server';
 import { db } from '../../../../../lib/db';
+import { readJsonBody } from '../../../../../lib/apiGuards';
 import {
   assignFreelancer,
   canEditAssignment,
@@ -24,12 +25,9 @@ export async function POST(request: Request, { params }: IdRouteContext) {
     return NextResponse.json({ error: 'You must be signed in to assign an assignment.' }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The assignment payload is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The assignment payload is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   const memberId = typeof body === 'object' && body !== null ? (body as { memberId?: unknown }).memberId : undefined;
 

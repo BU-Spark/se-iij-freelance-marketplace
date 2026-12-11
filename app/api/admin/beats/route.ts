@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { addBeat, MAX_BEAT_NAME_LENGTH } from '../../../../lib/beats';
-import { requireTeam } from '../../../../lib/apiGuards';
+import { readJsonBody, requireTeam } from '../../../../lib/apiGuards';
 import { BEAT_OTHER } from '../../../onboarding/constants';
 import { isRecord } from '../../../utils/validation.utils';
 
@@ -18,12 +18,9 @@ export async function POST(request: Request) {
   });
   if (!guard.allowed) return guard.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The beat is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The beat is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body) || typeof body.name !== 'string') {
     return NextResponse.json({ error: 'Add a beat name.' }, { status: 400 });

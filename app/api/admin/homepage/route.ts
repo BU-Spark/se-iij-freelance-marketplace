@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { refuse, requireTeam } from '../../../../lib/apiGuards';
+import { readJsonBody, refuse, requireTeam } from '../../../../lib/apiGuards';
 import { saveHomepageCopy, type HomepageCopy } from '../../../../lib/homepageCopy';
 import { isRecord } from '../../../utils/validation.utils';
 
@@ -48,12 +48,9 @@ export async function PUT(request: Request) {
   const guard = await requireTeam(homepageGuard);
   if (!guard.allowed) return guard.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return refuse('The homepage copy is not valid JSON.', 400);
-  }
+  const parsed = await readJsonBody(request, 'The homepage copy is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   const result = readHomepageCopy(body);
   if ('error' in result) return refuse(result.error, 400);

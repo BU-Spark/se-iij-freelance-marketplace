@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireProfileRole } from '../../../../lib/apiGuards';
+import { readJsonBody, requireProfileRole } from '../../../../lib/apiGuards';
 import { inviteFreelancers } from '../../../../lib/roster';
 import { isUuid } from '../../../utils/validation.utils';
 
@@ -24,12 +24,9 @@ export async function POST(request: Request) {
 
   const userId = guard.userId;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The invite is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The invite is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   const freelancerIds = (body as { freelancerIds?: unknown } | null)?.freelancerIds;
   const notify = (body as { notify?: unknown } | null)?.notify === true;

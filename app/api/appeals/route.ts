@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { submitAppeal } from '../../../lib/appeals';
+import { readJsonBody } from '../../../lib/apiGuards';
 import { isValidEmail } from '../../utils/validation.utils';
 
 export const runtime = 'nodejs';
@@ -11,12 +12,9 @@ const MAX_MESSAGE_LENGTH = 2000;
  * signing in, so they cannot be authenticated when they ask for a second look.
  */
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The appeal is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The appeal is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return NextResponse.json({ error: 'The appeal is invalid.' }, { status: 400 });

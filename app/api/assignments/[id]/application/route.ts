@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getActingSession } from '../../../../../lib/viewAs';
 import { deleteApplication, saveApplication } from '../../../../../lib/applications';
-import { refuse } from '../../../../../lib/apiGuards';
+import { readJsonBody, refuse } from '../../../../../lib/apiGuards';
 import {
   getAssignment,
   loadAssignmentViewer,
@@ -34,7 +34,10 @@ export async function PUT(request: Request, { params }: IdRouteContext) {
     const gate = await authorizeFreelancer();
     if ('blocked' in gate) return gate.blocked;
 
-    const body: unknown = await request.json().catch(() => null);
+    const parsed = await readJsonBody(request, 'The application is invalid.');
+    if (!parsed.ok) return parsed.response;
+
+    const body = parsed.body;
     if (!isRecord(body)) return refuse('The application is invalid.', 400);
 
     const { id } = await params;

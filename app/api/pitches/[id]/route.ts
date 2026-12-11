@@ -11,6 +11,7 @@ import {
 import { isRecord } from '../../../utils/validation.utils';
 import { isPitchFeedback, isPitchStatus } from '../../../utils/pitch.utils';
 import type { IdRouteContext } from '../../../types/route.types';
+import { readJsonBody } from '../../../../lib/apiGuards';
 
 export const runtime = 'nodejs';
 
@@ -25,12 +26,9 @@ export async function PATCH(request: Request, { params }: IdRouteContext) {
     return NextResponse.json({ error: 'You must be signed in to review a pitch.' }, { status: 401 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'The pitch payload is not valid JSON.' }, { status: 400 });
-  }
+  const parsed = await readJsonBody(request, 'The pitch payload is not valid JSON.');
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body;
 
   if (!isRecord(body)) {
     return NextResponse.json({ error: 'The pitch payload is invalid.' }, { status: 400 });
