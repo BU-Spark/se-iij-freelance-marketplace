@@ -9,7 +9,8 @@ import type { FlagReport, FlagStatus, FlagTarget } from '../../types/admin.types
 import AdminEmptyState from '../components/AdminEmptyState';
 import AdminLoadError from '../components/AdminLoadError';
 import styles from '../admin.module.css';
-import { readJson, errorMessage } from '../../utils/api.utils';
+import { errorMessage, requestJson } from '../../utils/api.utils';
+import { useApiAction } from '../../hooks/useApiAction';
 
 type Kind = 'appeal' | FlagTarget;
 type Filter = 'all' | Kind;
@@ -66,7 +67,7 @@ export default function AdminInbox({
   const [filter, setFilter] = useState<Filter>('all');
   const [appealItems, setAppealItems] = useState(appeals);
   const [flags, setFlags] = useState(reports);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { run, busyId: busy } = useApiAction<void>();
   const { showToast } = useToast();
 
   const entriesIn = (v: View): Entry[] => {
@@ -85,82 +86,70 @@ export default function AdminInbox({
   const countFor = (f: Filter) => (f === 'all' ? inView.length : inView.filter((e) => e.kind === f).length);
 
   const setStatus = async (id: string, status: FlagStatus) => {
-    setBusy(id);
+    await run(
+      id,
+      async () => {
+        const { ok, body } = await requestJson<{ error?: string }>(`/api/admin/flags/${id}`, {
+          method: 'PATCH',
+          body: { status },
+        });
 
-    try {
-      const response = await fetch(`/api/admin/flags/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
+        if (!ok) {
+          showToast(errorMessage(body, 'Unable to update this flag right now.'), 'error');
+          return;
+        }
 
-      if (!response.ok) {
-        const body = (await readJson(response)) as { error?: string } | null;
-        showToast(errorMessage(body, 'Unable to update this flag right now.'), 'error');
-        return;
-      }
-
-      setFlags((list) => list.map((f) => (f.id === id ? { ...f, status } : f)));
-      showToast(MESSAGES[status], status === 'reviewing' ? 'info' : 'success');
-    } catch (error) {
-      console.error('Could not update a flag from the inbox.', error);
-      showToast('Unable to update this flag right now.', 'error');
-    } finally {
-      setBusy(null);
-    }
+        setFlags((list) => list.map((f) => (f.id === id ? { ...f, status } : f)));
+        showToast(MESSAGES[status], status === 'reviewing' ? 'info' : 'success');
+      },
+      'Unable to update this flag right now.',
+      'Could not update a flag from the inbox.'
+    );
   };
 
   const reactivate = async (appeal: Appeal) => {
-    setBusy(appeal.id);
+    await run(
+      appeal.id,
+      async () => {
+        const { ok, body } = await requestJson<{ error?: string }>(`/api/admin/accounts/${appeal.userId}`, {
+          method: 'PATCH',
+          body: { status: 'active' },
+        });
 
-    try {
-      const response = await fetch(`/api/admin/accounts/${appeal.userId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'active' }),
-      });
+        if (!ok) {
+          showToast(errorMessage(body, 'Unable to reactivate this account right now.'), 'error');
+          return;
+        }
 
-      if (!response.ok) {
-        const body = (await readJson(response)) as { error?: string } | null;
-        showToast(errorMessage(body, 'Unable to reactivate this account right now.'), 'error');
-        return;
-      }
-
-      setAppealItems((list) => list.filter((item) => item.id !== appeal.id));
-      showToast(`${appeal.name} is active again.`, 'success');
-    } catch (error) {
-      console.error('Could not reactivate the account from its appeal.', error);
-      showToast('Unable to reactivate this account right now.', 'error');
-    } finally {
-      setBusy(null);
-    }
+        setAppealItems((list) => list.filter((item) => item.id !== appeal.id));
+        showToast(`${appeal.name} is active again.`, 'success');
+      },
+      'Unable to reactivate this account right now.',
+      'Could not reactivate the account from its appeal.'
+    );
   };
 
   /** Turning a request down keeps the suspension: the team decided not to change their mind */
   const decline = async (appeal: Appeal) => {
-    setBusy(appeal.id);
+    await run(
+      appeal.id,
+      async () => {
+        const { ok, body } = await requestJson<{ error?: string }>(`/api/admin/appeals/${appeal.id}`, {
+          method: 'PATCH',
+          body: { status: 'dismissed' },
+        });
 
-    try {
-      const response = await fetch(`/api/admin/appeals/${appeal.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'dismissed' }),
-      });
+        if (!ok) {
+          showToast(errorMessage(body, 'Unable to decline this appeal right now.'), 'error');
+          return;
+        }
 
-      if (!response.ok) {
-        const body = (await readJson(response)) as { error?: string } | null;
-        showToast(errorMessage(body, 'Unable to decline this appeal right now.'), 'error');
-        return;
-      }
-
-      setAppealItems((list) => list.filter((item) => item.id !== appeal.id));
-      showToast(`${appeal.name}'s appeal was declined. They stay suspended under Accounts.`, 'info');
-    } catch (error) {
-      console.error('Could not decline the appeal.', error);
-      showToast('Unable to decline this appeal right now.', 'error');
-    } finally {
-      setBusy(null);
-    }
+        setAppealItems((list) => list.filter((item) => item.id !== appeal.id));
+        showToast(`${appeal.name}'s appeal was declined. They stay suspended under Accounts.`, 'info');
+      },
+      'Unable to decline this appeal right now.',
+      'Could not decline the appeal.'
+    );
   };
 
   const button = (flag: FlagReport, status: FlagStatus, label: string, primary = false) => (
