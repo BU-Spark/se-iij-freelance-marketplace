@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { ClerkProvider } from '@clerk/nextjs';
 import { useSignIn } from '@clerk/nextjs/legacy';
-import { Field, IIJLogo, PasswordField } from '../components';
+import { AuthPanel, Field, PasswordField } from '../components';
 import { clerkMessage, firstClerkError } from '../utils/clerk.utils';
 import { isValidEmail } from '../utils/validation.utils';
 import styles from './login.module.css';
@@ -164,107 +164,101 @@ function LoginForm() {
   };
 
   return (
-    <main className={styles.main}>
-      <div className={styles.colorBand} aria-hidden="true" />
-      <section className={styles.panel} aria-labelledby="login-title">
-        <Link href="/" className={styles.brand} aria-label="StoryMatch home">
-          <IIJLogo size={92} />
-        </Link>
+    <AuthPanel
+      eyebrow="Welcome back"
+      title="Log in to StoryMatch"
+      titleId="login-title"
+      intro="Pick up where you left off with your assignments and pitches."
+    >
+      {verifyingDevice ? (
+        <form className={styles.form} onSubmit={handleVerify} noValidate>
+          <p className={styles.trustNote}>
+            This device isn&apos;t recognised yet, so we emailed a code to <strong>{email.trim()}</strong>. Enter it to
+            finish logging in.
+          </p>
 
-        <p className={styles.eyebrow}>Welcome back</p>
-        <h1 id="login-title">Log in to StoryMatch</h1>
-        <p className={styles.intro}>Pick up where you left off with your assignments and pitches.</p>
+          <Field label="Verification code" error={errors.code}>
+            <input
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="123456"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              aria-invalid={!!errors.code}
+            />
+          </Field>
+          {errors.form && <p role="alert">{errors.form}</p>}
 
-        {verifyingDevice ? (
-          <form className={styles.form} onSubmit={handleVerify} noValidate>
-            <p className={styles.trustNote}>
-              This device isn&apos;t recognised yet, so we emailed a code to <strong>{email.trim()}</strong>. Enter it
-              to finish logging in.
-            </p>
+          <button type="submit" className={styles.submit} disabled={submitting}>
+            {submitting ? 'Verifying…' : 'Verify and log in'}
+          </button>
 
-            <Field label="Verification code" error={errors.code}>
+          <button type="button" className={styles.switchAccount} onClick={backToCredentials}>
+            Use a different account
+          </button>
+        </form>
+      ) : (
+        <>
+          <form className={styles.form} onSubmit={handleSubmit} noValidate>
+            <Field label="Email" error={errors.email}>
               <input
-                name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="123456"
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                aria-invalid={!!errors.code}
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                aria-invalid={!!errors.email}
               />
             </Field>
+
+            <PasswordField
+              label="Password"
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={setPassword}
+              error={errors.password}
+            />
             {errors.form && <p role="alert">{errors.form}</p>}
 
-            <button type="submit" className={styles.submit} disabled={submitting}>
-              {submitting ? 'Verifying…' : 'Verify and log in'}
-            </button>
+            <div className={styles.formMeta}>
+              <label className={styles.remember}>
+                <input type="checkbox" name="remember" />
+                <span>Remember me</span>
+              </label>
+              <Link href="/forgot-password">Forgot password?</Link>
+            </div>
 
-            <button type="button" className={styles.switchAccount} onClick={backToCredentials}>
-              Use a different account
+            <button type="submit" className={styles.submit} disabled={submitting}>
+              {submitting ? (
+                'Logging in…'
+              ) : (
+                <>
+                  Log in <span aria-hidden="true">→</span>
+                </>
+              )}
             </button>
           </form>
-        ) : (
-          <>
-            <form className={styles.form} onSubmit={handleSubmit} noValidate>
-              <Field label="Email" error={errors.email}>
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  aria-invalid={!!errors.email}
-                />
-              </Field>
 
-              <PasswordField
-                label="Password"
-                name="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={setPassword}
-                error={errors.password}
-              />
-              {errors.form && <p role="alert">{errors.form}</p>}
+          {banned && (
+            <div className={styles.appeal}>
+              <p role="alert" className={styles.appealNote}>
+                This account is suspended. If you think that is a mistake, you can ask the team to look again.
+              </p>
+              <Link href="/appeal" className={styles.appealButton}>
+                Appeal this decision
+              </Link>
+            </div>
+          )}
 
-              <div className={styles.formMeta}>
-                <label className={styles.remember}>
-                  <input type="checkbox" name="remember" />
-                  <span>Remember me</span>
-                </label>
-                <Link href="/forgot-password">Forgot password?</Link>
-              </div>
-
-              <button type="submit" className={styles.submit} disabled={submitting}>
-                {submitting ? (
-                  'Logging in…'
-                ) : (
-                  <>
-                    Log in <span aria-hidden="true">→</span>
-                  </>
-                )}
-              </button>
-            </form>
-
-            {banned && (
-              <div className={styles.appeal}>
-                <p role="alert" className={styles.appealNote}>
-                  This account is suspended. If you think that is a mistake, you can ask the team to look again.
-                </p>
-                <Link href="/appeal" className={styles.appealButton}>
-                  Appeal this decision
-                </Link>
-              </div>
-            )}
-
-            <p className={styles.signupPrompt}>
-              New to StoryMatch? <Link href="/signup">Create an account</Link>
-            </p>
-          </>
-        )}
-      </section>
-    </main>
+          <p className={styles.signupPrompt}>
+            New to StoryMatch? <Link href="/signup">Create an account</Link>
+          </p>
+        </>
+      )}
+    </AuthPanel>
   );
 }
 
