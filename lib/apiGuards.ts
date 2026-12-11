@@ -15,6 +15,17 @@ import type { ProfileRole } from '../app/types/profile.types';
 /** A JSON error body, the shape every route answers with */
 export const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
+export type BodyResult = { ok: true; body: unknown } | { ok: false; response: NextResponse };
+
+/** Parses a request body, or answers 400 with the caller's wording. */
+export async function readJsonBody(request: Request, message: string): Promise<BodyResult> {
+  try {
+    return { ok: true, body: await request.json() };
+  } catch {
+    return { ok: false, response: refuse(message, 400) };
+  }
+}
+
 export type GuardMessages = {
   /** nobody is signed in */
   signedOut: string;
