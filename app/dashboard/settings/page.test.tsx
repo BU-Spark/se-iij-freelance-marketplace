@@ -99,7 +99,10 @@ describe('Settings profile page', () => {
     expect(screen.getByText('Editor availability')).toBeInTheDocument();
     expect(screen.queryByText('Freelancer availability')).not.toBeInTheDocument();
     expect(await screen.findByLabelText('Time zone')).toHaveValue('UTC');
-    expect(fetchMock).toHaveBeenCalledWith('/api/profile/availability?role=editor', { cache: 'no-store' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/profile/availability?role=editor',
+      expect.objectContaining({ cache: 'no-store', method: 'GET', body: undefined })
+    );
   });
 
   it('waits for the profile before drawing the cards', () => {

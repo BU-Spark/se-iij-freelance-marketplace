@@ -3,9 +3,8 @@
 import { useState } from 'react';
 import type { ProfileRole } from '../types/profile.types';
 import styles from './layout.module.css';
-import { readJson, errorMessage } from '../utils/api.utils';
-
-const ROLE_LABEL: Record<ProfileRole, string> = { editor: 'Editor', freelancer: 'Freelancer' };
+import { sendJson } from '../utils/api.utils';
+import { ROLE_LABEL } from '../utils/role.utils';
 
 /**
  * Says whose workspace is on screen and offers the way back. Viewing is read-only, so the banner
@@ -20,10 +19,11 @@ export default function ViewAsBanner({ name, role }: { name: string; role: Profi
     setFailed(false);
 
     try {
-      const response = await fetch('/api/admin/view-as', { method: 'DELETE' });
-      const body = (await readJson(response)) as { redirectTo?: string; error?: string } | null;
-
-      if (!response.ok) throw new Error(errorMessage(body, 'Unable to leave this view.'));
+      const body = await sendJson<{ redirectTo?: string; error?: string }>(
+        '/api/admin/view-as',
+        { method: 'DELETE' },
+        'Unable to leave this view.'
+      );
 
       window.location.assign(body?.redirectTo ?? '/admin/accounts');
     } catch (error) {

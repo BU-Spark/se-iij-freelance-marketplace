@@ -12,7 +12,7 @@ import {
   type AssignmentErrors,
 } from '../../../utils/assignment.utils';
 import styles from './assignmentDetail.module.css';
-import { readJson, errorMessage } from '../../../utils/api.utils';
+import { errorMessage, requestJson } from '../../../utils/api.utils';
 
 type AssignmentEditFormProps = {
   assignment: Assignment;
@@ -57,18 +57,16 @@ export default function AssignmentEditForm({ assignment: a, onCancel, onSaved }:
     setFormError('');
 
     try {
-      const response = await fetch(`/api/assignments/${a.id}`, {
+      const { ok, body: payload } = await requestJson<SaveResponse>(`/api/assignments/${a.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: {
           ...draft,
           // datetime-local values have no timezone; send an absolute instant
           deadline: draft.deadline ? new Date(draft.deadline).toISOString() : '',
-        }),
+        },
       });
-      const payload = (await readJson(response)) as SaveResponse | null;
 
-      if (!response.ok) {
+      if (!ok) {
         setFormError(errorMessage(payload, 'Unable to save the assignment. Please try again.'));
         if (payload?.errors) setErrors(payload.errors);
         return;
