@@ -11,6 +11,7 @@ import { toRosterMember, type RosterRow } from '../app/utils/roster.utils';
 import { TALENT_PAGE_SIZE } from '../app/utils/talent.utils';
 import { isFreeNow } from '../app/utils/availability.utils';
 import { PREFIX_BONUS, RELEVANCE_WEIGHTS } from '../app/utils/relevance.utils';
+import { asText } from '../app/utils/value.utils';
 
 type TalentRow = RosterRow & {
   available_now: boolean | null;
@@ -23,8 +24,7 @@ type TalentRow = RosterRow & {
   portfolio: unknown;
 };
 
-const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-const texts = (value: unknown) => (Array.isArray(value) ? value.map(text).filter(Boolean) : []);
+const texts = (value: unknown) => (Array.isArray(value) ? value.map(asText).filter(Boolean) : []);
 
 /** Links go straight into an href, so anything but http(s) (e.g. `javascript:`) is dropped */
 const isWebLink = (value: string) => {
@@ -41,14 +41,14 @@ export function toClips(raw: unknown): TalentClip[] {
   return raw.flatMap((item) => {
     if (!item || typeof item !== 'object') return [];
     const clip = item as Record<string, unknown>;
-    const url = text(clip.url);
+    const url = asText(clip.url);
     if (!isWebLink(url)) return [];
     return [
       {
-        title: text(clip.title) || url,
+        title: asText(clip.title) || url,
         url,
-        type: text(clip.type) || undefined,
-        description: text(clip.description) || undefined,
+        type: asText(clip.type) || undefined,
+        description: asText(clip.description) || undefined,
       },
     ];
   });
@@ -60,10 +60,10 @@ function toTalentMember(row: TalentRow, now: Date): TalentMember {
     mediums: texts(row.work_mediums),
     availableNow: isFreeNow(row.available_now === true, row.available_until, now),
     profile: {
-      shortBio: text(row.short_bio),
-      longBio: text(row.long_bio),
-      communityCovered: text(row.community_covered),
-      rate: text(row.rate),
+      shortBio: asText(row.short_bio),
+      longBio: asText(row.long_bio),
+      communityCovered: asText(row.community_covered),
+      rate: asText(row.rate),
       tools: texts(row.tools),
       portfolio: toClips(row.portfolio),
     },

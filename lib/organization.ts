@@ -1,5 +1,6 @@
 import { db } from './db';
 import { DEFAULT_ORGS } from '../app/onboarding/constants';
+import { displayName } from '../app/utils/value.utils';
 
 /** One editor who works at an organization */
 export type OrganizationMember = {
@@ -41,7 +42,7 @@ const MEMBER_COLUMNS = 'u.id, u.first_name, u.last_name, e.job_title, e.location
 
 const toMember = (row: OrganizationMemberRow): OrganizationMember => ({
   id: row.id,
-  name: `${row.first_name} ${row.last_name}`.trim() || 'Unnamed editor',
+  name: displayName(row.first_name, row.last_name, 'Unnamed editor'),
   jobTitle: row.job_title,
   location: row.location || null,
   desks: row.desks ?? [],

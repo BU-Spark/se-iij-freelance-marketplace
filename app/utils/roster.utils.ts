@@ -2,6 +2,7 @@ import type { AvailabilityStatus, HourWindow, RosterMember } from '../types/dash
 import type { AvailabilityException, Weekday } from '../types/availability.types';
 import { addDays, dateKeyIn, dayOfWeek, freeUntilLabel, isFreeNow, sanitizeExceptions } from './availability.utils';
 import { isoString } from './formatters.utils';
+import { asList, asText, displayName } from './value.utils';
 
 /** The availability blob as stored today: a weekly pattern, one working window, and dated overrides */
 export type RosterAvailability = {
@@ -32,12 +33,9 @@ const WEEK: Weekday[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday',
 
 const SHORT_DAY: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 
-const str = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-const list = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
-
 /** Minutes since midnight for "09:00"; null when the string is not a time */
 const minutesOf = (value: string | undefined): number | null => {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(str(value));
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(asText(value));
   if (!match) return null;
   return Number(match[1]) * 60 + Number(match[2]);
 };
@@ -46,14 +44,14 @@ const minutesOf = (value: string | undefined): number | null => {
 export function parseAvailability(raw: RosterAvailability | null): RosterAvailability | null {
   if (!raw || typeof raw !== 'object') return null;
 
-  const days = list(raw.days).filter((day): day is Weekday => WEEK.includes(day as Weekday));
+  const days = asList(raw.days).filter((day): day is Weekday => WEEK.includes(day as Weekday));
   const startsAt = minutesOf(raw.typicalWorkingWindow?.startsAt);
   const endsAt = minutesOf(raw.typicalWorkingWindow?.endsAt);
 
   if (days.length === 0 || startsAt === null || endsAt === null || endsAt <= startsAt) return null;
 
   return {
-    timezone: str(raw.timezone) || undefined,
+    timezone: asText(raw.timezone) || undefined,
     days,
     typicalWorkingWindow: raw.typicalWorkingWindow,
     exceptions: sanitizeExceptions(raw.exceptions),
@@ -145,7 +143,7 @@ export function monthDayDates(availability: RosterAvailability | null, now: Date
 export function rosterNote(availability: RosterAvailability | null, status: AvailabilityStatus): string {
   if (!availability) return 'Hasn’t set their availability yet';
 
-  const window = `${str(availability.typicalWorkingWindow?.startsAt)}–${str(availability.typicalWorkingWindow?.endsAt)}`;
+  const window = `${asText(availability.typicalWorkingWindow?.startsAt)}–${asText(availability.typicalWorkingWindow?.endsAt)}`;
 
   if (status === 'off') return 'Off today';
   if (status === 'busy') return `Outside their working hours (${window})`;
@@ -155,12 +153,12 @@ export function rosterNote(availability: RosterAvailability | null, status: Avai
 
 /** The first beat they report on, falling back to the next thing we know about them */
 export function specialtyOf(row: RosterRow): string {
-  return list(row.beats)[0] ?? list(row.beat_tags)[0] ?? list(row.work_mediums)[0] ?? 'Freelancer';
+  return asList(row.beats)[0] ?? asList(row.beat_tags)[0] ?? asList(row.work_mediums)[0] ?? 'Freelancer';
 }
 
 /** Every beat this person covers, for the filter dropdown */
 export function beatsOf(row: RosterRow): string[] {
-  const beats = [...list(row.beats), ...list(row.beat_tags)];
+  const beats = [...asList(row.beats), ...asList(row.beat_tags)];
   return [...new Set(beats)];
 }
 
@@ -173,10 +171,10 @@ export function toRosterMember(row: RosterRow, now: Date = new Date()): RosterMe
 
   return {
     id: row.id,
-    name: `${str(row.first_name)} ${str(row.last_name)}`.trim() || 'Unnamed freelancer',
+    name: displayName(row.first_name, row.last_name, 'Unnamed freelancer'),
     specialty: specialtyOf(row),
     beats: beatsOf(row),
-    city: str(row.location),
+    city: asText(row.location),
     status,
     openHours: status === 'off' ? [] : openHours(availability),
     note: freeNow

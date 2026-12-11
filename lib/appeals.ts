@@ -1,6 +1,7 @@
 import { db } from './db';
 import { isoString } from '../app/utils/formatters.utils';
 import { UUID_PATTERN } from '../app/utils/validation.utils';
+import { displayName } from '../app/utils/value.utils';
 
 /** Where an appeal sits in the Story Match team's queue */
 export type AppealStatus = 'open' | 'reviewing' | 'resolved' | 'dismissed';
@@ -33,7 +34,7 @@ type AppealRow = {
 };
 
 const toAppeal = (row: AppealRow): Appeal => {
-  const name = `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim();
+  const name = displayName(row.first_name, row.last_name);
 
   return {
     id: row.id,

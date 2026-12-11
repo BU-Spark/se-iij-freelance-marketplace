@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import { isoString } from '../app/utils/formatters.utils';
+import { displayName } from '../app/utils/value.utils';
 import { DEFAULT_ORGS } from '../app/onboarding/constants';
 import { db } from './db';
 import { FREELANCER_COLUMNS } from './freelancerColumns';
@@ -358,7 +359,7 @@ export async function listInvitesForFreelancer(freelancerClerkId: string): Promi
   const { rows } = await db.query<InviteRow>(SELECT_INVITES, [freelancerId]);
 
   return rows.map((row) => {
-    const name = `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim();
+    const name = displayName(row.first_name, row.last_name);
     const builtIn = DEFAULT_ORGS.find((org) => org.id === row.organization_id);
     const organizationName = row.organization_name ?? builtIn?.name;
 
